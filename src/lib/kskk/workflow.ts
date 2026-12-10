@@ -60,6 +60,20 @@ export const renjaSteps = [
   { id: "renja-pd", short: "Penetapan Renja", pic: "Bupati" },
 ] as const;
 
+/** Dokumen alur Renja (SE, SOP, SK Tim, rancangan, Keputusan Bupati) diunggah sebagai PDF. */
+export const pdfOnly = (stage: Pick<Stage, "id">) =>
+  renjaSteps.some((step) => step.id === stage.id);
+
+/** Berkas dokumen tahapan yang dipilih pengguna: null bila sah, selain itu pesan kesalahannya. */
+export function documentFileError(file: File | null | undefined, pdf: boolean) {
+  if (!file) return pdf ? "Pilih berkas PDF dokumen." : "Pilih berkas dokumen.";
+  if (pdf && file.type !== "application/pdf")
+    return "Dokumen tahapan Renja harus berupa PDF.";
+  if (file.size === 0 || file.size > 10 * 1024 * 1024)
+    return "Ukuran berkas harus 1 byte sampai 10 MB.";
+  return null;
+}
+
 /** Renja disusun pada tahun N-1: tahun anggaran berikutnya dari tahun kalender berjalan. */
 export const renjaYear = (today = todayWita()) =>
   String(Number(today.slice(0, 4)) + 1);

@@ -8,18 +8,25 @@ import {
   errorMessage,
 } from "@/lib/supabase/repository";
 import type { Evidence, EvidenceTarget } from "@/lib/supabase/types";
-import { readsOnly } from "@/lib/kskk/workflow";
+import { documentFileError, readsOnly } from "@/lib/kskk/workflow";
 export function EvidenceFiles({
   files,
   target,
   editable: allowed,
   hint,
+  pdf = false,
+  label = "Upload Evidence",
+  empty = "Belum ada evidence.",
 }: {
   files: Evidence[];
   target: EvidenceTarget;
   /** Hak unggah dari aturan alur kerja; bawaan mengikuti role untuk kegiatan dan LHP. */
   editable?: boolean;
   hint?: string;
+  /** Hanya menerima PDF (dokumen alur Renja). */
+  pdf?: boolean;
+  label?: string;
+  empty?: string;
 }) {
   const { run, saving, notify, session } = useStore();
   const editable =
@@ -31,18 +38,23 @@ export function EvidenceFiles({
       {editable && (
         <label className="upload-area">
           <Upload size={24} />
-          <strong>Upload Evidence</strong>
+          <strong>{label}</strong>
           <span>
-            {hint ?? "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB per berkas"}
+            {hint ??
+              (pdf
+                ? "PDF · maksimal 10 MB per berkas"
+                : "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB per berkas")}
           </span>
           <input
             type="file"
             disabled={saving}
-            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+            accept={pdf ? ".pdf,application/pdf" : ".pdf,.jpg,.jpeg,.png,.docx,.xlsx"}
             onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file)
+              const invalid = pdf && file ? documentFileError(file, true) : null;
+              if (invalid) notify(invalid);
+              else if (file)
                 await run(
                   () => uploadEvidence(file, target),
                   "Berkas evidence berhasil diunggah.",
@@ -51,7 +63,7 @@ export function EvidenceFiles({
           />
         </label>
       )}
-      {files.length === 0 && <p className="muted">Belum ada evidence.</p>}
+      {files.length === 0 && <p className="muted">{empty}</p>}
       {files.map((file) => (
         <div className="file-row" key={file.id}>
           <FileText size={17} />

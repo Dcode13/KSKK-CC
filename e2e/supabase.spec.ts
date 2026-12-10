@@ -274,11 +274,30 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     .click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Draf SE");
-  await dialog.getByRole("button", { name: "Buat draf", exact: true }).click();
-  await expect(page.locator(".toast")).toContainText("Draf dibuat");
+  const pdfInput = dialog.getByLabel("Dokumen PDF", { exact: true });
+  await pdfInput.setInputFiles({
+    name: "se.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("png"),
+  });
+  await expect(page.locator(".toast")).toContainText("harus berupa PDF");
+  await pdfInput.setInputFiles({
+    name: "se-bupati.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 se"),
+  });
+  await dialog
+    .getByRole("button", { name: "Buat draf & unggah", exact: true })
+    .click();
+  await expect(page.locator(".toast")).toContainText("se-bupati.pdf diunggah");
   expect(tables.stage_documents).toMatchObject([
     { stageId: "se-renja", year: "2027", opdId: null, status: "Draf" },
   ]);
+  const documentId = tables.stage_documents[0].id;
+  expect(tables.evidence).toContainEqual(
+    expect.objectContaining({ documentId, name: "se-bupati.pdf" }),
+  );
+  await expect(dialog.getByText("se-bupati.pdf")).toBeVisible();
   expect(browserErrors).toEqual([]);
 });
 

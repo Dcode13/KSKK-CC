@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import {
   categoryFor,
   documentActions,
+  documentFileError,
   gateFor,
   hasStageRole,
   inbox,
+  pdfOnly,
   previousPeriod,
+  renjaSteps,
   reportDueDate,
   slotFor,
   stageDeadline,
@@ -174,4 +177,21 @@ test("overdue stages stay in the inbox through the calendar year they were due",
   assert.ok(bupati("2026-12-11").includes("stage-se-renja-2027-null"));
   // ... dan tidak lagi setelah tahun berganti (lebih dari 60 hari lewat).
   assert.ok(!bupati("2027-04-15").includes("stage-se-renja-2027-null"));
+});
+
+test("every Renja step takes its document as a PDF", () => {
+  for (const step of renjaSteps) assert.equal(pdfOnly(step), true, step.id);
+  assert.equal(pdfOnly({ id: "perbup-rkpd" }), false);
+  const pdf = new File(["%PDF-1.4"], "se.pdf", { type: "application/pdf" });
+  const docx = new File(["x"], "se.docx", {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  assert.equal(documentFileError(pdf, true), null);
+  assert.match(documentFileError(docx, true) ?? "", /PDF/);
+  assert.equal(documentFileError(docx, false), null);
+  assert.match(documentFileError(null, true) ?? "", /PDF/);
+  assert.match(
+    documentFileError(new File([], "kosong.pdf", { type: "application/pdf" }), true) ?? "",
+    /10 MB/,
+  );
 });

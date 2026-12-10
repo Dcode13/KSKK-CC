@@ -11,9 +11,11 @@ import {
   Lock,
   LockOpen,
   Settings2,
+  Upload,
 } from "lucide-react";
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
+import { uploadEvidence } from "@/lib/supabase/repository";
 import {
   Field,
   KPIs,
@@ -28,10 +30,12 @@ import {
   canEditDocument,
   crossOpd,
   documentActions,
+  documentFileError,
   hasStageRole,
   inbox,
   isController,
   monthNames,
+  pdfOnly,
   pendingRole,
   phases,
   roleLabel,
@@ -764,11 +768,15 @@ function StartDocument({
   opdId: string | null;
   unit: string;
 }) {
-  const { setState, notify, saving } = useStore();
+  const { setState, run, notify, saving } = useStore();
+  const pdf = pdfOnly(stage);
+  const [file, setFile] = useState<File | null>(null);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        const invalid = documentFileError(file, pdf);
+        if (invalid || !file) return notify(invalid ?? "Pilih berkas dokumen.");
         const f = new FormData(e.currentTarget);
         const doc: StageDocument = {
           id: crypto.randomUUID(),
@@ -784,12 +792,20 @@ function StartDocument({
           evidence: [],
         };
         if (
-          await setState((s) => ({
+          !(await setState((s) => ({
             ...s,
             stageDocuments: [...s.stageDocuments, doc],
-          }))
+          })))
         )
-          notify("Draf dibuat. Unggah berkas dokumen, lalu ajukan.");
+          return;
+        // Draf harus tersimpan dulu: metadata berkas merujuk ke dokumen ini.
+        if (
+          !(await run(
+            () => uploadEvidence(file, { documentId: doc.id }),
+            `Draf dibuat dan ${file.name} diunggah. Ajukan bila dokumen sudah lengkap.`,
+          ))
+        )
+          notify("Draf dibuat, tetapi berkas gagal diunggah. Unggah ulang di bagian Berkas dokumen.");
       }}
     >
       <h3>Mulai draf dokumen</h3>
@@ -804,10 +820,35 @@ function StartDocument({
       <Field label="Catatan penyusun">
         <textarea name="note" maxLength={4000} />
       </Field>
+      <label className="upload-area document-upload">
+        <Upload size={24} />
+        <strong>{file ? file.name : pdf ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}</strong>
+        <span>
+          {pdf
+            ? "Naskah dokumen dalam format PDF · maksimal 10 MB"
+            : "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB"}
+        </span>
+        <input
+          type="file"
+          name="file"
+          required
+          aria-label={pdf ? "Dokumen PDF" : "Berkas dokumen"}
+          accept={pdf ? ".pdf,application/pdf" : ".pdf,.jpg,.jpeg,.png,.docx,.xlsx"}
+          onChange={(e) => {
+            const chosen = e.target.files?.[0] ?? null;
+            const invalid = chosen ? documentFileError(chosen, pdf) : null;
+            if (invalid) {
+              notify(invalid);
+              e.target.value = "";
+              setFile(null);
+            } else setFile(chosen);
+          }}
+        />
+      </label>
       <div className="form-actions">
         <button className="btn primary" disabled={saving}>
           <FileCheck2 size={15} />
-          Buat draf
+          Buat draf & unggah
         </button>
       </div>
     </form>
@@ -914,7 +955,14 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
         files={doc.evidence}
         target={{ documentId: doc.id }}
         editable={canAttachDocument(stage, doc, session)}
-        hint="Draf, dokumen final, atau SK/Perbup/Kepbup · PDF, JPG, PNG, DOCX, XLSX · maks. 10 MB"
+        pdf={pdfOnly(stage)}
+        label={pdfOnly(stage) ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}
+        empty="Belum ada berkas dokumen."
+        hint={
+          pdfOnly(stage)
+            ? "Draf, dokumen final, atau naskah bertanda tangan · PDF · maks. 10 MB"
+            : "Draf, dokumen final, atau SK/Perbup/Kepbup · PDF, JPG, PNG, DOCX, XLSX · maks. 10 MB"
+        }
       />
       {actions.length > 0 && !pending && (
         <div className="form-actions">
