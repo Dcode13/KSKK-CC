@@ -51,6 +51,8 @@ import type {
 const responsibilities: Record<string, string> = {
   "Pimpinan Daerah":
     "Menerbitkan SE, menetapkan dokumen (Renja, Perbup, Kepbup), serta memutuskan penghargaan dan sanksi.",
+  "Sekretaris Daerah":
+    "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
   "Admin KSKK":
     "Administrator sistem. Dapat bertindak untuk semua peran; setiap tindakan tercatat atas nama akun Anda.",
   "Tim Pengendali KSKK":

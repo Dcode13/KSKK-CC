@@ -8,6 +8,7 @@ import {
   errorMessage,
 } from "@/lib/supabase/repository";
 import type { Evidence, EvidenceTarget } from "@/lib/supabase/types";
+import { readsOnly } from "@/lib/kskk/workflow";
 export function EvidenceFiles({
   files,
   target,
@@ -23,9 +24,7 @@ export function EvidenceFiles({
   const { run, saving, notify, session } = useStore();
   const editable =
     allowed ??
-    (session?.role !== "Pimpinan Daerah" &&
-      session?.role !== "Bappeda" &&
-      session?.role !== "BPKAD/TAPD" &&
+    (!readsOnly(session) &&
       (session?.role !== "Inspektorat/APIP" || "lhpId" in target));
   return (
     <>

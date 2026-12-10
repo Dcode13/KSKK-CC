@@ -3,6 +3,7 @@ import type organizations from "@/components/sites/kskk/opd.json";
 
 export const roles = [
   "Pimpinan Daerah",
+  "Sekretaris Daerah",
   "Admin KSKK",
   "Tim Pengendali KSKK",
   "Kepala OPD",
@@ -40,6 +41,7 @@ export type EvidenceTarget =
 export type StageRole =
   | "BUPATI"
   | "TIM"
+  | "SEKDA"
   | "BAPPEDA"
   | "BPKAD"
   | "APIP"

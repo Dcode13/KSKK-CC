@@ -1,4 +1,4 @@
--- Menetapkan role akun Bupati, Bappeda, dan BPKAD/TAPD.
+-- Menetapkan role akun Bupati, Sekretaris Daerah, Bappeda, dan BPKAD/TAPD.
 -- Sebelum menjalankan:
 --   1. Buat akunnya di Authentication → Users → Add user → Create new user (email terkonfirmasi).
 --   2. Isi email di bawah. Biarkan '' untuk akun yang belum dibuat; baris itu dilewati.
@@ -10,6 +10,7 @@ do $$
 declare
   akun constant jsonb := jsonb_build_object(
     'Pimpinan Daerah', 'bupati@instansi.go.id',
+    'Sekretaris Daerah', '',
     'Bappeda',         '',
     'BPKAD/TAPD',      ''
   );
@@ -31,5 +32,5 @@ end $$;
 select u.email, p.name, p.role, p.active
 from public.profiles p
 join auth.users u on u.id = p.id
-where p.role in ('Pimpinan Daerah', 'Bappeda', 'BPKAD/TAPD')
+where p.role in ('Pimpinan Daerah', 'Sekretaris Daerah', 'Bappeda', 'BPKAD/TAPD')
 order by p.role, u.email;

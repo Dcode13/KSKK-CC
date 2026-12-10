@@ -14,6 +14,7 @@ const users = {
   kepala: ["Kepala OPD", "pupr"],
   operator: ["Operator OPD", "pupr"],
   other: ["Operator OPD", "pendidikan"],
+  sekda: ["Sekretaris Daerah", null],
 } as const;
 type User = keyof typeof users;
 const ids = Object.fromEntries(
@@ -98,14 +99,13 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         try {
           await action();
         } finally {
-          await db.exec("reset role; rollback");
+          await db.exec("rollback; reset role");
         }
       });
     const authenticated = () => db.exec("set local role authenticated");
 
-    await check("the Renja workspace opens only after the SE Bupati is issued", async () => {
+    await check("Renja follows the pedoman order: SE Bupati, then SOP by Sekda, then Tim Penyusun", async () => {
       await authenticated();
-      await as("operator");
       const renjaTeam = {
         id: "sk-pupr",
         stageId: "sk-tim-renja-pd",
@@ -113,95 +113,102 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         opdId: "pupr",
         title: "SK Tim Renja PUPR",
       };
+      const sop = { id: "sop", stageId: "sop-rkpd-renja", year: "2027", title: "SOP Penyusunan Renja PD" };
+      await as("operator");
       await reject(() => insert("stage_documents", renjaTeam), "P0001");
-      await reject(
-        () =>
-          insert("stage_documents", {
-            id: "se",
-            stageId: "se-renja",
-            year: "2027",
-            title: "SE",
-          }),
-        "42501",
-      );
+      await reject(() => insert("stage_documents", { id: "se", stageId: "se-renja", year: "2027", title: "SE" }), "42501");
+      // Sekda belum dapat menyusun SOP sebelum SE Bupati terbit.
+      await as("sekda");
+      await reject(() => insert("stage_documents", sop), "P0001");
       await as("bupati");
-      await insert("stage_documents", {
-        id: "se",
-        stageId: "se-renja",
-        year: "2027",
-        title: "SE Bupati Renja 2027",
-      });
+      await insert("stage_documents", { id: "se", stageId: "se-renja", year: "2027", title: "SE Bupati Renja 2027" });
       await reject(() => update("stage_documents", "se", { status: "Ditetapkan" }), "23514");
       await attach("documentId", "se", "documents");
-      await update("stage_documents", "se", {
-        status: "Ditetapkan",
-        decreeNumber: "800/01/SE/2026",
-      });
-      assert.equal(
-        (await row("select status from public.stage_documents where id='se'")).status,
-        "Ditetapkan",
-      );
+      await update("stage_documents", "se", { status: "Ditetapkan", decreeNumber: "800/01/SE/2026" });
+      assert.equal((await row("select status from public.stage_documents where id='se'")).status, "Ditetapkan");
+      // SE terbit: Tim Penyusun masih menunggu SOP; SOP hanya disusun dan ditetapkan Sekda.
+      await as("operator");
+      await reject(() => insert("stage_documents", renjaTeam), "P0001");
+      await as("tim");
+      await reject(() => insert("stage_documents", sop), "42501");
+      await as("bupati");
+      await reject(() => insert("stage_documents", sop), "42501");
+      await as("sekda");
+      await insert("stage_documents", sop);
+      await attach("documentId", "sop", "documents");
+      await update("stage_documents", "sop", { status: "Ditetapkan", decreeNumber: "800/02/SOP/2026" });
+      const decided = await row("select status, history from public.stage_documents where id='sop'");
+      assert.equal(decided.status, "Ditetapkan");
+      assert.equal((decided.history as { role: string }[]).at(-1)?.role, "Sekretaris Daerah");
       await as("operator");
       await insert("stage_documents", renjaTeam);
-      assert.equal(
-        (await row("select status from public.stage_documents where id='sk-pupr'")).status,
-        "Draf",
-      );
+      assert.equal((await row("select status from public.stage_documents where id='sk-pupr'")).status, "Draf");
     });
 
-    await check("Renja PD moves through verification, revision, and approval", async () => {
+    await check("Bappeda verifies the Rancangan Akhir, then the Bupati issues the Renja PD", async () => {
       await decided("rancangan-renja-pd", "2027", "pupr");
-      await decided("perbup-rkpd", "2027", null);
       await authenticated();
       await as("operator");
+      const renja = { id: "renja", stageId: "renja-pd", year: "2027", opdId: "pupr", title: "Renja PUPR 2027" };
+      await reject(() => insert("stage_documents", renja), "P0001");
       await insert("stage_documents", {
-        id: "renja",
-        stageId: "renja-pd",
+        id: "akhir",
+        stageId: "rancangan-akhir-renja-pd",
         year: "2027",
         opdId: "pupr",
-        title: "Renja PUPR 2027",
-        approvedBy: ids.bupati,
+        title: "Rancangan Akhir Renja PUPR 2027",
+        approvedBy: ids.kepala,
         status: "Draf",
       });
       assert.equal(
-        (await row(`select "approvedBy" from public.stage_documents where id='renja'`)).approvedBy,
+        (await row(`select "approvedBy" from public.stage_documents where id='akhir'`)).approvedBy,
         null,
       );
-      await reject(() => update("stage_documents", "renja", { status: "Diajukan" }), "23514");
-      await attach("documentId", "renja", "documents");
-      await update("stage_documents", "renja", { status: "Diajukan" });
-      await reject(() => update("stage_documents", "renja", { title: "Changed" }), "42501");
-      await reject(() => update("stage_documents", "renja", { status: "Diverifikasi" }), "42501");
-      await as("bupati");
-      await reject(() => update("stage_documents", "renja", { status: "Ditetapkan" }), "23514");
+      await reject(() => update("stage_documents", "akhir", { status: "Diajukan" }), "23514");
+      await attach("documentId", "akhir", "documents");
+      await update("stage_documents", "akhir", { status: "Diajukan" });
+      await reject(() => update("stage_documents", "akhir", { title: "Changed" }), "42501");
+      await reject(() => update("stage_documents", "akhir", { status: "Diverifikasi" }), "42501");
+      await as("kepala");
+      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "23514");
       await as("bappeda");
-      await reject(() => update("stage_documents", "renja", { status: "Revisi" }), "23514");
-      await update("stage_documents", "renja", {
+      await reject(() => update("stage_documents", "akhir", { status: "Revisi" }), "23514");
+      await update("stage_documents", "akhir", {
         status: "Revisi",
         reviewNote: "Program prioritas belum selaras dengan RKPD.",
       });
       await as("operator");
-      await update("stage_documents", "renja", { title: "Renja PUPR 2027 (revisi)" });
-      await update("stage_documents", "renja", { status: "Diajukan" });
+      await update("stage_documents", "akhir", { title: "Rancangan Akhir Renja PUPR 2027 (revisi)" });
+      await update("stage_documents", "akhir", { status: "Diajukan" });
       await as("bappeda");
-      await update("stage_documents", "renja", { status: "Diverifikasi" });
+      await update("stage_documents", "akhir", { status: "Diverifikasi" });
       await as("other");
-      assert.equal(await count("select * from public.stage_documents where id='renja'"), 0);
-      await as("bupati");
-      await update("stage_documents", "renja", {
-        status: "Ditetapkan",
-        decreeNumber: "Kepbup 050/12/2026",
-      });
-      const done = await row("select * from public.stage_documents where id='renja'");
-      assert.equal(done.status, "Ditetapkan");
-      assert.equal(done.decreeNumber, "Kepbup 050/12/2026");
-      assert.equal(done.approvedBy, ids.bupati);
-      const history = done.history as { to: string; name: string }[];
+      assert.equal(await count("select * from public.stage_documents where id='akhir'"), 0);
+      await as("kepala");
+      await update("stage_documents", "akhir", { status: "Ditetapkan", decreeNumber: "BA Musrenbang 050/2026" });
+      const history = (await row("select history from public.stage_documents where id='akhir'")).history as {
+        to: string;
+        name: string;
+      }[];
       assert.deepEqual(
         history.map((h) => h.to),
         ["Draf", "Diajukan", "Revisi", "Diajukan", "Diverifikasi", "Ditetapkan"],
       );
       assert.equal(history[2].name, "bappeda");
+
+      // Langkah 6: Rancangan Akhir ditetapkan Bupati melalui Keputusan Bupati, tanpa verifikasi ulang.
+      await as("operator");
+      await insert("stage_documents", renja);
+      await attach("documentId", "renja", "documents");
+      await update("stage_documents", "renja", { status: "Diajukan" });
+      await as("bappeda");
+      await reject(() => update("stage_documents", "renja", { status: "Diverifikasi" }), "23514");
+      await as("bupati");
+      await update("stage_documents", "renja", { status: "Ditetapkan", decreeNumber: "Kepbup 050/12/2026" });
+      const done = await row("select * from public.stage_documents where id='renja'");
+      assert.equal(done.status, "Ditetapkan");
+      assert.equal(done.decreeNumber, "Kepbup 050/12/2026");
+      assert.equal(done.approvedBy, ids.bupati);
       assert.ok(
         await count(
           "select * from public.notifications where route = '/alur-kerja?doc=renja' and title = 'DITETAPKAN'",
@@ -314,6 +321,13 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal(await count("select * from public.activities"), 156);
       await reject(() => update("activities", "act-1", { note: "x" }), "40001");
       assert.equal(await count("select * from public.kskk_decisions"), 0);
+    });
+
+    await check("Sekda reads every OPD but does not change activities", async () => {
+      await authenticated();
+      await as("sekda");
+      assert.equal(await count("select * from public.activities"), 156);
+      await reject(() => update("activities", "act-1", { note: "x" }), "40001");
     });
 
     await check("Laporan KSKK PD is computed from system data and evaluated by Tim", async () => {

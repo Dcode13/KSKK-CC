@@ -2,6 +2,7 @@
 -- Jalankan di SQL Editor SETELAH dua migrasi berikut selesai, masing-masing sebagai eksekusi terpisah:
 --   1. supabase/migrations/202612100003_workflow_roles.sql
 --   2. supabase/migrations/202612100004_workflow.sql
+--   3. migrasi 202612110001 s.d. 202612110003 (role Sekda dan alur Renja sesuai pedoman)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -10,9 +11,12 @@ select
           where t.typname = 'kskk_role' and e.enumlabel = 'Bappeda')                as role_bappeda,
   exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
           where t.typname = 'kskk_role' and e.enumlabel = 'BPKAD/TAPD')             as role_bpkad,
-  (select count(*) from public.stages) = 33                                         as tahapan_33,
-  exists (select 1 from public.stage_unlocks
-          where "stageId" = 'rok' and year = (select year from public.settings where id = 'global')) as rok_tahun_aktif_terbuka,
+  exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+          where t.typname = 'kskk_role' and e.enumlabel = 'Sekretaris Daerah')      as role_sekda,
+  (select count(*) from public.stages) >= 34                                        as tahapan_lengkap,
+  (select count(*) from public.stages where id in ('se-renja', 'sop-rkpd-renja', 'sk-tim-renja-pd',
+     'rancangan-renja-pd', 'rancangan-akhir-renja-pd', 'renja-pd'))  = 6             as alur_renja_6_langkah,
+  exists (select 1 from public.stage_unlocks where "stageId" = 'rok')               as rok_transisi_tercatat,
   to_regprocedure('private.kskk_ews_daily(boolean)') is not null                    as ews_harian,
   to_regprocedure('public.kskk_run_ews(boolean)') is not null                       as ews_aplikasi;
 

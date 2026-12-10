@@ -20,6 +20,7 @@ export const todayWita = () =>
 
 const roleLabels: Record<Role, string> = {
   "Pimpinan Daerah": "Bupati",
+  "Sekretaris Daerah": "Sekretaris Daerah",
   "Admin KSKK": "Administrator Sistem",
   "Tim Pengendali KSKK": "Tim Pengendali KSKK",
   "Kepala OPD": "Kepala Perangkat Daerah",
@@ -33,6 +34,7 @@ export const roleLabel = (role: string) =>
 
 export const stageRoleLabels: Record<StageRole, string> = {
   BUPATI: "Bupati",
+  SEKDA: "Sekda",
   TIM: "Tim Pengendali",
   BAPPEDA: "Bappeda",
   BPKAD: "BPKAD/TAPD",
@@ -47,6 +49,27 @@ export const phases = [
   { id: "pelaksanaan", label: "Pelaksanaan & PBJ", chapter: "Bab IV" },
   { id: "pelaporan", label: "Pelaporan", chapter: "Bab X" },
 ] as const;
+
+/** Tabel "Rencana Kerja Perangkat Daerah" pada pedoman KSKK: enam langkah dan penanggung jawabnya. */
+export const renjaSteps = [
+  { id: "se-renja", short: "SE Bupati", pic: "Bupati" },
+  { id: "sop-rkpd-renja", short: "SOP", pic: "Sekretaris Daerah" },
+  { id: "sk-tim-renja-pd", short: "Tim Penyusun", pic: "Kepala PD" },
+  { id: "rancangan-renja-pd", short: "Rancangan Awal", pic: "Tim Penyusun Renja PD" },
+  { id: "rancangan-akhir-renja-pd", short: "Rancangan Akhir", pic: "Bappeda / Kepala PD" },
+  { id: "renja-pd", short: "Penetapan Renja", pic: "Bupati" },
+] as const;
+
+/** Renja disusun pada tahun N-1: tahun anggaran berikutnya dari tahun kalender berjalan. */
+export const renjaYear = (today = todayWita()) =>
+  String(Number(today.slice(0, 4)) + 1);
+
+/** Pimpinan dan verifikator lintas OPD membaca seluruh data, tetapi tidak mengubah data operasional. */
+export const readsOnly = (profile: Profile | null) =>
+  !!profile &&
+  ["Pimpinan Daerah", "Sekretaris Daerah", "Bappeda", "BPKAD/TAPD"].includes(
+    profile.role,
+  );
 
 /** Role lintas OPD dapat membaca seluruh perangkat daerah. */
 export const crossOpd = (profile: Profile | null) =>
@@ -64,6 +87,8 @@ export function hasStageRole(
   switch (code) {
     case "BUPATI":
       return profile.role === "Pimpinan Daerah";
+    case "SEKDA":
+      return profile.role === "Sekretaris Daerah";
     case "TIM":
       return profile.role === "Tim Pengendali KSKK";
     case "BAPPEDA":
@@ -438,7 +463,9 @@ export function inbox(
           slot.status !== "Belum dimulai" ||
           slot.days === null ||
           slot.days > 30 ||
-          slot.days < -60 ||
+          // Tahapan yang tenggatnya jatuh tahun ini tetap ditagih walau sudah lama lewat;
+          // tahapan dari tahun-tahun sebelumnya hanya ditampilkan 60 hari setelah tenggat.
+          (slot.days < -60 && slot.deadline?.slice(0, 4) !== today.slice(0, 4)) ||
           !hasStageRole(profile, slot.stage.author, slot.opdId, true)
         )
           continue;

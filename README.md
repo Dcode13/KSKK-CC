@@ -42,10 +42,13 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
    - `supabase/migrations/202612100002_section_catalog.sql`
    - `supabase/migrations/202612100003_workflow_roles.sql` (menambah role Bappeda dan BPKAD/TAPD; harus selesai sebelum file berikutnya)
    - `supabase/migrations/202612100004_workflow.sql` (alur kerja, kalender tahapan, Laporan KSKK PD, penghargaan/sanksi, mesin EWS)
+   - `supabase/migrations/202612110001_sekda_role.sql` (menambah role Sekretaris Daerah; harus selesai sebelum file berikutnya)
+   - `supabase/migrations/202612110002_sekda_workflow.sql` (hak baca Sekda dan penetapan SOP penyusunan RKPD/Renja PD)
+   - `supabase/migrations/202612110003_renja_pedoman.sql` (enam langkah Renja PD sesuai pedoman: SOP disusun dan ditetapkan Sekda, tahap Forum Konsultasi Publik & Musrenbang)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
-   - `02_akun_peran.sql`: menetapkan role akun Bupati, Bappeda, dan BPKAD/TAPD berdasarkan email. Isi email terlebih dahulu.
+   - `02_akun_peran.sql`: menetapkan role akun Bupati, Sekretaris Daerah, Bappeda, dan BPKAD/TAPD berdasarkan email. Isi email terlebih dahulu.
    - `03_ews_terjadwal.sql` (opsional): mengaktifkan Supabase Cron dan menjadwalkan EWS harian pukul 00.05 WITA.
 4. Di **Authentication → Providers → Email**, aktifkan login email/password. Nonaktifkan pendaftaran publik untuk aplikasi internal ini.
 5. Buat pengguna lewat **Authentication → Users → Add user → Create new user**. Gunakan email dan password sendiri, dengan email terkonfirmasi.
@@ -79,7 +82,7 @@ set name = 'Operator PUPR', role = 'Operator OPD', "opdId" = 'pupr', active = tr
 where id = (select id from auth.users where email = 'operator@instansi.go.id');
 ```
 
-Akun Bupati memakai role `Pimpinan Daerah` (ditampilkan sebagai **Bupati**), karena hanya role ini yang menetapkan Renja PD, LKPD, dan Keputusan Bupati tentang penghargaan/sanksi. Akun Bappeda dan BPKAD/TAPD memakai role `Bappeda` dan `BPKAD/TAPD` tanpa `opdId`.
+Akun Bupati memakai role `Pimpinan Daerah` (ditampilkan sebagai **Bupati**), karena hanya role ini yang menetapkan Renja PD, LKPD, dan Keputusan Bupati tentang penghargaan/sanksi. Akun Sekda, Bappeda, dan BPKAD/TAPD memakai role `Sekretaris Daerah`, `Bappeda`, dan `BPKAD/TAPD` tanpa `opdId`.
 
 `opdId` wajib merujuk pada OPD yang sudah ada. Jika tidak memakai seed, masukkan master OPD terlebih dahulu, misalnya:
 
@@ -97,7 +100,8 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 | Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun. Setiap tindakan tercatat atas nama akun tersebut |
 | Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, pengadaan, submenu operasional; menindaklanjuti LHP; mengatur tenggat tahapan, bobot, dan parameter EWS; membuka paksa tahapan dengan alasan; menutup warning; mengevaluasi Laporan KSKK PD; mengusulkan penghargaan/sanksi |
 | Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; menetapkan dokumen tahapan yang ditetapkan Bupati (SE, Renja PD, Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
-| Bappeda | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RKPD, LPPD, LAKIP, LKPJ); memverifikasi Renja PD |
+| Sekretaris Daerah | Membaca seluruh OPD serta hasil evaluasi, penghargaan, dan sanksi; tidak mengubah data operasional; menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit |
+| Bappeda | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RKPD, LPPD, LAKIP, LKPJ); memverifikasi Rancangan Akhir Renja PD hasil Forum Konsultasi Publik & Musrenbang |
 | BPKAD/TAPD | Membaca seluruh OPD; menyusun dokumen penganggaran dan pelaporan keuangan daerah (SSH, KUA-PPAS, APBD, LKPD); menetapkan RKA PD dan DPA PD; memverifikasi LK OPD |
 | Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menyusun dokumen tahapan OPD; menindaklanjuti LHP dan mengisi tindakan korektif warning sendiri. Hanya Kepala OPD yang mengirim Laporan KSKK PD dan menetapkan dokumen yang penetapnya Kepala PD |
 | Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP; memverifikasi RKA PD, RUP, dokumen pemilihan, LPPD, dan LAKIP |
@@ -112,6 +116,19 @@ Menu **Alur Kerja KSKK** berisi kotak masuk per role dan kalender tahapan pedoma
 
 - **Gerbang tahapan.** Tahapan terbuka setelah seluruh dokumen prasyarat berstatus Ditetapkan. Prasyarat tahapan kabupaten yang bersifat per OPD (misalnya LK OPD untuk LKPD) harus ditetapkan oleh semua OPD. Tim Pengendali dapat membuka paksa tahapan dengan alasan; catatan pembukaan tidak dapat diubah atau dihapus.
 - **Alur dokumen.** Draf → Diajukan → Diverifikasi → Ditetapkan. Verifikator atau penetap dapat mengembalikan dokumen ke Revisi dengan catatan wajib. Pengajuan dan penetapan membutuhkan berkas; penetapan membutuhkan nomor dokumen/keputusan. Dokumen yang ditetapkan tidak dapat diubah. Riwayat perpindahan status diisi oleh database.
+- **Renja PD.** Enam langkah berurutan sesuai pedoman, tiap langkah baru terbuka setelah langkah sebelumnya Ditetapkan:
+
+  | No | Tahapan | Penanggung jawab | Tenggat |
+  |---|---|---|---|
+  | 1 | SE Bupati Penyusunan Renja PD | Bupati | 1 Feb N-1 |
+  | 2 | Penetapan SOP Penyusunan Renja PD | Sekretaris Daerah (jika belum ada penetapan sebelumnya; bila SOP lama masih berlaku, Sekda menetapkan dengan merujuk nomornya) | 10 Feb N-1 |
+  | 3 | Pembentukan Tim Penyusun Renja PD | Kepala PD | 15 Feb N-1 |
+  | 4 | Penyusunan Rancangan Awal Renja PD | Tim Penyusun Renja PD, ditetapkan Kepala PD | 1 Mar N-1 |
+  | 5 | Forum Konsultasi Publik & Musrenbang | Bappeda memverifikasi, Kepala PD menetapkan Rancangan Akhir | bersamaan Musrenbang RKPD, maks. 15 Mei N-1 |
+  | 6 | Penetapan Renja PD | Bupati (Keputusan Bupati tentang Renja PD) | 30 Jul N-1 |
+
+  Sekda tidak dapat menetapkan SOP sebelum SE Bupati ditetapkan; database menolaknya.
+- **Dashboard per peran.** Isi dashboard mengikuti tanggung jawab akun: Bupati melihat keputusan yang menunggu, progres Renja, peringkat, serta penghargaan/sanksi; Sekda melihat progres Renja dan matriks Renja per PD; Bappeda melihat Renja dan RKPD; BPKAD/TAPD melihat tahapan penganggaran dan realisasi; APIP melihat temuan LHP; Kepala/Operator OPD melihat tindakan, laporan, dan Renja PD-nya sendiri.
 - **ROK.** Kepala/Operator OPD hanya dapat menambah ROK setelah Renja PD tahun tersebut ditetapkan. Migrasi membuka ROK untuk tahun anggaran aktif saat migrasi dijalankan, karena Renja tahun berjalan sudah ditetapkan di luar sistem. Setelah tahun anggaran aktif diganti, ROK tahun baru mengikuti gerbang Renja PD, kecuali Tim Pengendali membukanya.
 - **Early Warning.** Status kegiatan dihitung database dari deviasi fisik dan keuangan (ambang 5/10/20%), sisa hari menuju deadline (Warning ≤ 7 hari, Critical ≤ 2 hari, Overdue bila lewat), dan kelengkapan evidence. Pemeriksaan berjalan saat kegiatan atau evidence berubah, dan sekali sehari melalui RPC `kskk_run_ews` yang dipanggil aplikasi saat pengguna pertama masuk pada hari itu (WITA). Agar tetap berjalan tanpa pengguna, jalankan `supabase/setup/03_ews_terjadwal.sql`; job pg_cron memanggil `private.kskk_ews_daily()`, yang tidak dapat dipanggil langsung oleh pengguna aplikasi. Level warning hanya naik; OPD mengisi penyebab dan tindakan korektif, Tim Pengendali menutup warning setelah memverifikasinya.
 - **Laporan KSKK PD.** Kepala OPD mengirim laporan bulanan paling lambat tanggal 10 bulan berikutnya (dapat diatur). Keempat indikator (Realisasi Anggaran, Realisasi Fisik, Capaian Syarat Kecepatan, Capaian Syarat Ketepatan) dan nilai berbobot diambil dari data sistem saat dikirim dan tidak dapat diubah. Tim Pengendali mengevaluasi atau mengembalikan laporan dengan rekomendasi.

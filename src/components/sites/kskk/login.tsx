@@ -1,14 +1,25 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { todayWita } from "@/lib/kskk/workflow";
 import { useStore } from "./store";
+
+// Halaman login dibangun statis saat deploy; tahun dibaca di peramban agar tidak tertinggal.
+const subscribe = () => () => {};
+const useCurrentYear = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => todayWita().slice(0, 4),
+    () => null,
+  );
 export function Login({
   onLogin,
 }: {
   onLogin: (email: string, password: string) => Promise<boolean>;
 }) {
   const { configured } = useStore();
+  const year = useCurrentYear();
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(""),
     [password, setPassword] = useState(""),
@@ -29,7 +40,7 @@ export function Login({
             </div>
           </div>
           <div className="login-v3-copy">
-            <div className="login-v3-overline">PEMERINTAH DAERAH · 2026</div>
+            <div className="login-v3-overline">PEMERINTAH DAERAH{year && ` · ${year}`}</div>
             <h1>
               Kinerja
               <br />
@@ -145,7 +156,7 @@ export function Login({
               ? "Gunakan akun yang telah diaktifkan administrator. Hak akses mengikuti role dan OPD akun Anda."
               : "Koneksi Supabase belum diatur. Administrator perlu mengisi konfigurasi aplikasi sebelum Anda dapat masuk."}
           </p>
-          <div className="login-v3-copyright">© 2026 KSKK Command Center</div>
+          <div className="login-v3-copyright">© {year} KSKK Command Center</div>
         </div>
       </section>
     </main>

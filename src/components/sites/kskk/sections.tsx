@@ -14,6 +14,7 @@ import {
   exportCSV,
 } from "./shared";
 import type { SectionRow as Row } from "@/lib/supabase/types";
+import { readsOnly } from "@/lib/kskk/workflow";
 type Section = { title: string; description: string; category: string };
 type Snapshot = {
   title: string;
@@ -33,7 +34,7 @@ export function AdminSection({
   const { state, setState, notify, saving, session } = useStore();
   const opd = state.opd;
   const editable =
-    session?.role !== "Pimpinan Daerah" &&
+    !readsOnly(session) &&
     (session?.role !== "Inspektorat/APIP" || module === "apip") &&
     (module !== "pengaturan" || session?.role === "Admin KSKK");
   const rows = state.sections.filter(

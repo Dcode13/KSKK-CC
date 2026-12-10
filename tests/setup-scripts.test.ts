@@ -12,7 +12,8 @@ test("post-migration check passes and previews evidence warnings", async () => {
     const [checks, preview] = (await db.exec(script("01_periksa_migrasi.sql"))).filter(
       (r) => r.fields.length > 0,
     );
-    assert.deepEqual(Object.values(checks.rows[0]), [true, true, true, true, true, true]);
+    assert.ok(Object.keys(checks.rows[0]).length >= 8);
+    assert.deepEqual(Object.entries(checks.rows[0]).filter(([, ok]) => ok !== true), []);
     assert.ok(preview.rows.length > 0);
   } finally {
     await db.close();

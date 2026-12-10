@@ -87,6 +87,9 @@ test("stage roles mirror the database mapping", () => {
   assert.equal(hasStageRole(operator, "OPD", "dikbud"), false);
   assert.equal(hasStageRole(operator, "KEPALA_OPD", "pupr"), false);
   assert.equal(hasStageRole(profile("Pimpinan Daerah"), "BUPATI", null), true);
+  assert.equal(hasStageRole(profile("Sekretaris Daerah"), "SEKDA", null), true);
+  assert.equal(hasStageRole(profile("Sekretaris Daerah"), "BUPATI", null), false);
+  assert.equal(hasStageRole(profile("Tim Pengendali KSKK"), "SEKDA", null), false);
   assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null), true);
   assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null, true), false);
   assert.equal(hasStageRole({ ...profile("Bappeda"), active: false }, "BAPPEDA", null), false);
@@ -161,4 +164,14 @@ test("each role's inbox lists only the work waiting for it", () => {
   assert.ok(operator.includes("report-2026-06"));
   assert.ok(operator.includes("stage-renja-pd-2027-dikbud") === false);
   assert.ok(operator.every((k) => !k.startsWith("doc-")));
+});
+
+test("overdue stages stay in the inbox through the calendar year they were due", () => {
+  const s = state({ settings: { ...emptyState().settings, year: "2027" } });
+  const bupati = (today: string) =>
+    inbox(s, profile("Pimpinan Daerah"), today).map((i) => i.key);
+  // SE untuk TA 2027 bertenggat 1 Feb 2026: masih ditagih pada Desember 2026 ...
+  assert.ok(bupati("2026-12-11").includes("stage-se-renja-2027-null"));
+  // ... dan tidak lagi setelah tahun berganti (lebih dari 60 hari lewat).
+  assert.ok(!bupati("2027-04-15").includes("stage-se-renja-2027-null"));
 });

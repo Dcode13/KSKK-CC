@@ -64,18 +64,19 @@ export function EvaluationPage() {
   const tab = tabs.some(([id]) => id === params.get("tab"))
     ? params.get("tab")!
     : "laporan";
+  // Periode laporan terakhir yang sudah lewat. Bila tahun anggaran aktif sudah berakhir, pakai
+  // Desember tahun itu; bila tahun aktif belum dimulai, tetap pakai bulan lalu, bukan periode masa depan.
   const fallback = previousPeriod();
+  const lastOfYear = `${state.settings.year}-12`;
   const [period, setPeriod] = useState(
-    params.get("period") ??
-      (fallback.startsWith(state.settings.year)
-        ? fallback
-        : `${state.settings.year}-12`),
+    params.get("period") ?? (fallback > lastOfYear ? lastOfYear : fallback),
   );
   const year = period.slice(0, 4);
   const years = [
     ...new Set([
       String(Number(state.settings.year) - 1),
       state.settings.year,
+      year,
       ...state.reports.map((r) => r.period.slice(0, 4)),
     ]),
   ].sort();
