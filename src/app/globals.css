@@ -2085,16 +2085,8 @@ td small {
   display: block !important;
 }
 .sidebar nav {
-  scrollbar-width: thin;
   padding-right: 4px;
   overflow: hidden auto;
-}
-.sidebar nav::-webkit-scrollbar {
-  width: 4px;
-}
-.sidebar nav::-webkit-scrollbar-thumb {
-  background: #ffffff29;
-  border-radius: 999px;
 }
 .nav-group {
   width: 100%;
@@ -4818,5 +4810,76 @@ td.wrap {
   .inbox-deadline {
     text-align: left;
     align-items: flex-start;
+  }
+}
+
+/* Scrollbar: navy tipis yang menyatu dengan latar, menyala oranye saat disentuh.
+   Chromium dan Safari memakai ::-webkit-scrollbar. Properti standar scrollbar-width/-color
+   hanya diberikan ke peramban tanpa ::-webkit-scrollbar (Firefox), karena di Chrome 121+
+   properti standar itu menonaktifkan seluruh gaya ::-webkit-scrollbar. */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #102c4938, #102c4952) padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  min-height: 40px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(90deg, #102c4938, #102c4952) padding-box;
+  min-width: 40px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #f5a66b, var(--orange) 55%, #e07a33) padding-box;
+  border-width: 2px;
+}
+::-webkit-scrollbar-thumb:horizontal:hover {
+  background: linear-gradient(90deg, #f5a66b, var(--orange) 55%, #e07a33) padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #e07a33, #c9651f) padding-box;
+  border-width: 2px;
+}
+::-webkit-scrollbar-thumb:horizontal:active {
+  background: linear-gradient(90deg, #e07a33, #c9651f) padding-box;
+}
+::-webkit-scrollbar-track:hover {
+  background: #102c490a;
+}
+
+/* Sidebar navy: batang terang yang lebih ramping. */
+.sidebar ::-webkit-scrollbar {
+  width: 7px;
+}
+.sidebar ::-webkit-scrollbar-thumb {
+  background: #ffffff2e padding-box;
+  border-width: 2px;
+}
+.sidebar ::-webkit-scrollbar-thumb:hover,
+.sidebar ::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #f5a66b, var(--orange)) padding-box;
+  border-width: 1px;
+}
+.sidebar ::-webkit-scrollbar-track:hover {
+  background: #ffffff0d;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #102c4959 transparent;
+  }
+  .sidebar,
+  .sidebar * {
+    scrollbar-color: #ffffff38 transparent;
   }
 }
