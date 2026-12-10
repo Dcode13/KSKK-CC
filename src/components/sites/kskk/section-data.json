@@ -1,0 +1,5238 @@
+{
+  "/perencanaan?section=renstra-renja": {
+    "title": "Renstra & Renja OPD",
+    "kpis": [
+      [
+        "Total Renstra/Renja",
+        "42",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "86%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "7",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "7",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kesesuaian",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "RENST-001",
+        "Renstra Dinas PUPR",
+        "Bappeda",
+        "84%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "RENST-002",
+        "Renja Dinas Kesehatan",
+        "BPKAD",
+        "95%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "RENST-003",
+        "Renja Dinas Pendidikan",
+        "Dinas PUPR",
+        "66%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "RENST-004",
+        "Renstra Bappeda",
+        "Dinas Pendidikan",
+        "77%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=ssh": {
+    "title": "Standar Satuan Harga (SSH)",
+    "kpis": [
+      [
+        "Total Item SSH",
+        "630",
+        "Master harga aktif"
+      ],
+      [
+        "Tervalidasi",
+        "92%",
+        "Sudah diverifikasi"
+      ],
+      [
+        "Perlu Review",
+        "2",
+        "Harga perlu pembaruan"
+      ],
+      [
+        "Pembaruan Terakhir",
+        "Sep 2026",
+        "Tahun Anggaran 2026"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Harga Satuan",
+      "Tahun Berlaku",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "SSH-001",
+        "Belanja Alat Tulis Kantor",
+        "Bappeda",
+        "Rp 85.000",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "SSH-002",
+        "Honorarium Narasumber",
+        "BPKAD",
+        "Rp 750.000",
+        "2026",
+        "On Track"
+      ],
+      [
+        "SSH-003",
+        "Sewa Kendaraan Operasional",
+        "Dinas PUPR",
+        "Rp 1.250.000",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "SSH-004",
+        "Bahan Konstruksi Jalan",
+        "Dinas Pendidikan",
+        "Rp 425.000",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=dokumen-perencanaan": {
+    "title": "Dokumen Perencanaan",
+    "kpis": [
+      [
+        "Total Dokumen",
+        "21",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "7",
+        "78% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "6",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "6",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kelengkapan",
+      "Batas Waktu",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DOKUM-001",
+        "RPJMD 2024–2029",
+        "Bappeda",
+        "92%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "DOKUM-002",
+        "RKPD Tahun 2026",
+        "BPKAD",
+        "71%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DOKUM-003",
+        "Renstra Perangkat Daerah",
+        "Dinas PUPR",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DOKUM-004",
+        "Renja Perangkat Daerah",
+        "Dinas Pendidikan",
+        "80%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=rpjmd-rkpd": {
+    "title": "RPJMD & RKPD",
+    "kpis": [
+      [
+        "Total Dokumen Strategis",
+        "17",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "73%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "9",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "8",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Sinkronisasi",
+      "Periode Dokumen",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "RPJMD-001",
+        "RPJMD Kabupaten 2024–2029",
+        "Bappeda",
+        "83%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "RPJMD-002",
+        "RKPD Tahun 2027",
+        "BPKAD",
+        "94%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "RPJMD-003",
+        "Perubahan RKPD Tahun 2026",
+        "Dinas PUPR",
+        "65%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "RPJMD-004",
+        "Matriks Cascading RPJMD–RKPD",
+        "Dinas Pendidikan",
+        "76%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=rok-milestone": {
+    "title": "ROK & Milestone",
+    "kpis": [
+      [
+        "Total Milestone",
+        "18",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "77%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "20",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "6",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian Milestone",
+      "Deadline",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "ROKMI-001",
+        "ROK Infrastruktur Jalan",
+        "Bappeda",
+        "97%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "ROKMI-002",
+        "ROK Pelayanan Kesehatan",
+        "BPKAD",
+        "68%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "ROKMI-003",
+        "ROK Digitalisasi Pendidikan",
+        "Dinas PUPR",
+        "79%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "ROKMI-004",
+        "Milestone Optimalisasi PAD",
+        "Dinas Pendidikan",
+        "90%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=rka-dpa": {
+    "title": "RKA / DPA",
+    "kpis": [
+      [
+        "Total RKA/DPA",
+        "Rp 438 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "78%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "86%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-9%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Pagu",
+      "Status Dokumen",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "RKADP-001",
+        "RKA Bappeda",
+        "Bappeda",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "RKADP-002",
+        "DPA Dinas PUPR",
+        "BPKAD",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "RKADP-003",
+        "DPA Dinas Kesehatan",
+        "Dinas PUPR",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "RKADP-004",
+        "DPA Dinas Pendidikan",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/perencanaan?section=kua-ppas": {
+    "title": "KUA-PPAS",
+    "kpis": [
+      [
+        "Total Dokumen KUA-PPAS",
+        "22",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "20",
+        "76% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "4",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "8",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kelengkapan",
+      "Deadline DPRD",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KUAPP-001",
+        "KUA Tahun 2027",
+        "Bappeda",
+        "66%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "KUAPP-002",
+        "PPAS Tahun 2027",
+        "BPKAD",
+        "85%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "KUAPP-003",
+        "KUA Perubahan 2026",
+        "Dinas PUPR",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KUAPP-004",
+        "PPAS Perubahan 2026",
+        "Dinas Pendidikan",
+        "54%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=program-kegiatan": {
+    "title": "Program & Kegiatan",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "30",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "91%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "7",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "2",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres",
+      "Target Selesai",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PROGR-001",
+        "Peningkatan Jalan Kabupaten",
+        "Dinas PUPR",
+        "91%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "PROGR-002",
+        "Penguatan Pelayanan Puskesmas",
+        "Dinas Kesehatan",
+        "62%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PROGR-003",
+        "Digitalisasi Administrasi Sekolah",
+        "Dinas Pendidikan",
+        "73%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PROGR-004",
+        "Peningkatan Layanan Perizinan",
+        "Dinas Kominfo",
+        "84%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=progres-keuangan": {
+    "title": "Progres Keuangan",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "Rp 589 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "85%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "93%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-4%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Realisasi",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PROGR-001",
+        "Belanja Infrastruktur Jalan",
+        "BPKAD",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "PROGR-002",
+        "Belanja Pelayanan Kesehatan",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PROGR-003",
+        "Belanja Pendidikan",
+        "Dinas Kesehatan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PROGR-004",
+        "Belanja Transformasi Digital",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=progres-fisik": {
+    "title": "Progres Fisik",
+    "kpis": [
+      [
+        "Total Kegiatan Fisik",
+        "34",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "85%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "19",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "4",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Realisasi Fisik",
+      "Periode Monitoring",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PROGR-001",
+        "Rehabilitasi Ruas Jalan A",
+        "Dinas PUPR",
+        "79%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "PROGR-002",
+        "Pembangunan Drainase Kawasan",
+        "Dinas Kesehatan",
+        "90%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PROGR-003",
+        "Rehabilitasi Gedung Sekolah",
+        "Dinas Pendidikan",
+        "61%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PROGR-004",
+        "Peningkatan Sarana Puskesmas",
+        "Dinas Kominfo",
+        "72%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=evidence": {
+    "title": "Evidence / Dokumen",
+    "kpis": [
+      [
+        "Total Evidence",
+        "38",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "18",
+        "77% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "7",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "8",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kelengkapan Bukti",
+      "Tanggal Upload",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "EVIDE-001",
+        "Foto Progres Lapangan",
+        "Dinas PUPR",
+        "85%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "EVIDE-002",
+        "Berita Acara Pelaksanaan",
+        "Dinas Kesehatan",
+        "100%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "EVIDE-003",
+        "Dokumen Kontrak",
+        "Dinas Pendidikan",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "EVIDE-004",
+        "Laporan Mingguan Kegiatan",
+        "Dinas Kominfo",
+        "73%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=kendala": {
+    "title": "Kendala Pelaksanaan",
+    "kpis": [
+      [
+        "Kendala Aktif",
+        "34",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "17",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "4 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "5",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Dampak",
+      "Target Penyelesaian",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KENDA-001",
+        "Keterlambatan Material",
+        "Dinas PUPR",
+        "3 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KENDA-002",
+        "Kendala Administrasi Kontrak",
+        "Dinas Kesehatan",
+        "9 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "KENDA-003",
+        "Keterlambatan Input Progres",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "KENDA-004",
+        "Keterbatasan Personel Lapangan",
+        "Dinas Kominfo",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/pengadaan?section=tender": {
+    "title": "Tender / Seleksi",
+    "kpis": [
+      [
+        "Tender/Seleksi Aktif",
+        "48",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "19",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "4 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "5",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Tahapan",
+      "Target Selesai",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TENDE-001",
+        "Tender Peningkatan Jalan",
+        "Bagian PBJ",
+        "6 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TENDE-002",
+        "Seleksi Konsultan Pengawasan",
+        "Dinas PUPR",
+        "9 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TENDE-003",
+        "Tender Alat Kesehatan",
+        "Dinas Kesehatan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "TENDE-004",
+        "Tender Rehabilitasi Sekolah",
+        "Dinas Pendidikan",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/pengadaan?section=kak-hps": {
+    "title": "KAK & HPS",
+    "kpis": [
+      [
+        "Total KAK/HPS",
+        "Rp 232 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "70%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "78%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-10%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai HPS",
+      "Deadline",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KAKHP-001",
+        "KAK & HPS Peningkatan Jalan",
+        "Bagian PBJ",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "KAKHP-002",
+        "KAK & HPS Alat Kesehatan",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "KAKHP-003",
+        "KAK & HPS Perangkat Server",
+        "Dinas Kesehatan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KAKHP-004",
+        "KAK & HPS Rehabilitasi Gedung",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=tindakan-korektif": {
+    "title": "Tindakan Korektif",
+    "kpis": [
+      [
+        "Rencana Aksi Aktif",
+        "28",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "21",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "4 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "6",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres Koreksi",
+      "Deadline Aksi",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TINDA-001",
+        "Percepatan Mobilisasi Penyedia",
+        "Dinas PUPR",
+        "5 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TINDA-002",
+        "Perbaikan Dokumen Administratif",
+        "Dinas Kesehatan",
+        "9 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TINDA-003",
+        "Penyesuaian Jadwal Pelaksanaan",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "TINDA-004",
+        "Verifikasi Ulang Evidence",
+        "Dinas Kominfo",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/pengadaan?section=rup": {
+    "title": "Rencana Umum Pengadaan (RUP)",
+    "kpis": [
+      [
+        "Total Paket RUP",
+        "45",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "24",
+        "78% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "4",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "7",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status SiRUP",
+      "Deadline",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "RUP-001",
+        "RUP Infrastruktur Jalan",
+        "Bagian PBJ",
+        "66%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "RUP-002",
+        "RUP Pengadaan Alat Kesehatan",
+        "Dinas PUPR",
+        "85%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "RUP-003",
+        "RUP Perangkat TIK",
+        "Dinas Kesehatan",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "RUP-004",
+        "RUP Rehabilitasi Sekolah",
+        "Dinas Pendidikan",
+        "54%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengadaan?section=monitoring-pbj": {
+    "title": "Monitoring PBJ",
+    "kpis": [
+      [
+        "Total Paket PBJ",
+        "47",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "90%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "15",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "6",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres PBJ",
+      "Tahap Saat Ini",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MONIT-001",
+        "Paket Strategis Infrastruktur",
+        "Bagian PBJ",
+        "58%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "MONIT-002",
+        "Paket Strategis Kesehatan",
+        "Dinas PUPR",
+        "69%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "MONIT-003",
+        "Paket Strategis Pendidikan",
+        "Dinas Kesehatan",
+        "80%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "MONIT-004",
+        "Paket Strategis Digitalisasi",
+        "Dinas Pendidikan",
+        "91%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengadaan?section=kontrak": {
+    "title": "Kontrak",
+    "kpis": [
+      [
+        "Total Kontrak",
+        "Rp 307 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "79%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "87%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-4%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai Kontrak",
+      "Masa Kontrak",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KONTR-001",
+        "Kontrak Peningkatan Jalan",
+        "Bagian PBJ",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "KONTR-002",
+        "Kontrak Pengadaan Alkes",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "KONTR-003",
+        "Kontrak Perangkat TIK",
+        "Dinas Kesehatan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KONTR-004",
+        "Kontrak Rehabilitasi Sekolah",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=anggaran-opd": {
+    "title": "Anggaran OPD",
+    "kpis": [
+      [
+        "Total Anggaran OPD",
+        "Rp 131 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "89%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "97%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-5%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Pagu Anggaran",
+      "Tahun Anggaran",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "ANGGA-001",
+        "Anggaran Dinas PUPR",
+        "BPKAD",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "ANGGA-002",
+        "Anggaran Dinas Kesehatan",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "ANGGA-003",
+        "Anggaran Dinas Pendidikan",
+        "Dinas Kesehatan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "ANGGA-004",
+        "Anggaran Dinas Kominfo",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengadaan?section=mobilisasi": {
+    "title": "Mobilisasi",
+    "kpis": [
+      [
+        "Total Paket",
+        "30",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "77%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "8",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "4",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kesiapan Mobilisasi",
+      "Tanggal Mulai",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MOBIL-001",
+        "Mobilisasi Paket Jalan",
+        "Bagian PBJ",
+        "71%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "MOBIL-002",
+        "Mobilisasi Peralatan Medis",
+        "Dinas PUPR",
+        "82%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "MOBIL-003",
+        "Mobilisasi Perangkat TIK",
+        "Dinas Kesehatan",
+        "93%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "MOBIL-004",
+        "Mobilisasi Rehabilitasi Gedung",
+        "Dinas Pendidikan",
+        "64%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=deviasi-anggaran": {
+    "title": "Deviasi Anggaran",
+    "kpis": [
+      [
+        "Total Deviasi Anggaran",
+        "43",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "89%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "21",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "6",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Deviasi",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DEVIA-001",
+        "Deviasi Belanja Modal",
+        "BPKAD",
+        "67%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "DEVIA-002",
+        "Deviasi Belanja Operasi",
+        "Dinas PUPR",
+        "78%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DEVIA-003",
+        "Deviasi Program Prioritas",
+        "Dinas Kesehatan",
+        "89%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DEVIA-004",
+        "Deviasi Belanja Pengadaan",
+        "Dinas Pendidikan",
+        "60%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=realisasi-anggaran": {
+    "title": "Realisasi Anggaran",
+    "kpis": [
+      [
+        "Total Realisasi OPD",
+        "Rp 765 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "85%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "93%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-9%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Realisasi",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "REALI-001",
+        "Realisasi Dinas PUPR",
+        "BPKAD",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "REALI-002",
+        "Realisasi Dinas Kesehatan",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "REALI-003",
+        "Realisasi Dinas Pendidikan",
+        "Dinas Kesehatan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "REALI-004",
+        "Realisasi Bappeda",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=target-pad": {
+    "title": "Target PAD",
+    "kpis": [
+      [
+        "Total Sumber PAD",
+        "Rp 713 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "89%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "97%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-5%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Target PAD",
+      "Tahun",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TARGE-001",
+        "Pajak Daerah",
+        "Badan Keuangan",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "TARGE-002",
+        "Retribusi Daerah",
+        "DPMPTSP",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TARGE-003",
+        "Hasil Pengelolaan Kekayaan Daerah",
+        "Dinas Perhubungan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TARGE-004",
+        "Lain-lain PAD yang Sah",
+        "BPKAD",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=realisasi-pad": {
+    "title": "Realisasi PAD",
+    "kpis": [
+      [
+        "Total Sumber PAD",
+        "Rp 243 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "91%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "99%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-9%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Realisasi PAD",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "REALI-001",
+        "Realisasi Pajak Daerah",
+        "Badan Keuangan",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "REALI-002",
+        "Realisasi Retribusi Daerah",
+        "DPMPTSP",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "REALI-003",
+        "Realisasi Pemanfaatan Aset",
+        "Dinas Perhubungan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "REALI-004",
+        "Realisasi PAD Lainnya",
+        "BPKAD",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=monitoring-pad": {
+    "title": "Monitoring PAD / BERPADU",
+    "kpis": [
+      [
+        "Total Objek PAD",
+        "22",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "74%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "23",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "5",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian Target",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MONIT-001",
+        "Monitoring Pajak Daerah",
+        "Badan Keuangan",
+        "58%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "MONIT-002",
+        "Monitoring Retribusi Pelayanan",
+        "DPMPTSP",
+        "69%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "MONIT-003",
+        "Monitoring Retribusi Perizinan",
+        "Dinas Perhubungan",
+        "80%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "MONIT-004",
+        "Monitoring Pemanfaatan BMD",
+        "BPKAD",
+        "91%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=inventaris-aset": {
+    "title": "Inventaris Aset",
+    "kpis": [
+      [
+        "Total Kelompok Aset",
+        "3226",
+        "Objek tercatat"
+      ],
+      [
+        "Tertib Administrasi",
+        "94%",
+        "Data lengkap"
+      ],
+      [
+        "Kondisi Baik",
+        "91%",
+        "Hasil pemeriksaan"
+      ],
+      [
+        "Perlu Verifikasi",
+        "166",
+        "Data/aset"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Jumlah/Kelengkapan",
+      "Tahun Inventarisasi",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "INVEN-001",
+        "Tanah Pemerintah Daerah",
+        "BPKAD",
+        "96%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "INVEN-002",
+        "Gedung dan Bangunan",
+        "Sekretariat Daerah",
+        "91%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "INVEN-003",
+        "Kendaraan Dinas",
+        "Dinas PUPR",
+        "84%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "INVEN-004",
+        "Peralatan dan Mesin",
+        "Dinas Pendidikan",
+        "76%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=kondisi-aset": {
+    "title": "Kondisi Aset",
+    "kpis": [
+      [
+        "Total Aset",
+        "2888",
+        "Objek tercatat"
+      ],
+      [
+        "Tertib Administrasi",
+        "96%",
+        "Data lengkap"
+      ],
+      [
+        "Kondisi Baik",
+        "83%",
+        "Hasil pemeriksaan"
+      ],
+      [
+        "Perlu Verifikasi",
+        "188",
+        "Data/aset"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kondisi Baik",
+      "Pemeriksaan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KONDI-001",
+        "Gedung Perkantoran",
+        "BPKAD",
+        "96%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "KONDI-002",
+        "Kendaraan Operasional",
+        "Sekretariat Daerah",
+        "91%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "KONDI-003",
+        "Peralatan Teknologi Informasi",
+        "Dinas PUPR",
+        "84%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "KONDI-004",
+        "Sarana Pelayanan Publik",
+        "Dinas Pendidikan",
+        "76%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=pemanfaatan-aset": {
+    "title": "Pemanfaatan Aset",
+    "kpis": [
+      [
+        "Total Aset Produktif",
+        "Rp 563 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "71%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "79%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-8%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai Pemanfaatan",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PEMAN-001",
+        "Sewa Aset Pemerintah",
+        "BPKAD",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "PEMAN-002",
+        "Kerja Sama Pemanfaatan",
+        "Sekretariat Daerah",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PEMAN-003",
+        "Pemanfaatan Gedung",
+        "Dinas PUPR",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PEMAN-004",
+        "Pemanfaatan Lahan",
+        "Dinas Pendidikan",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=monitoring-kegiatan": {
+    "title": "Monitoring Kegiatan",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "31",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "73%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "18",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "7",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian",
+      "Update Terakhir",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MONIT-001",
+        "Program Infrastruktur",
+        "Dinas PUPR",
+        "65%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "MONIT-002",
+        "Program Pelayanan Dasar",
+        "Dinas Kesehatan",
+        "76%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "MONIT-003",
+        "Program Digitalisasi",
+        "Dinas Pendidikan",
+        "87%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "MONIT-004",
+        "Program Penguatan Ekonomi",
+        "Dinas Kominfo",
+        "58%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=deviasi-kinerja": {
+    "title": "Deviasi Kinerja",
+    "kpis": [
+      [
+        "Total Indikator",
+        "26",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "86%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "25",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "6",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Gap Target",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DEVIA-001",
+        "Deviasi Output Infrastruktur",
+        "Tim Pengendali",
+        "96%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "DEVIA-002",
+        "Deviasi Serapan Anggaran",
+        "Dinas PUPR",
+        "67%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DEVIA-003",
+        "Deviasi Pelayanan Publik",
+        "Dinas Pendidikan",
+        "78%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DEVIA-004",
+        "Deviasi Pelaporan OPD",
+        "Dinas Kesehatan",
+        "89%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/early-warning?section=semua-warning": {
+    "title": "Semua Early Warning",
+    "kpis": [
+      [
+        "Warning Aktif",
+        "18",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "15",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "6 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "2",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Level Risiko",
+      "Sisa Waktu",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "SEMUA-001",
+        "Keterlambatan Milestone",
+        "Tim Pengendali",
+        "3 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "SEMUA-002",
+        "Deviasi Fisik",
+        "Dinas PUPR",
+        "11 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "SEMUA-003",
+        "Deviasi Keuangan",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "SEMUA-004",
+        "Evidence Belum Lengkap",
+        "Dinas Kesehatan",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/monitoring?section=evaluasi-opd": {
+    "title": "Evaluasi OPD",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "90,8",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "5",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "10",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "7",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai Evaluasi",
+      "Periode Evaluasi",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "EVALU-001",
+        "Dinas Kesehatan",
+        "Dinas PUPR",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "EVALU-002",
+        "Dinas Pendidikan",
+        "Dinas Kesehatan",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "EVALU-003",
+        "Dinas PUPR",
+        "Dinas Pendidikan",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "EVALU-004",
+        "Dinas Kominfo",
+        "Dinas Kominfo",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/early-warning?section=deadline-kritis": {
+    "title": "Deadline Kritis",
+    "kpis": [
+      [
+        "Deadline Kritis Aktif",
+        "20",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "12",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "3 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "7",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Sisa Waktu",
+      "Deadline",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DEADL-001",
+        "Penyerahan Dokumen KUA-PPAS",
+        "Tim Pengendali",
+        "6 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DEADL-002",
+        "Penyelesaian KAK/HPS",
+        "Dinas PUPR",
+        "8 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DEADL-003",
+        "Penandatanganan Kontrak",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "DEADL-004",
+        "Rencana Aksi Temuan LHP",
+        "Dinas Kesehatan",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/early-warning?section=deviasi-fisik": {
+    "title": "Deviasi Fisik",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "33",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "86%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "12",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "8",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Deviasi Fisik",
+      "Update",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DEVIA-001",
+        "Peningkatan Jalan Kabupaten",
+        "Tim Pengendali",
+        "60%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "DEVIA-002",
+        "Rehabilitasi Sekolah",
+        "Dinas PUPR",
+        "71%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DEVIA-003",
+        "Pembangunan Drainase",
+        "Dinas Pendidikan",
+        "82%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DEVIA-004",
+        "Rehabilitasi Puskesmas",
+        "Dinas Kesehatan",
+        "93%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/early-warning?section=deviasi-keuangan": {
+    "title": "Deviasi Keuangan",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "45",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "86%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "16",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "8",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Deviasi Keuangan",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "DEVIA-001",
+        "Belanja Modal Infrastruktur",
+        "Tim Pengendali",
+        "88%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "DEVIA-002",
+        "Belanja Pengadaan Kesehatan",
+        "Dinas PUPR",
+        "59%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "DEVIA-003",
+        "Belanja Pendidikan",
+        "Dinas Pendidikan",
+        "70%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "DEVIA-004",
+        "Belanja Transformasi Digital",
+        "Dinas Kesehatan",
+        "81%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/early-warning?section=evidence": {
+    "title": "Evidence Tidak Lengkap",
+    "kpis": [
+      [
+        "Total Evidence Bermasalah",
+        "29",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "21",
+        "85% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "9",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "6",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kelengkapan",
+      "Batas Upload",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "EVIDE-001",
+        "Foto Lapangan Belum Lengkap",
+        "Tim Pengendali",
+        "95%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "EVIDE-002",
+        "BAST Belum Diunggah",
+        "Dinas PUPR",
+        "74%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "EVIDE-003",
+        "Kontrak Belum Terverifikasi",
+        "Dinas Pendidikan",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "EVIDE-004",
+        "Laporan Mingguan Belum Masuk",
+        "Dinas Kesehatan",
+        "83%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/apip?section=temuan-lhp": {
+    "title": "Temuan LHP",
+    "kpis": [
+      [
+        "Temuan Aktif",
+        "35",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "9",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "5 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "7",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai Temuan",
+      "Batas Tindak Lanjut",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TEMUA-001",
+        "Temuan Administrasi Kontrak",
+        "Inspektorat",
+        "6 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TEMUA-002",
+        "Temuan Pengelolaan Aset",
+        "Dinas PUPR",
+        "10 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TEMUA-003",
+        "Temuan Belanja Perjalanan",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "TEMUA-004",
+        "Temuan Pertanggungjawaban Kegiatan",
+        "Sekretariat Daerah",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/apip?section=tindak-lanjut": {
+    "title": "Tindak Lanjut LHP",
+    "kpis": [
+      [
+        "Total Tindak Lanjut",
+        "17",
+        "Objek dimonitor"
+      ],
+      [
+        "Rata-rata Capaian",
+        "84%",
+        "Periode berjalan"
+      ],
+      [
+        "On Track",
+        "20",
+        "Sesuai rencana"
+      ],
+      [
+        "Perlu Perhatian",
+        "7",
+        "Deviasi terdeteksi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres TL",
+      "Deadline",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TINDA-001",
+        "Perbaikan Administrasi Kontrak",
+        "Inspektorat",
+        "76%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "TINDA-002",
+        "Penyempurnaan SOP",
+        "Dinas PUPR",
+        "87%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TINDA-003",
+        "Pelengkapan Bukti Pertanggungjawaban",
+        "Dinas Pendidikan",
+        "58%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TINDA-004",
+        "Verifikasi Inspektorat",
+        "Sekretariat Daerah",
+        "69%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/apip?section=rencana-aksi": {
+    "title": "Rencana Aksi",
+    "kpis": [
+      [
+        "Rencana Aksi Aktif",
+        "28",
+        "Sedang dimonitor"
+      ],
+      [
+        "Selesai",
+        "16",
+        "Telah ditindaklanjuti"
+      ],
+      [
+        "Deadline Terdekat",
+        "3 hari",
+        "Perlu perhatian"
+      ],
+      [
+        "Overdue",
+        "3",
+        "Perlu eskalasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres Aksi",
+      "Batas 10 Hari Kerja",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "RENCA-001",
+        "Rencana Aksi Dinas PUPR",
+        "Inspektorat",
+        "4 hari",
+        "26 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "RENCA-002",
+        "Rencana Aksi Dinas Pendidikan",
+        "Dinas PUPR",
+        "8 hari",
+        "30 Sep 2026",
+        "On Track"
+      ],
+      [
+        "RENCA-003",
+        "Rencana Aksi Dinas Kesehatan",
+        "Dinas Pendidikan",
+        "2 hari",
+        "5 Okt 2026",
+        "Warning"
+      ],
+      [
+        "RENCA-004",
+        "Rencana Aksi Sekretariat Daerah",
+        "Sekretariat Daerah",
+        "Overdue",
+        "18 Sep 2026",
+        "Overdue"
+      ]
+    ]
+  },
+  "/apip?section=tgr": {
+    "title": "TGR",
+    "kpis": [
+      [
+        "Total TGR",
+        "Rp 157 M",
+        "TA 2026"
+      ],
+      [
+        "Realisasi",
+        "73%",
+        "Periode berjalan"
+      ],
+      [
+        "Target Periode",
+        "81%",
+        "Target KSKK"
+      ],
+      [
+        "Deviasi",
+        "-10%",
+        "Perlu dikendalikan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai TGR",
+      "Batas 60 Hari",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TGR-001",
+        "TGR Dinas PUPR",
+        "Inspektorat",
+        "Rp 18.4 M",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "TGR-002",
+        "TGR Dinas Pendidikan",
+        "Dinas PUPR",
+        "Rp 7.8 M",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TGR-003",
+        "TGR Sekretariat Daerah",
+        "Dinas Pendidikan",
+        "Rp 5.2 M",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TGR-004",
+        "TGR Dinas Kesehatan",
+        "Sekretariat Daerah",
+        "Rp 2.1 M",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/apip?section=monitoring-spip": {
+    "title": "Monitoring SPIP",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "78,7",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "6",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "18",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "4",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai SPIP",
+      "Periode Penilaian",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MONIT-001",
+        "SPIP Sekretariat Daerah",
+        "Inspektorat",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "MONIT-002",
+        "SPIP Bappeda",
+        "Dinas PUPR",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "MONIT-003",
+        "SPIP Dinas PUPR",
+        "Dinas Pendidikan",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "MONIT-004",
+        "SPIP Dinas Kesehatan",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/monitoring?section=aduan": {
+    "title": "Aduan Masyarakat",
+    "kpis": [
+      [
+        "Total Aduan",
+        "1333",
+        "Bulan berjalan"
+      ],
+      [
+        "Sesuai SLA",
+        "91%",
+        "Maksimal 3 hari kerja"
+      ],
+      [
+        "Respons Rata-rata",
+        "3,3 hari",
+        "Waktu penyelesaian"
+      ],
+      [
+        "Perlu Tindakan",
+        "2",
+        "Belum selesai"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Waktu Respons",
+      "Batas SLA",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "ADUAN-001",
+        "Aduan Infrastruktur Jalan",
+        "Dukcapil",
+        "1,4 hari",
+        "SLA 3 Hari",
+        "Terverifikasi"
+      ],
+      [
+        "ADUAN-002",
+        "Aduan Administrasi Kependudukan",
+        "DPMPTSP",
+        "2,1 hari",
+        "SLA 3 Hari",
+        "On Track"
+      ],
+      [
+        "ADUAN-003",
+        "Aduan Pelayanan Kesehatan",
+        "Dinas Kesehatan",
+        "2,8 hari",
+        "Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "ADUAN-004",
+        "Aduan Pelayanan Perizinan",
+        "Dinas PUPR",
+        "3,4 hari",
+        "Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=standar-pelayanan": {
+    "title": "Standar Pelayanan",
+    "kpis": [
+      [
+        "Total Standar Pelayanan",
+        "25",
+        "Tahun Anggaran 2026"
+      ],
+      [
+        "Terverifikasi",
+        "18",
+        "87% dokumen"
+      ],
+      [
+        "Dalam Proses",
+        "7",
+        "Sedang diverifikasi"
+      ],
+      [
+        "Tenggat Dekat",
+        "3",
+        "Perlu perhatian"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Kepatuhan",
+      "Verifikasi",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "STAND-001",
+        "Standar Pelayanan Dukcapil",
+        "Dukcapil",
+        "77%",
+        "30 Sep 2026",
+        "Terverifikasi"
+      ],
+      [
+        "STAND-002",
+        "Standar Pelayanan DPMPTSP",
+        "DPMPTSP",
+        "96%",
+        "25 Sep 2026",
+        "On Track"
+      ],
+      [
+        "STAND-003",
+        "Standar Pelayanan Puskesmas",
+        "Dinas Kesehatan",
+        "100%",
+        "15 Okt 2026",
+        "Dalam Proses"
+      ],
+      [
+        "STAND-004",
+        "Standar Pelayanan Pajak Daerah",
+        "Dinas PUPR",
+        "65%",
+        "TW III 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/monitoring?section=skm": {
+    "title": "Survei Kepuasan Masyarakat",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "79,3",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "6",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "17",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "8",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai SKM",
+      "Periode Survei",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "SKM-001",
+        "SKM Dukcapil",
+        "Dukcapil",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "SKM-002",
+        "SKM DPMPTSP",
+        "DPMPTSP",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "SKM-003",
+        "SKM Puskesmas",
+        "Dinas Kesehatan",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "SKM-004",
+        "SKM Pelayanan Pajak",
+        "Dinas PUPR",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/monitoring?section=sla": {
+    "title": "SLA Layanan",
+    "kpis": [
+      [
+        "Total Layanan",
+        "1132",
+        "Bulan berjalan"
+      ],
+      [
+        "Sesuai SLA",
+        "82%",
+        "Maksimal 3 hari kerja"
+      ],
+      [
+        "Respons Rata-rata",
+        "3,2 hari",
+        "Waktu penyelesaian"
+      ],
+      [
+        "Perlu Tindakan",
+        "4",
+        "Belum selesai"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Waktu Penyelesaian",
+      "SLA Maksimal",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "SLA-001",
+        "Penyelesaian Aduan Dukcapil",
+        "Dukcapil",
+        "1,4 hari",
+        "SLA 3 Hari",
+        "Terverifikasi"
+      ],
+      [
+        "SLA-002",
+        "Penyelesaian Aduan Jalan",
+        "DPMPTSP",
+        "2,1 hari",
+        "SLA 3 Hari",
+        "On Track"
+      ],
+      [
+        "SLA-003",
+        "Penyelesaian Aduan Kesehatan",
+        "Dinas Kesehatan",
+        "2,8 hari",
+        "Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "SLA-004",
+        "Penyelesaian Aduan Perizinan",
+        "Dinas PUPR",
+        "3,4 hari",
+        "Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=talent-pool": {
+    "title": "Talent Pool",
+    "kpis": [
+      [
+        "Total Talent Pool",
+        "1696",
+        "Data aktif"
+      ],
+      [
+        "Tuntas",
+        "94%",
+        "Periode berjalan"
+      ],
+      [
+        "Capaian Rata-rata",
+        "92%",
+        "Kinerja ASN"
+      ],
+      [
+        "Perlu Tindak Lanjut",
+        "6",
+        "Belum memenuhi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Skor Talenta",
+      "Periode Pemetaan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TALEN-001",
+        "Talenta JPT Pratama",
+        "BKPSDM",
+        "94%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "TALEN-002",
+        "Talenta Administrator",
+        "Sekretariat Daerah",
+        "88%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "TALEN-003",
+        "Talenta Pengawas",
+        "Bappeda",
+        "81%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "TALEN-004",
+        "Talenta Fungsional",
+        "Seluruh OPD",
+        "73%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=iku-pegawai": {
+    "title": "IKU Pegawai",
+    "kpis": [
+      [
+        "Total IKU",
+        "1669",
+        "Data aktif"
+      ],
+      [
+        "Tuntas",
+        "83%",
+        "Periode berjalan"
+      ],
+      [
+        "Capaian Rata-rata",
+        "85%",
+        "Kinerja ASN"
+      ],
+      [
+        "Perlu Tindak Lanjut",
+        "7",
+        "Belum memenuhi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian IKU",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "IKUPE-001",
+        "IKU Pejabat Pimpinan Tinggi",
+        "BKPSDM",
+        "94%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "IKUPE-002",
+        "IKU Administrator",
+        "Sekretariat Daerah",
+        "88%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "IKUPE-003",
+        "IKU Pengawas",
+        "Bappeda",
+        "81%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "IKUPE-004",
+        "IKU Jabatan Fungsional",
+        "Seluruh OPD",
+        "73%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=kompetensi": {
+    "title": "Pengembangan Kompetensi",
+    "kpis": [
+      [
+        "Total Pengembangan Kompetensi",
+        "1648",
+        "Data aktif"
+      ],
+      [
+        "Tuntas",
+        "94%",
+        "Periode berjalan"
+      ],
+      [
+        "Capaian Rata-rata",
+        "84%",
+        "Kinerja ASN"
+      ],
+      [
+        "Perlu Tindak Lanjut",
+        "7",
+        "Belum memenuhi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Pemenuhan JP",
+      "Tahun",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KOMPE-001",
+        "Pelatihan Kepemimpinan",
+        "BKPSDM",
+        "94%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "KOMPE-002",
+        "Pelatihan Teknis",
+        "Sekretariat Daerah",
+        "88%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "KOMPE-003",
+        "E-Learning ASN",
+        "Bappeda",
+        "81%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "KOMPE-004",
+        "Pelatihan Manajerial",
+        "Seluruh OPD",
+        "73%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=skp": {
+    "title": "Sasaran Kinerja Pegawai",
+    "kpis": [
+      [
+        "Total SKP",
+        "895",
+        "Data aktif"
+      ],
+      [
+        "Tuntas",
+        "93%",
+        "Periode berjalan"
+      ],
+      [
+        "Capaian Rata-rata",
+        "91%",
+        "Kinerja ASN"
+      ],
+      [
+        "Perlu Tindak Lanjut",
+        "3",
+        "Belum memenuhi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian SKP",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "SKP-001",
+        "SKP Sekretariat Daerah",
+        "BKPSDM",
+        "94%",
+        "2026",
+        "Terverifikasi"
+      ],
+      [
+        "SKP-002",
+        "SKP Bappeda",
+        "Sekretariat Daerah",
+        "88%",
+        "2026",
+        "On Track"
+      ],
+      [
+        "SKP-003",
+        "SKP Dinas PUPR",
+        "Bappeda",
+        "81%",
+        "2026",
+        "Dalam Proses"
+      ],
+      [
+        "SKP-004",
+        "SKP Dinas Kesehatan",
+        "Seluruh OPD",
+        "73%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=realisasi": {
+    "title": "Laporan Realisasi",
+    "kpis": [
+      [
+        "Total Laporan",
+        "37",
+        "Periode berjalan"
+      ],
+      [
+        "Final",
+        "23",
+        "Sudah disahkan"
+      ],
+      [
+        "Dalam Reviu",
+        "2",
+        "Menunggu validasi"
+      ],
+      [
+        "Export Bulan Ini",
+        "36",
+        "PDF/Excel/CSV"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Realisasi",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "REALI-001",
+        "Laporan Realisasi Fisik",
+        "Sekretariat Daerah",
+        "Final",
+        "TW III 2026",
+        "Terverifikasi"
+      ],
+      [
+        "REALI-002",
+        "Laporan Realisasi Keuangan",
+        "Bappeda",
+        "94%",
+        "September 2026",
+        "On Track"
+      ],
+      [
+        "REALI-003",
+        "Laporan Realisasi Program",
+        "BPKAD",
+        "10 item",
+        "TW III 2026",
+        "Dalam Proses"
+      ],
+      [
+        "REALI-004",
+        "Laporan Realisasi OPD",
+        "Inspektorat",
+        "70,4%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=ews": {
+    "title": "Laporan Early Warning",
+    "kpis": [
+      [
+        "Total Laporan EWS",
+        "44",
+        "Periode berjalan"
+      ],
+      [
+        "Final",
+        "9",
+        "Sudah disahkan"
+      ],
+      [
+        "Dalam Reviu",
+        "3",
+        "Menunggu validasi"
+      ],
+      [
+        "Export Bulan Ini",
+        "58",
+        "PDF/Excel/CSV"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Jumlah Warning",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "EWS-001",
+        "Rekap Warning Harian",
+        "Sekretariat Daerah",
+        "Final",
+        "TW III 2026",
+        "Terverifikasi"
+      ],
+      [
+        "EWS-002",
+        "Rekap Deadline Kritis",
+        "Bappeda",
+        "94%",
+        "September 2026",
+        "On Track"
+      ],
+      [
+        "EWS-003",
+        "Rekap Deviasi Kinerja",
+        "BPKAD",
+        "10 item",
+        "TW III 2026",
+        "Dalam Proses"
+      ],
+      [
+        "EWS-004",
+        "Rekap Eskalasi OPD",
+        "Inspektorat",
+        "70,4%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=pbj": {
+    "title": "Laporan PBJ",
+    "kpis": [
+      [
+        "Total Laporan PBJ",
+        "25",
+        "Periode berjalan"
+      ],
+      [
+        "Final",
+        "9",
+        "Sudah disahkan"
+      ],
+      [
+        "Dalam Reviu",
+        "5",
+        "Menunggu validasi"
+      ],
+      [
+        "Export Bulan Ini",
+        "39",
+        "PDF/Excel/CSV"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Progres",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PBJ-001",
+        "Laporan RUP",
+        "Sekretariat Daerah",
+        "Final",
+        "TW III 2026",
+        "Terverifikasi"
+      ],
+      [
+        "PBJ-002",
+        "Laporan Tender/Seleksi",
+        "Bappeda",
+        "94%",
+        "September 2026",
+        "On Track"
+      ],
+      [
+        "PBJ-003",
+        "Laporan Kontrak",
+        "BPKAD",
+        "10 item",
+        "TW III 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PBJ-004",
+        "Laporan Paket Terlambat",
+        "Inspektorat",
+        "70,4%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=kinerja": {
+    "title": "Laporan Kinerja",
+    "kpis": [
+      [
+        "Total Laporan",
+        "42",
+        "Periode berjalan"
+      ],
+      [
+        "Final",
+        "15",
+        "Sudah disahkan"
+      ],
+      [
+        "Dalam Reviu",
+        "2",
+        "Menunggu validasi"
+      ],
+      [
+        "Export Bulan Ini",
+        "49",
+        "PDF/Excel/CSV"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Capaian",
+      "Periode Laporan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KINER-001",
+        "Laporan Kinerja Kabupaten",
+        "Sekretariat Daerah",
+        "Final",
+        "TW III 2026",
+        "Terverifikasi"
+      ],
+      [
+        "KINER-002",
+        "Laporan Kinerja OPD",
+        "Bappeda",
+        "94%",
+        "September 2026",
+        "On Track"
+      ],
+      [
+        "KINER-003",
+        "Rekap IKU Daerah",
+        "BPKAD",
+        "10 item",
+        "TW III 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KINER-004",
+        "Evaluasi Program Prioritas",
+        "Inspektorat",
+        "70,4%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=lhp": {
+    "title": "Laporan LHP",
+    "kpis": [
+      [
+        "Total Laporan LHP",
+        "33",
+        "Periode berjalan"
+      ],
+      [
+        "Final",
+        "17",
+        "Sudah disahkan"
+      ],
+      [
+        "Dalam Reviu",
+        "6",
+        "Menunggu validasi"
+      ],
+      [
+        "Export Bulan Ini",
+        "47",
+        "PDF/Excel/CSV"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Penyelesaian",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "LHP-001",
+        "Rekap Temuan LHP",
+        "Sekretariat Daerah",
+        "Final",
+        "TW III 2026",
+        "Terverifikasi"
+      ],
+      [
+        "LHP-002",
+        "Rekap Rencana Aksi",
+        "Bappeda",
+        "94%",
+        "September 2026",
+        "On Track"
+      ],
+      [
+        "LHP-003",
+        "Rekap Tindak Lanjut",
+        "BPKAD",
+        "10 item",
+        "TW III 2026",
+        "Dalam Proses"
+      ],
+      [
+        "LHP-004",
+        "Rekap TGR",
+        "Inspektorat",
+        "70,4%",
+        "2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/laporan?section=analitik": {
+    "title": "Analitik Kinerja",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "79,2",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "7",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "10",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "2",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Indeks Analitik",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "ANALI-001",
+        "Analisis Tren KSKK",
+        "Sekretariat Daerah",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "ANALI-002",
+        "Analisis Deviasi OPD",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "ANALI-003",
+        "Analisis Risiko Keterlambatan",
+        "BPKAD",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "ANALI-004",
+        "Analisis Akar Masalah",
+        "Inspektorat",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/scorecard?section=opd": {
+    "title": "Scorecard OPD",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "83,1",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "6",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "8",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "3",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Indeks KSKK",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "OPD-001",
+        "Dinas Kesehatan",
+        "Tim Pengendali KSKK",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "OPD-002",
+        "Dinas Pendidikan",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "OPD-003",
+        "Dinas PUPR",
+        "Inspektorat",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "OPD-004",
+        "Bappeda",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/scorecard?section=kabupaten": {
+    "title": "Scorecard Kabupaten",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "78,3",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "6",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "13",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "5",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Indeks KSKK",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KABUP-001",
+        "Indeks KSKK Kabupaten",
+        "Tim Pengendali KSKK",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "KABUP-002",
+        "Skor Kecepatan Kabupaten",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "KABUP-003",
+        "Skor Ketepatan Kabupaten",
+        "Inspektorat",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "KABUP-004",
+        "Capaian OPD Kabupaten",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/opd?section=master-opd": {
+    "title": "Master Perangkat Daerah",
+    "kpis": [
+      [
+        "Total OPD",
+        "176",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "132",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "10",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "3",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status Data",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "MASTE-001",
+        "Sekretariat Daerah",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "MASTE-002",
+        "Bappeda",
+        "Bappeda",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "MASTE-003",
+        "Dinas PUPR",
+        "BPKAD",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "MASTE-004",
+        "Dinas Kesehatan",
+        "BKPSDM",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/scorecard?section=ketepatan": {
+    "title": "Skor Ketepatan",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "80,5",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "8",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "15",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "7",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Skor Ketepatan",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KETEP-001",
+        "Kesesuaian Capaian Output",
+        "Tim Pengendali KSKK",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "KETEP-002",
+        "Kepatuhan Prosedur",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "KETEP-003",
+        "Akurasi Administratif",
+        "Inspektorat",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "KETEP-004",
+        "Tindak Lanjut Temuan LHP",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/scorecard?section=kecepatan": {
+    "title": "Skor Kecepatan",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "89,8",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "7",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "9",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "4",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Skor Kecepatan",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KECEP-001",
+        "Ketepatan Waktu Input Data",
+        "Tim Pengendali KSKK",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "KECEP-002",
+        "Kecepatan Proses Pengadaan",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "KECEP-003",
+        "Kecepatan Realisasi Anggaran",
+        "Inspektorat",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "KECEP-004",
+        "Kecepatan Respons Layanan",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/scorecard?section=tren": {
+    "title": "Tren KSKK",
+    "kpis": [
+      [
+        "Nilai Rata-rata",
+        "84,9",
+        "Skala 0–100"
+      ],
+      [
+        "Sangat Baik",
+        "4",
+        "≥ 90"
+      ],
+      [
+        "Baik",
+        "16",
+        "75–89"
+      ],
+      [
+        "Perlu Perhatian",
+        "2",
+        "< 75"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Indeks",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TREN-001",
+        "KSKK Triwulan I",
+        "Tim Pengendali KSKK",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "TREN-002",
+        "KSKK Triwulan II",
+        "Bappeda",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "TREN-003",
+        "KSKK Triwulan III",
+        "Inspektorat",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "TREN-004",
+        "Proyeksi Triwulan IV",
+        "Sekretariat Daerah",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/opd?section=kegiatan": {
+    "title": "Master Kegiatan",
+    "kpis": [
+      [
+        "Total Kegiatan",
+        "180",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "135",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "13",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "8",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Jumlah Subkegiatan",
+      "Tahun",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KEGIA-001",
+        "Penyelenggaraan Jalan",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "KEGIA-002",
+        "Pelayanan Kesehatan",
+        "Bappeda",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "KEGIA-003",
+        "Pengelolaan Pendidikan Dasar",
+        "BPKAD",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KEGIA-004",
+        "Pengelolaan Informasi Pemerintah",
+        "BKPSDM",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=indikator": {
+    "title": "Master Indikator",
+    "kpis": [
+      [
+        "Total Indikator",
+        "104",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "78",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "6",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "4",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Target",
+      "Tahun",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "INDIK-001",
+        "Indikator Kinerja Utama",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "INDIK-002",
+        "Indikator Output",
+        "Bappeda",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "INDIK-003",
+        "Indikator Outcome",
+        "BPKAD",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "INDIK-004",
+        "Indikator Pelayanan",
+        "BKPSDM",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=tahun-anggaran": {
+    "title": "Tahun Anggaran",
+    "kpis": [
+      [
+        "Total Tahun Anggaran",
+        "37",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "28",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "2",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "1",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status",
+      "Periode",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "TAHUN-001",
+        "Tahun Anggaran 2024",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "TAHUN-002",
+        "Tahun Anggaran 2025",
+        "Bappeda",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "TAHUN-003",
+        "Tahun Anggaran 2026",
+        "BPKAD",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "TAHUN-004",
+        "Tahun Anggaran 2027",
+        "BKPSDM",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=program": {
+    "title": "Master Program",
+    "kpis": [
+      [
+        "Total Program",
+        "172",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "129",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "5",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "2",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Jumlah Kegiatan",
+      "Tahun",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PROGR-001",
+        "Program Penunjang Urusan Pemerintahan",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "PROGR-002",
+        "Program Penyelenggaraan Jalan",
+        "Bappeda",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "PROGR-003",
+        "Program Kesehatan Masyarakat",
+        "BPKAD",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PROGR-004",
+        "Program Pengelolaan Pendidikan",
+        "BKPSDM",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/opd?section=pengguna": {
+    "title": "Master Pengguna",
+    "kpis": [
+      [
+        "Total Pengguna",
+        "100",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "75",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "13",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "4",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Hak Akses",
+      "Login Terakhir",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PENGG-001",
+        "Administrator KSKK",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "PENGG-002",
+        "Operator Bappeda",
+        "Bappeda",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "PENGG-003",
+        "Operator BPKAD",
+        "BPKAD",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PENGG-004",
+        "Operator Dinas PUPR",
+        "BKPSDM",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=role-hak-akses": {
+    "title": "Role & Hak Akses",
+    "kpis": [
+      [
+        "Total Role",
+        "140",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "105",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "6",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "5",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Jumlah Permission",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "ROLEH-001",
+        "Bupati / Wakil Bupati",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "ROLEH-002",
+        "Tim Pengendali KSKK",
+        "Dinas Kominfo",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "ROLEH-003",
+        "Admin Sistem",
+        "Sekretariat Daerah",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "ROLEH-004",
+        "Operator OPD",
+        "Data Center",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=user-management": {
+    "title": "User Management",
+    "kpis": [
+      [
+        "Total Akun",
+        "112",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "84",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "14",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "8",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status Akun",
+      "Login Terakhir",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "USERM-001",
+        "Admin Sistem",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "USERM-002",
+        "Tim Pengendali KSKK",
+        "Dinas Kominfo",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "USERM-003",
+        "Operator OPD",
+        "Sekretariat Daerah",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "USERM-004",
+        "Inspektorat/APIP",
+        "Data Center",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=bobot-indeks": {
+    "title": "Bobot Indeks KSKK",
+    "kpis": [
+      [
+        "Bobot Kecepatan",
+        "40%",
+        "Wk"
+      ],
+      [
+        "Bobot Ketepatan",
+        "60%",
+        "Wt"
+      ],
+      [
+        "Total Bobot",
+        "100%",
+        "Formula aktif"
+      ],
+      [
+        "Skala Indeks",
+        "0–100",
+        "Indeks KSKK"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Bobot",
+      "Status Formula",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "BOBOT-001",
+        "Skor Kecepatan — 40%",
+        "Admin Sistem",
+        "91,25",
+        "30 Sep 2026",
+        "Sangat Baik"
+      ],
+      [
+        "BOBOT-002",
+        "Skor Ketepatan — 60%",
+        "Dinas Kominfo",
+        "86,40",
+        "25 Sep 2026",
+        "Baik"
+      ],
+      [
+        "BOBOT-003",
+        "Normalisasi Skala 0–100",
+        "Sekretariat Daerah",
+        "78,65",
+        "15 Okt 2026",
+        "Baik"
+      ],
+      [
+        "BOBOT-004",
+        "Klasifikasi Status Kinerja",
+        "Data Center",
+        "64,20",
+        "TW III 2026",
+        "Perlu Perhatian"
+      ]
+    ]
+  },
+  "/pengaturan?section=audit-trail": {
+    "title": "Audit Trail",
+    "kpis": [
+      [
+        "Total Audit Event",
+        "188",
+        "Data terdaftar"
+      ],
+      [
+        "Aktif",
+        "141",
+        "Status aktif"
+      ],
+      [
+        "Perubahan Hari Ini",
+        "14",
+        "Audit sistem"
+      ],
+      [
+        "Perlu Tindakan",
+        "3",
+        "Butuh verifikasi"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Aktivitas",
+      "Waktu",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "AUDIT-001",
+        "Perubahan Target Kegiatan",
+        "Admin Sistem",
+        "Aktif",
+        "Hari ini",
+        "Terverifikasi"
+      ],
+      [
+        "AUDIT-002",
+        "Verifikasi Evidence",
+        "Dinas Kominfo",
+        "24 item",
+        "Kemarin",
+        "On Track"
+      ],
+      [
+        "AUDIT-003",
+        "Perubahan Status Warning",
+        "Sekretariat Daerah",
+        "8 perubahan",
+        "23 Sep 2026",
+        "Dalam Proses"
+      ],
+      [
+        "AUDIT-004",
+        "Login Administrator",
+        "Data Center",
+        "Terverifikasi",
+        "22 Sep 2026",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=integrasi": {
+    "title": "Integrasi Sistem",
+    "kpis": [
+      [
+        "Sistem Integrasi",
+        "8",
+        "Endpoint terdaftar"
+      ],
+      [
+        "Terhubung",
+        "6",
+        "Koneksi aktif"
+      ],
+      [
+        "Sinkron Hari Ini",
+        "13",
+        "Pertukaran data"
+      ],
+      [
+        "Gangguan",
+        "1",
+        "Perlu pengecekan"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status Integrasi",
+      "Sinkronisasi",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "INTEG-001",
+        "SIPD RI",
+        "Admin Sistem",
+        "Terhubung",
+        "23 Sep 2026 20:45",
+        "On Track"
+      ],
+      [
+        "INTEG-002",
+        "SiRUP / LKPP",
+        "Dinas Kominfo",
+        "Sinkron",
+        "23 Sep 2026 20:30",
+        "Terverifikasi"
+      ],
+      [
+        "INTEG-003",
+        "SIMPEG",
+        "Sekretariat Daerah",
+        "Terhubung",
+        "23 Sep 2026 20:15",
+        "On Track"
+      ],
+      [
+        "INTEG-004",
+        "EMONEP",
+        "Data Center",
+        "Perlu Cek",
+        "23 Sep 2026 19:50",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=backup": {
+    "title": "Backup Data",
+    "kpis": [
+      [
+        "Total Backup",
+        "38",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "30",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "2",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "1",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Ukuran Backup",
+      "Waktu Backup",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "BACKU-001",
+        "Backup Database Transaksional",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "BACKU-002",
+        "Backup Dokumen Evidence",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "BACKU-003",
+        "Backup Audit Log",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "BACKU-004",
+        "Snapshot Konfigurasi Sistem",
+        "Data Center",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=parameter-ews": {
+    "title": "Parameter Early Warning",
+    "kpis": [
+      [
+        "Total Parameter",
+        "46",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "19",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "5",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "0",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Threshold",
+      "Status",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PARAM-001",
+        "Deviasi Fisik",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "PARAM-002",
+        "Deviasi Keuangan",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PARAM-003",
+        "Deadline Dokumen",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PARAM-004",
+        "Deadline Tindak Lanjut",
+        "Data Center",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=identitas": {
+    "title": "Identitas Aplikasi",
+    "kpis": [
+      [
+        "Total Identitas",
+        "40",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "23",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "1",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "0",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "IDENT-001",
+        "Nama Aplikasi",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "IDENT-002",
+        "Logo Aplikasi",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "IDENT-003",
+        "Nama Command Center",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "IDENT-004",
+        "Versi Sistem",
+        "Sistem",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=notifikasi": {
+    "title": "Pengaturan Notifikasi",
+    "kpis": [
+      [
+        "Total Notifikasi",
+        "37",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "17",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "1",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "0",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Status Kanal",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "NOTIF-001",
+        "Notifikasi In-App",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "NOTIF-002",
+        "Notifikasi Email",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "NOTIF-003",
+        "Notifikasi Early Warning",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "NOTIF-004",
+        "Notifikasi Deadline",
+        "Sistem",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=konfigurasi": {
+    "title": "Konfigurasi Sistem",
+    "kpis": [
+      [
+        "Total Konfigurasi",
+        "39",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "16",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "6",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "1",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai Parameter",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "KONFI-001",
+        "Mode Tahun Anggaran",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "KONFI-002",
+        "Format Tanggal",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "KONFI-003",
+        "Interval Sinkronisasi",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "KONFI-004",
+        "Retensi Audit Log",
+        "Sistem",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  },
+  "/pengaturan?section=profil-pemda": {
+    "title": "Profil Pemerintah Daerah",
+    "kpis": [
+      [
+        "Total Profil",
+        "32",
+        "Parameter tersedia"
+      ],
+      [
+        "Aktif",
+        "27",
+        "Sedang digunakan"
+      ],
+      [
+        "Diubah Hari Ini",
+        "6",
+        "Perubahan konfigurasi"
+      ],
+      [
+        "Perlu Review",
+        "3",
+        "Administrasi sistem"
+      ]
+    ],
+    "headers": [
+      "Kode",
+      "Uraian",
+      "OPD / Unit",
+      "Nilai",
+      "Pembaruan",
+      "Status",
+      "Aksi"
+    ],
+    "rows": [
+      [
+        "PROFI-001",
+        "Nama Pemerintah Daerah",
+        "Admin Sistem",
+        "Aktif",
+        "Aktif",
+        "Terverifikasi"
+      ],
+      [
+        "PROFI-002",
+        "Alamat Kantor",
+        "Dinas Kominfo",
+        "Tersimpan",
+        "23 Sep 2026",
+        "On Track"
+      ],
+      [
+        "PROFI-003",
+        "Tahun Anggaran Aktif",
+        "Sekretariat Daerah",
+        "Otomatis",
+        "TA 2026",
+        "Dalam Proses"
+      ],
+      [
+        "PROFI-004",
+        "Zona Waktu",
+        "Sistem",
+        "Manual",
+        "Hari ini",
+        "Warning"
+      ]
+    ]
+  }
+}

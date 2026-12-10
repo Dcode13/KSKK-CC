@@ -1,0 +1,106 @@
+[
+  {
+    "id": "pupr",
+    "name": "Dinas Pekerjaan Umum dan Penataan Ruang",
+    "short": "Dinas PUPR",
+    "head": "Ir. Ahmad Pratama, M.T.",
+    "budget": 380000000000,
+    "scores": [
+      58,
+      62,
+      68,
+      78
+    ]
+  },
+  {
+    "id": "pendidikan",
+    "name": "Dinas Pendidikan dan Kebudayaan",
+    "short": "Dinas Pendidikan",
+    "head": "Dr. Siti Rahmawati, M.Pd.",
+    "budget": 320000000000,
+    "scores": [
+      82,
+      87,
+      79,
+      92
+    ]
+  },
+  {
+    "id": "kesehatan",
+    "name": "Dinas Kesehatan",
+    "short": "Dinas Kesehatan",
+    "head": "dr. Andi Wijaya, M.Kes.",
+    "budget": 260000000000,
+    "scores": [
+      78,
+      82,
+      80,
+      76
+    ]
+  },
+  {
+    "id": "perhubungan",
+    "name": "Dinas Perhubungan",
+    "short": "Dinas Perhubungan",
+    "head": "Budi Santoso, S.T.",
+    "budget": 130000000000,
+    "scores": [
+      65,
+      76,
+      74,
+      80
+    ]
+  },
+  {
+    "id": "bappeda",
+    "name": "Badan Perencanaan Pembangunan Daerah",
+    "short": "Bappeda",
+    "head": "Dr. Hendra Saputra, M.Si.",
+    "budget": 90000000000,
+    "scores": [
+      94,
+      96,
+      93,
+      98
+    ]
+  },
+  {
+    "id": "bpkad",
+    "name": "Badan Pengelolaan Keuangan dan Aset Daerah",
+    "short": "BPKAD",
+    "head": "Rina Lestari, S.E., M.Ak.",
+    "budget": 100000000000,
+    "scores": [
+      92,
+      90,
+      95,
+      96
+    ]
+  },
+  {
+    "id": "inspektorat",
+    "name": "Inspektorat Daerah",
+    "short": "Inspektorat",
+    "head": "Drs. Yusuf Ibrahim, M.Si.",
+    "budget": 60000000000,
+    "scores": [
+      89,
+      91,
+      94,
+      96
+    ]
+  },
+  {
+    "id": "kominfo",
+    "name": "Dinas Komunikasi dan Informatika",
+    "short": "Dinas Kominfo",
+    "head": "Fajar Hidayat, S.Kom., M.T.",
+    "budget": 80000000000,
+    "scores": [
+      88,
+      92,
+      86,
+      94
+    ]
+  }
+]

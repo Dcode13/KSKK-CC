@@ -15,6 +15,7 @@ dist/
 .env.development.local
 .env.test.local
 .env.production.local
+.secrets/
 
 # Debug
 npm-debug.log*
@@ -38,12 +39,13 @@ next-env.d.ts
 # Vercel
 .vercel
 
-# Local settings (not project config)
-.claude/settings.local.json
-
-# User-specific skills (not part of the template)
-.claude/skills/customize/
-.claude/skills/release/
-
 # Local temp files
 temp/
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Browser test artifacts
+playwright-report/
+test-results/

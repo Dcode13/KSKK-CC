@@ -1,164 +1,171 @@
-<div align="center">
+# KSKK Command Center
 
-# AI Website Cloner Template
+Aplikasi monitoring kinerja pemerintah daerah dengan Next.js, React, TypeScript, **Supabase Auth, PostgreSQL, dan Supabase Storage**.
 
-### Clone any website with one command
+Login menggunakan email/password akun yang telah diaktifkan administrator. Kegiatan, milestone, early warning, pengadaan, LHP, pengaturan, notifikasi, dan 77 submenu disimpan di database. Berkas evidence disimpan dalam bucket privat. Tidak ada lagi login bebas atau penyimpanan data operasional di localStorage.
 
-Give your AI coding agent a URL and watch it recreate the website as a clean Next.js app.
+## Menjalankan aplikasi
 
-**Best results with [Claude Code](https://docs.anthropic.com/en/docs/claude-code) + Opus 5.5. Also supports Codex, Cursor, and OpenCode.**
-
-[![Use this template](https://img.shields.io/badge/Use_this_template-Create_your_copy-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/JCodesMore/ai-website-cloner-template/generate) [![Discord](https://img.shields.io/badge/Join_the_community-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/hrTSX5yTpB)
-
-[Quick Start](#quick-start) · [Watch Demo](#demo) · [Supported Platforms](#supported-platforms)
-
-<a href="https://github.com/JCodesMore/ai-website-cloner-template/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a> <a href="https://github.com/JCodesMore/ai-website-cloner-template"><img src="https://img.shields.io/github/stars/JCodesMore/ai-website-cloner-template?style=flat" alt="Stars" /></a> <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/JCodesMore/ai-website-cloner-template/badges/token-badge.json" alt="tokens" />
-
-  <a href="https://trendshift.io/repositories/24302?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-24302" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/24302" alt="JCodesMore%2Fai-website-cloner-template | Trendshift" width="250" height="55" /></a> <a href="https://www.star-history.com/jcodesmore/ai-website-cloner-template/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=JCodesMore/ai-website-cloner-template&amp;theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=JCodesMore/ai-website-cloner-template" /><img alt="Star History Global Rank" src="https://api.star-history.com/badge?repo=JCodesMore/ai-website-cloner-template" width="216" height="55" /></picture></a>
-
-<br />
-<sub><strong>SPONSORED BY</strong></sub>
-<br /><br />
-<a href="https://www.swiftproxy.net/?ref=JCodesMore"><img src="docs/assets/sponsors/swiftproxy-banner.webp" alt="Swiftproxy residential proxies for inspecting websites from 195+ locations" width="680" /></a>
-<br />
-<sub>Inspect and compare websites from any region with rotating or static residential IPs in 195+ locations, over HTTP(S) and SOCKS5. Free testing, plus 10% off with code <code>PROXY90</code>. <a href="https://www.swiftproxy.net/?ref=JCodesMore">Try&nbsp;Swiftproxy&nbsp;→</a></sub>
-
-</div>
-
----
-
-## Demo
-
-[![Watch the demo](docs/design-references/comparison.png)](https://youtu.be/O669pVZ_qr0)
-
-> Click the image above to watch the full demo on YouTube.
-
-## Quick Start
-
-### 1. Set up your project
-
-**Recommended: ask your agent.** Paste this into Codex, Claude Code, or your coding agent:
-
-```text
-Set up https://github.com/JCodesMore/ai-website-cloner-template
-as a standalone project in a new folder on my computer.
-Ask me where to put it. Clone the repository, remove its origin remote,
-install dependencies, and run npm run check. Leave it ready for me
-to clone a website.
-```
-
-**Or create your own GitHub repository:**
-
-[![Use this template](https://img.shields.io/badge/Use_this_template-Create_your_copy-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/JCodesMore/ai-website-cloner-template/generate)
-
-Give it a name and click **Create repository**. Then give your agent the new repository's link and ask it to clone it onto your computer, install dependencies, and run `npm run check`.
-
-### 2. Clone a website
-
-Open the project in your agent with browser access enabled. In Claude Code or Cursor, run:
-
-```text
-/clone-website https://example.com
-```
-
-Replace the URL with the website you want to recreate. Once it's built, ask your agent for any changes you want.
-
-## Supported Platforms
-
-| Agent                                                         | Status                     |
-| ------------------------------------------------------------- | -------------------------- |
-| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | **Recommended** — Opus 5.5 |
-| [Codex CLI](https://github.com/openai/codex)                  | Supported                  |
-| [OpenCode](https://opencode.ai/)                              | Supported                  |
-| [Cursor](https://cursor.com/)                                 | Supported                  |
-
-## Prerequisites
-
-- [Node.js](https://nodejs.org/) 24+
-- An AI coding agent (see [Supported Platforms](#supported-platforms))
-
-## Tech Stack
-
-- **Next.js 16** — App Router, React 19, TypeScript strict
-- **shadcn/ui** — Base UI primitives + Tailwind CSS v4
-- **Tailwind CSS v4** — oklch design tokens
-- **Lucide React** — default icons (replaced by extracted SVGs during cloning)
-
-## How It Works
-
-The `/clone-website` skill follows four steps:
-
-1. **Map** — map source URLs to local routes and preserve existing work.
-2. **Observe** — inspect desktop/mobile pages, extract real assets and fonts, and exercise alternate states.
-3. **Build** — implement editable components and working interactions; delegate independent sections when useful.
-4. **Compare** — review source and local pages at matched sizes/states, repair visible differences, and run the production check.
-
-Framer pages and animated sites have focused inspection guidance for responsive variants, media, sticky scenes, and scroll/time-driven motion. Direct HTTP or asset tools handle extraction where practical; browser comparisons establish appearance and behavior. Deliverables include route mappings, run instructions, comparison screenshots, and any remaining gaps.
-
-## Use Cases
-
-- **Platform migration** — rebuild a site you own from WordPress/Webflow/Squarespace into a modern Next.js codebase
-- **Lost source code** — your site is live but the repo is gone, the developer left, or the stack is legacy. Get the code back in a modern format
-- **Learning** — deconstruct how production sites achieve specific layouts, animations, and responsive behavior by working with real code
-
-## Not Intended For
-
-- **Phishing or impersonation** — this project must not be used for deceptive purposes, impersonation, or any activity that breaks the law.
-- **Passing off someone's design as your own** — logos, brand assets, and original copy belong to their owners.
-- **Violating terms of service** — some sites explicitly prohibit scraping or reproduction. Check first.
-
-## Project Structure
-
-```
-src/
-  app/              # Next.js routes
-  components/       # React components
-    ui/             # shadcn/ui primitives
-    sites/<site>/   # Source-specific components and extracted SVGs
-  lib/utils.ts      # cn() utility
-  types/            # TypeScript interfaces
-  hooks/            # Custom React hooks
-public/
-  sites/<site>/     # Source-specific images, fonts, videos, and other assets
-docs/
-  research/<site>/  # Page brief, asset map, and inspection evidence
-  design-references/ # Screenshots
-.agents/skills/
-  clone-website/    # Canonical skill and inspection reference
-.claude/commands/
-  clone-website.md  # Thin Claude Code bridge
-AGENTS.md           # Agent instructions (single source of truth)
-CLAUDE.md           # Claude Code config (imports AGENTS.md)
-```
-
-## Commands
+Gunakan Node.js 24 sesuai `.nvmrc`.
 
 ```bash
-npm run dev    # Start dev server
-npm run build  # Production build
-npm run lint   # ESLint check
-npm run typecheck # TypeScript check
-npm run check  # Run lint + typecheck + build
+npm ci
+cp .env.example .env.local
 ```
 
-### If using docker
+Isi `.env.local` dari **Project Settings → API** pada proyek Supabase Anda:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+`NEXT_PUBLIC_SUPABASE_URL` harus berupa URL API HTTPS proyek, bukan connection string PostgreSQL atau alamat pooler. Jika diperlukan untuk migrasi, simpan connection string PostgreSQL dalam `SUPABASE_DB_URL` di `.env.local` tanpa awalan `NEXT_PUBLIC_`. `.env.example` tetap berisi placeholder.
+
+Kunci `anon` lama juga didukung melalui `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Aplikasi hanya membutuhkan publishable/anon key; **jangan memasukkan service-role key atau password database ke variabel `NEXT_PUBLIC_*`**.
+
+Setelah database dan akun siap:
 
 ```bash
-docker compose up app --build # build and run the app
-docker compose up dev --build # run the app in dev mode on port 3001
+npm run dev
 ```
 
-## Agent Support
+Buka http://localhost:3000. Mulai ulang server setelah mengubah environment. Build produksi memerlukan environment yang sama karena Next.js menyertakan variabel publik pada saat build.
 
-The project keeps one portable Agent Skill at `.agents/skills/clone-website/`. Codex, Cursor, and OpenCode read it directly. Claude Code uses the small command bridge at `.claude/commands/clone-website.md` so `/clone-website` and its arguments continue to work without exposing a duplicate skill to the other agents.
+Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan menonaktifkan login. Aplikasi tidak beralih ke data demo secara otomatis.
 
-## Star History
+## Menyiapkan proyek Supabase
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JCodesMore/ai-website-cloner-template/charts/star-history-dark.svg" />
-  <img alt="Star History Chart" src="https://raw.githubusercontent.com/JCodesMore/ai-website-cloner-template/charts/star-history.svg" />
-</picture>
+1. Buat proyek Supabase PostgreSQL.
+2. Jalankan dua file berikut secara berurutan melalui **SQL Editor**:
+   - `supabase/migrations/202612100001_kskk_backend.sql`
+   - `supabase/migrations/202612100002_section_catalog.sql`
+3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah kedua migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
+4. Di **Authentication → Providers → Email**, aktifkan login email/password. Nonaktifkan pendaftaran publik untuk aplikasi internal ini.
+5. Buat pengguna lewat **Authentication → Users → Add user → Create new user**. Gunakan email dan password sendiri, dengan email terkonfirmasi.
+6. Aktifkan profil dan tetapkan role melalui SQL Editor seperti contoh di bawah.
 
-## License
+Alternatif migrasi menggunakan Supabase CLI (jangan menerapkan ulang SQL yang sudah dijalankan manual):
 
-MIT
+```bash
+npx supabase@3.5.0 login
+npx supabase@3.5.0 link --project-ref PROJECT_REF
+npx supabase@3.5.0 db push --remote
+```
+
+`db push --remote` menerapkan skema dan katalog submenu ke proyek yang telah ditautkan; data contoh tetap opsional. Pada CLI versi 3, `db push` tanpa `--remote` menargetkan database lokal.
+
+### Akun administrator pertama
+
+Setelah akun dibuat di Supabase Auth, ganti email pada query berikut:
+
+```sql
+update public.profiles
+set name = 'Administrator KSKK', role = 'Admin KSKK', active = true
+where id = (select id from auth.users where email = 'admin@instansi.go.id');
+```
+
+Untuk akun Operator OPD:
+
+```sql
+update public.profiles
+set name = 'Operator PUPR', role = 'Operator OPD', "opdId" = 'pupr', active = true
+where id = (select id from auth.users where email = 'operator@instansi.go.id');
+```
+
+`opdId` wajib merujuk pada OPD yang sudah ada. Jika tidak memakai seed, masukkan master OPD terlebih dahulu, misalnya:
+
+```sql
+insert into public.opd (id, name, short, head, budget)
+values ('pupr', 'Dinas Pekerjaan Umum dan Penataan Ruang', 'Dinas PUPR', '', 0);
+```
+
+Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna hanya dapat mengganti nama profil sendiri dari aplikasi. Akun baru selalu **nonaktif**; metadata yang dikirim saat pendaftaran tidak dapat memberikan hak administrator.
+
+## Hak akses
+
+| Role | Akses |
+| --- | --- |
+| Admin KSKK | Seluruh OPD dan data operasional, master OPD, pengaturan, dan audit log |
+| Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, warning, pengadaan, submenu operasional; menindaklanjuti LHP |
+| Pimpinan Daerah | Membaca data seluruh OPD; tidak mengubah data operasional |
+| Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menindaklanjuti LHP sendiri |
+| Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP |
+
+Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyatakan temuan LHP selesai. Pengaturan daerah dan bobot scorecard hanya dapat diubah Admin. Status notifikasi dibaca disimpan terpisah untuk setiap pengguna.
+
+Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaan langsung ke Supabase Data API. Aplikasi browser tidak memegang kredensial istimewa. Halaman Next.js memuat antarmuka; seluruh pembacaan dan penulisan data dilindungi oleh Auth dan RLS.
+
+## Data, API, dan penyimpanan
+
+| Tabel | Fungsi |
+| --- | --- |
+| `opd`, `profiles` | Master OPD dan hak akses pengguna yang terhubung ke `auth.users` |
+| `activities`, `milestones` | ROK, anggaran, progres fisik/keuangan, milestone, kendala, dan riwayat |
+| `warnings`, `procurement`, `lhp` | Early warning, tahapan pengadaan, temuan dan tindak lanjut |
+| `section_definitions`, `section_rows` | Katalog 77 submenu dan baris data masing-masing submenu |
+| `settings` | Identitas daerah, tahun anggaran, bobot scorecard |
+| `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |
+| `evidence` | Metadata evidence yang merujuk pada kegiatan atau LHP |
+| `audit_logs` | Catatan perubahan dengan identitas pelaku, waktu, dan nilai sebelum/sesudah |
+
+Supabase menyediakan REST API `/rest/v1/<tabel>`. Aplikasi menggunakan SDK pada `src/lib/supabase/repository.ts` dan RPC `kskk_apply_changes` untuk menyimpan perubahan secara atomik. RPC berjalan sebagai pengguna pemanggil sehingga RLS tetap berlaku. Kolom `version` mendeteksi konflik penyimpanan; bila konflik terjadi, muat ulang data sebelum mencoba lagi. Penulisan, validasi rentang persentase/tanggal/anggaran, dan audit berada di database.
+
+Bucket privat `kskk-evidence` menerima PDF, JPG, PNG, DOCX, XLSX berukuran maksimal 10 MB. File hanya dapat diunggah/dihapus oleh pengguna yang dapat mengubah induknya. Unduhan memakai URL bertanda tangan yang berlaku 60 detik. Upload gagal membersihkan metadata; bila pembersihan ikut gagal, aplikasi meminta pengguna memuat ulang dan menghapus metadata tersebut.
+
+Dashboard dan scorecard dihitung dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna. Anggaran menggunakan rata-rata tertimbang pagu; fisik menggunakan rata-rata per kegiatan; kepatuhan waktu menghitung kegiatan selesai atau belum melewati deadline; kepatuhan evidence menghitung kegiatan yang memiliki berkas. Grafik menampilkan realisasi terkini per OPD. Definisi kepatuhan evidence ini belum merupakan proses verifikasi isi dokumen.
+
+Submenu menyimpan data umum secara terpisah dari tabel kegiatan/PBJ/LHP. Baris pada submenu seperti manajemen pengguna tidak mengubah akun Auth atau hak akses `profiles`. Laporan CSV mengikuti data dan filter; ekspor PDF tetap menggunakan dialog cetak browser. Data diperbarui setelah penyimpanan dan melalui tombol **Muat ulang**; langganan realtime lintas pengguna belum diaktifkan.
+
+## Pengembangan lokal
+
+Supabase CLI lokal membutuhkan Docker:
+
+```bash
+npx supabase start
+```
+
+Salin URL dan publishable/anon key lokal ke `.env.local`. `supabase/config.toml` mengaktifkan migrasi dan seed untuk lingkungan lokal. Untuk membangun ulang database **lokal** beserta data contoh, gunakan `npx supabase db reset` (menghapus isi database lokal).
+
+Data contoh memuat 8 OPD, 156 kegiatan, 468 milestone, serta 308 baris untuk 77 submenu. Tidak ada akun/password contoh. Generator seed dapat dijalankan kembali bila fixture JSON berubah:
+
+```bash
+npm run db:seed:generate
+```
+
+## Pemeriksaan
+
+```bash
+npm test
+npm run check
+npm start
+```
+
+`npm run check` menjalankan lint, TypeScript, pengujian, dan build produksi. Pengujian menjalankan migrasi asli di PostgreSQL embedded (PGlite), dengan fixture untuk skema milik Supabase (`auth` dan `storage`). Cakupannya mencakup isolasi OPD, penolakan eskalasi role, constraint, transaksi atomik, konflik versi, akses evidence, notifikasi per akun, dan audit.
+
+Pengujian antarmuka dengan Chromium tersedia terpisah:
+
+```bash
+npx playwright install chromium
+npm run test:ui
+```
+
+Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, serta penyimpanan submenu. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
+
+Pengujian lokal tersebut tidak menjalankan layanan HTTP Supabase Auth/Storage. Login, upload, dan unduhan end-to-end ke proyek hosted perlu diperiksa setelah URL/key proyek diisi dan migrasi diterapkan.
+
+## Struktur
+
+```text
+src/app/                       Rute, layout, stylesheet
+src/components/sites/kskk/      UI dan store terintegrasi Supabase
+src/lib/supabase/               Client, model data, repository database/storage
+supabase/migrations/           Skema PostgreSQL, RLS, RPC, katalog submenu
+supabase/seed.sql              Data demonstrasi opsional
+scripts/generate-seed.mjs       Generator seed dan katalog dari fixture
+tests/                         Pengujian SQL dan repository
+e2e/                           Pengujian alur browser
+public/sites/kskk/              Aset visual
+```
+
+Referensi implementasi: [Supabase Auth](https://supabase.com/docs/reference/javascript/auth-signinwithpassword), [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security), [Storage access control](https://supabase.com/docs/guides/storage/security/access-control).

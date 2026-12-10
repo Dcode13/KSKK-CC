@@ -1,0 +1,284 @@
+import { getSupabase } from "./client";
+import {
+  type Activity,
+  type AppState,
+  type Evidence,
+  type Organization,
+  type Profile,
+} from "./types";
+
+const PAGE_SIZE = 500;
+async function all<T>(table: string, order = "id"): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await getSupabase()
+      .from(table)
+      .select("*")
+      .order(order)
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data as T[]));
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+export function errorMessage(error: unknown) {
+  const e = error as { code?: string; message?: string };
+  if (e.code === "42501")
+    return "Akses ditolak. Akun Anda tidak memiliki hak untuk perubahan ini.";
+  if (e.code === "40001")
+    return "Data telah berubah atau akses ditolak. Muat ulang data dan coba lagi.";
+  if (e.code === "23505") return "Kode atau data tersebut sudah digunakan.";
+  if (e.code === "23503")
+    return "Data terkait tidak ditemukan atau masih digunakan.";
+  if (e.code === "23514" || e.code === "23502" || e.code?.startsWith("22"))
+    return "Data tidak valid. Periksa nilai, tanggal, dan isian wajib.";
+  return e.message || "Tidak dapat menghubungi Supabase. Silakan coba lagi.";
+}
+export async function loadProfile(id: string): Promise<Profile> {
+  const { data, error } = await getSupabase()
+    .from("profiles")
+    .select("id,name,role,opdId,active")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  if (!data.active)
+    throw new Error(
+      "Akun belum aktif. Hubungi administrator untuk menetapkan role dan OPD.",
+    );
+  return data as Profile;
+}
+export function organizationScores(
+  opd: Organization[],
+  activities: Activity[],
+): Organization[] {
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Makassar",
+  });
+  return opd.map((org) => {
+    const rows = activities.filter((a) => a.opdId === org.id);
+    const total = rows.reduce((sum, a) => sum + a.budget, 0);
+    return {
+      ...org,
+      scores: [
+        total
+          ? rows.reduce((sum, a) => sum + a.budget * a.financial, 0) / total
+          : 0,
+        rows.length
+          ? rows.reduce((sum, a) => sum + a.physical, 0) / rows.length
+          : 0,
+        rows.length
+          ? (rows.filter((a) => a.deadline >= today || a.physical >= 100)
+              .length /
+              rows.length) *
+            100
+          : 0,
+        rows.length
+          ? (rows.filter((a) => a.evidence.length > 0).length / rows.length) *
+            100
+          : 0,
+      ],
+    };
+  });
+}
+export async function loadState(): Promise<AppState> {
+  const [
+    activities,
+    milestones,
+    warnings,
+    procurement,
+    lhp,
+    notifications,
+    settings,
+    opd,
+    sections,
+    evidence,
+    reads,
+  ] = await Promise.all([
+    all<Activity>("activities"),
+    all<AppState["milestones"][number]>("milestones"),
+    all<AppState["warnings"][number]>("warnings"),
+    all<AppState["procurement"][number]>("procurement"),
+    all<AppState["lhp"][number]>("lhp"),
+    all<AppState["notifications"][number]>("notifications"),
+    all<AppState["settings"]>("settings"),
+    all<Organization>("opd"),
+    all<AppState["sections"][number]>("section_rows"),
+    all<Evidence>("evidence"),
+    all<{ notification_id: string }>("notification_reads", "notification_id"),
+  ]);
+  if (!settings[0])
+    throw new Error(
+      "Pengaturan database belum tersedia. Jalankan migrasi Supabase.",
+    );
+  const withEvidence = activities.map((a) => ({
+    ...a,
+    evidence: evidence.filter((e) => e.activityId === a.id),
+  }));
+  return {
+    activities: withEvidence,
+    milestones,
+    warnings,
+    procurement,
+    lhp: lhp.map((l) => ({
+      ...l,
+      evidence: evidence.filter((e) => e.lhpId === l.id),
+    })),
+    notifications: notifications.map((n) => ({
+      ...n,
+      read: reads.some((r) => r.notification_id === n.id),
+    })),
+    settings: settings[0],
+    opd: organizationScores(
+      opd,
+      withEvidence.filter((a) => a.year === settings[0].year),
+    ),
+    sections,
+  };
+}
+type RecordData = { id: string; version?: number; [key: string]: unknown };
+type Change = {
+  table: string;
+  id: string;
+  operation?: string;
+  version?: number;
+  record?: Record<string, unknown>;
+};
+function writable(row: RecordData) {
+  return Object.fromEntries(
+    Object.entries(row).filter(
+      ([key]) =>
+        !["version", "created_at", "updated_at", "evidence"].includes(key),
+    ),
+  );
+}
+export function stateChanges(before: AppState, after: AppState): Change[] {
+  const changes: Change[] = [];
+  for (const key of [
+    "activities",
+    "milestones",
+    "warnings",
+    "procurement",
+    "lhp",
+    "sections",
+    "settings",
+  ] as const) {
+    const table = key === "sections" ? "section_rows" : key;
+    const previous = (
+      key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
+    ) as RecordData[];
+    const next = (
+      key === "settings" ? [{ ...after.settings, id: "global" }] : after[key]
+    ) as RecordData[];
+    const old = new Map(previous.map((r) => [r.id, r]));
+    for (const row of next) {
+      const existing = old.get(row.id);
+      const record = writable(row);
+      if (
+        !existing ||
+        JSON.stringify(writable(existing)) !== JSON.stringify(record)
+      )
+        changes.push({
+          table,
+          id: row.id,
+          operation: existing ? "update" : "insert",
+          version: existing?.version,
+          record,
+        });
+      old.delete(row.id);
+    }
+    for (const row of old.values())
+      changes.push({
+        table,
+        id: row.id,
+        operation: "delete",
+        version: row.version,
+      });
+  }
+  for (const n of after.notifications) {
+    if (n.read && !before.notifications.find((old) => old.id === n.id)?.read)
+      changes.push({ table: "notification_reads", id: n.id });
+  }
+  return changes;
+}
+export async function persistState(before: AppState, after: AppState) {
+  const changes = stateChanges(before, after);
+  if (!changes.length) return;
+  const { error } = await getSupabase().rpc("kskk_apply_changes", { changes });
+  if (error) throw error;
+}
+const allowedTypes = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+];
+export async function uploadEvidence(
+  file: File,
+  target: { activityId: string } | { lhpId: string },
+) {
+  if (
+    !allowedTypes.includes(file.type) ||
+    file.size === 0 ||
+    file.size > 10 * 1024 * 1024
+  )
+    throw new Error(
+      "Gunakan PDF, JPG, PNG, DOCX, atau XLSX dengan ukuran 1 byte–10 MB.",
+    );
+  const id = crypto.randomUUID();
+  const path =
+    "activityId" in target
+      ? `activities/${target.activityId}/${id}`
+      : `lhp/${target.lhpId.replaceAll("/", "_")}/${id}`;
+  const db = getSupabase();
+  const { error: metadataError } = await db
+    .from("evidence")
+    .insert({
+      id,
+      ...target,
+      path,
+      name: file.name,
+      size: file.size,
+      mime: file.type,
+    });
+  if (metadataError) throw metadataError;
+  const { error } = await db.storage
+    .from("kskk-evidence")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) {
+    const { error: cleanupError } = await db
+      .from("evidence")
+      .delete()
+      .eq("id", id);
+    if (cleanupError)
+      throw new Error(
+        "Upload gagal dan metadata belum terhapus. Muat ulang lalu hapus evidence tersebut.",
+      );
+    throw error;
+  }
+}
+export async function removeEvidence(evidence: Evidence) {
+  const db = getSupabase();
+  const { error } = await db.storage
+    .from("kskk-evidence")
+    .remove([evidence.path]);
+  if (error) throw error;
+  const { data, error: metadataError } = await db
+    .from("evidence")
+    .delete()
+    .eq("id", evidence.id)
+    .select("id")
+    .single();
+  if (metadataError || !data)
+    throw metadataError || new Error("Metadata evidence tidak dapat dihapus.");
+}
+export async function downloadEvidence(evidence: Evidence) {
+  const { data, error } = await getSupabase()
+    .storage.from("kskk-evidence")
+    .createSignedUrl(evidence.path, 60, { download: evidence.name });
+  if (error) throw error;
+  const link = document.createElement("a");
+  link.href = data.signedUrl;
+  link.rel = "noopener";
+  link.click();
+}

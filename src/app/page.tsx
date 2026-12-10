@@ -1,9 +1,9 @@
-export default function Home() {
+import { Suspense } from "react";
+import { CommandCenter } from "@/components/sites/kskk/command-center";
+export default function Page() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <p className="text-muted-foreground">
-        Clone target not yet built. Run <code className="font-mono text-foreground">/clone-website</code> to start.
-      </p>
-    </main>
+    <Suspense>
+      <CommandCenter module="dashboard" />
+    </Suspense>
   );
 }

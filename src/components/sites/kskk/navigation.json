@@ -1,0 +1,444 @@
+[
+  {
+    "key": "dashboard",
+    "path": "dashboard",
+    "label": "Dashboard",
+    "icon": "es"
+  },
+  {
+    "key": "perencanaan",
+    "path": "perencanaan",
+    "label": "Perencanaan & Penganggaran",
+    "icon": "ec",
+    "children": [
+      {
+        "label": "Dokumen Perencanaan",
+        "href": "/perencanaan?section=dokumen-perencanaan"
+      },
+      {
+        "label": "RPJMD & RKPD",
+        "href": "/perencanaan?section=rpjmd-rkpd"
+      },
+      {
+        "label": "Renstra & Renja OPD",
+        "href": "/perencanaan?section=renstra-renja"
+      },
+      {
+        "label": "SSH",
+        "href": "/perencanaan?section=ssh"
+      },
+      {
+        "label": "RKA / DPA",
+        "href": "/perencanaan?section=rka-dpa"
+      },
+      {
+        "label": "KUA-PPAS",
+        "href": "/perencanaan?section=kua-ppas"
+      },
+      {
+        "label": "ROK & Milestone",
+        "href": "/perencanaan?section=rok-milestone"
+      }
+    ]
+  },
+  {
+    "key": "monitoring",
+    "path": "monitoring",
+    "label": "Pelaksanaan & Monitoring",
+    "icon": "ef",
+    "children": [
+      {
+        "label": "Program & Kegiatan",
+        "href": "/monitoring?section=program-kegiatan"
+      },
+      {
+        "label": "Progres Fisik",
+        "href": "/monitoring?section=progres-fisik"
+      },
+      {
+        "label": "Progres Keuangan",
+        "href": "/monitoring?section=progres-keuangan"
+      },
+      {
+        "label": "Evidence / Dokumen",
+        "href": "/monitoring?section=evidence"
+      },
+      {
+        "label": "Kendala",
+        "href": "/monitoring?section=kendala"
+      },
+      {
+        "label": "Tindakan Korektif",
+        "href": "/monitoring?section=tindakan-korektif"
+      }
+    ]
+  },
+  {
+    "key": "pengadaan",
+    "path": "pengadaan",
+    "label": "Pengadaan Barang/Jasa",
+    "icon": "eg",
+    "children": [
+      {
+        "label": "RUP",
+        "href": "/pengadaan?section=rup"
+      },
+      {
+        "label": "KAK & HPS",
+        "href": "/pengadaan?section=kak-hps"
+      },
+      {
+        "label": "Tender / Seleksi",
+        "href": "/pengadaan?section=tender"
+      },
+      {
+        "label": "Kontrak",
+        "href": "/pengadaan?section=kontrak"
+      },
+      {
+        "label": "Mobilisasi",
+        "href": "/pengadaan?section=mobilisasi"
+      },
+      {
+        "label": "Monitoring PBJ",
+        "href": "/pengadaan?section=monitoring-pbj"
+      }
+    ]
+  },
+  {
+    "key": "keuangan",
+    "path": "monitoring",
+    "label": "Pengelolaan Keuangan",
+    "icon": "ew",
+    "children": [
+      {
+        "label": "Anggaran OPD",
+        "href": "/monitoring?section=anggaran-opd"
+      },
+      {
+        "label": "Realisasi Anggaran",
+        "href": "/monitoring?section=realisasi-anggaran"
+      },
+      {
+        "label": "Deviasi Anggaran",
+        "href": "/monitoring?section=deviasi-anggaran"
+      }
+    ]
+  },
+  {
+    "key": "pad",
+    "path": "monitoring",
+    "label": "PAD / BERPADU",
+    "icon": "ek",
+    "children": [
+      {
+        "label": "Target PAD",
+        "href": "/monitoring?section=target-pad"
+      },
+      {
+        "label": "Realisasi PAD",
+        "href": "/monitoring?section=realisasi-pad"
+      },
+      {
+        "label": "Monitoring PAD",
+        "href": "/monitoring?section=monitoring-pad"
+      }
+    ]
+  },
+  {
+    "key": "aset",
+    "path": "opd",
+    "label": "Pengelolaan Aset / BMD",
+    "icon": "eb",
+    "children": [
+      {
+        "label": "Inventaris Aset",
+        "href": "/opd?section=inventaris-aset"
+      },
+      {
+        "label": "Kondisi Aset",
+        "href": "/opd?section=kondisi-aset"
+      },
+      {
+        "label": "Pemanfaatan Aset",
+        "href": "/opd?section=pemanfaatan-aset"
+      }
+    ]
+  },
+  {
+    "key": "monev",
+    "path": "monitoring",
+    "label": "Monitoring & Evaluasi",
+    "icon": "ef",
+    "children": [
+      {
+        "label": "Monitoring Kegiatan",
+        "href": "/monitoring?section=monitoring-kegiatan"
+      },
+      {
+        "label": "Evaluasi OPD",
+        "href": "/monitoring?section=evaluasi-opd"
+      },
+      {
+        "label": "Deviasi Kinerja",
+        "href": "/monitoring?section=deviasi-kinerja"
+      }
+    ]
+  },
+  {
+    "key": "early-warning",
+    "path": "early-warning",
+    "label": "Early Warning",
+    "icon": "ep",
+    "children": [
+      {
+        "label": "Semua Warning",
+        "href": "/early-warning?section=semua-warning"
+      },
+      {
+        "label": "Deadline Kritis",
+        "href": "/early-warning?section=deadline-kritis"
+      },
+      {
+        "label": "Deviasi Fisik",
+        "href": "/early-warning?section=deviasi-fisik"
+      },
+      {
+        "label": "Deviasi Keuangan",
+        "href": "/early-warning?section=deviasi-keuangan"
+      },
+      {
+        "label": "Evidence Tidak Lengkap",
+        "href": "/early-warning?section=evidence"
+      }
+    ]
+  },
+  {
+    "key": "apip",
+    "path": "apip",
+    "label": "APIP, LHP & SPIP",
+    "icon": "ShieldCheck",
+    "children": [
+      {
+        "label": "Temuan LHP",
+        "href": "/apip?section=temuan-lhp"
+      },
+      {
+        "label": "Rencana Aksi",
+        "href": "/apip?section=rencana-aksi"
+      },
+      {
+        "label": "Tindak Lanjut",
+        "href": "/apip?section=tindak-lanjut"
+      },
+      {
+        "label": "TGR",
+        "href": "/apip?section=tgr"
+      },
+      {
+        "label": "Monitoring SPIP",
+        "href": "/apip?section=monitoring-spip"
+      }
+    ]
+  },
+  {
+    "key": "pelayanan",
+    "path": "monitoring",
+    "label": "Pelayanan Publik & SKM",
+    "icon": "ShieldCheck",
+    "children": [
+      {
+        "label": "Standar Pelayanan",
+        "href": "/monitoring?section=standar-pelayanan"
+      },
+      {
+        "label": "Aduan Masyarakat",
+        "href": "/monitoring?section=aduan"
+      },
+      {
+        "label": "SKM",
+        "href": "/monitoring?section=skm"
+      },
+      {
+        "label": "SLA Layanan",
+        "href": "/monitoring?section=sla"
+      }
+    ]
+  },
+  {
+    "key": "asn",
+    "path": "opd",
+    "label": "Manajemen ASN & SKP",
+    "icon": "eb",
+    "children": [
+      {
+        "label": "SKP",
+        "href": "/opd?section=skp"
+      },
+      {
+        "label": "IKU Pegawai",
+        "href": "/opd?section=iku-pegawai"
+      },
+      {
+        "label": "Kompetensi",
+        "href": "/opd?section=kompetensi"
+      },
+      {
+        "label": "Talent Pool",
+        "href": "/opd?section=talent-pool"
+      }
+    ]
+  },
+  {
+    "key": "laporan",
+    "path": "laporan",
+    "label": "Pelaporan & Analitik",
+    "icon": "ew",
+    "children": [
+      {
+        "label": "Laporan Kinerja",
+        "href": "/laporan?section=kinerja"
+      },
+      {
+        "label": "Laporan Realisasi",
+        "href": "/laporan?section=realisasi"
+      },
+      {
+        "label": "Laporan EWS",
+        "href": "/laporan?section=ews"
+      },
+      {
+        "label": "Laporan PBJ",
+        "href": "/laporan?section=pbj"
+      },
+      {
+        "label": "Laporan LHP",
+        "href": "/laporan?section=lhp"
+      },
+      {
+        "label": "Analitik Kinerja",
+        "href": "/laporan?section=analitik"
+      }
+    ]
+  },
+  {
+    "key": "scorecard",
+    "path": "scorecard",
+    "label": "KSKK Scorecard",
+    "icon": "ek",
+    "children": [
+      {
+        "label": "Scorecard Kabupaten",
+        "href": "/scorecard?section=kabupaten"
+      },
+      {
+        "label": "Scorecard OPD",
+        "href": "/scorecard?section=opd"
+      },
+      {
+        "label": "Skor Kecepatan",
+        "href": "/scorecard?section=kecepatan"
+      },
+      {
+        "label": "Skor Ketepatan",
+        "href": "/scorecard?section=ketepatan"
+      },
+      {
+        "label": "Tren KSKK",
+        "href": "/scorecard?section=tren"
+      }
+    ]
+  },
+  {
+    "key": "master",
+    "path": "opd",
+    "label": "Master Data",
+    "icon": "eb",
+    "children": [
+      {
+        "label": "Perangkat Daerah",
+        "href": "/opd?section=master-opd"
+      },
+      {
+        "label": "Program",
+        "href": "/opd?section=program"
+      },
+      {
+        "label": "Kegiatan",
+        "href": "/opd?section=kegiatan"
+      },
+      {
+        "label": "Indikator",
+        "href": "/opd?section=indikator"
+      },
+      {
+        "label": "Tahun Anggaran",
+        "href": "/opd?section=tahun-anggaran"
+      },
+      {
+        "label": "Pengguna",
+        "href": "/opd?section=pengguna"
+      }
+    ]
+  },
+  {
+    "key": "admin",
+    "path": "pengaturan",
+    "label": "Administrasi Sistem",
+    "icon": "eS",
+    "children": [
+      {
+        "label": "User Management",
+        "href": "/pengaturan?section=user-management"
+      },
+      {
+        "label": "Role & Hak Akses",
+        "href": "/pengaturan?section=role-hak-akses"
+      },
+      {
+        "label": "Bobot Indeks KSKK",
+        "href": "/pengaturan?section=bobot-indeks"
+      },
+      {
+        "label": "Parameter EWS",
+        "href": "/pengaturan?section=parameter-ews"
+      },
+      {
+        "label": "Integrasi Sistem",
+        "href": "/pengaturan?section=integrasi"
+      },
+      {
+        "label": "Audit Trail",
+        "href": "/pengaturan?section=audit-trail"
+      },
+      {
+        "label": "Backup Data",
+        "href": "/pengaturan?section=backup"
+      }
+    ]
+  },
+  {
+    "key": "pengaturan",
+    "path": "pengaturan",
+    "label": "Pengaturan",
+    "icon": "eS",
+    "children": [
+      {
+        "label": "Profil Pemerintah Daerah",
+        "href": "/pengaturan?section=profil-pemda"
+      },
+      {
+        "label": "Identitas Aplikasi",
+        "href": "/pengaturan?section=identitas"
+      },
+      {
+        "label": "Notifikasi",
+        "href": "/pengaturan?section=notifikasi"
+      },
+      {
+        "label": "Konfigurasi",
+        "href": "/pengaturan?section=konfigurasi"
+      }
+    ]
+  }
+]

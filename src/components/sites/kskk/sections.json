@@ -1,0 +1,387 @@
+{
+  "dokumen-perencanaan": {
+    "title": "Dokumen Perencanaan",
+    "description": "Monitoring kelengkapan dan ketepatan dokumen perencanaan pembangunan daerah.",
+    "category": "planning"
+  },
+  "rpjmd-rkpd": {
+    "title": "RPJMD & RKPD",
+    "description": "Baseline sasaran pembangunan jangka menengah dan rencana kerja pemerintah daerah.",
+    "category": "planning"
+  },
+  "renstra-renja": {
+    "title": "Renstra & Renja OPD",
+    "description": "Sinkronisasi sasaran strategis dan rencana kerja seluruh Perangkat Daerah.",
+    "category": "planning"
+  },
+  "ssh": {
+    "title": "Standar Satuan Harga (SSH)",
+    "description": "Pemantauan penyusunan, verifikasi dan penetapan standar satuan harga.",
+    "category": "planning"
+  },
+  "rka-dpa": {
+    "title": "RKA / DPA",
+    "description": "Monitoring dokumen penganggaran, pagu dan status verifikasi RKA/DPA.",
+    "category": "planning"
+  },
+  "kua-ppas": {
+    "title": "KUA-PPAS",
+    "description": "Pemantauan penyusunan serta penyerahan KUA dan PPAS sesuai jadwal.",
+    "category": "planning"
+  },
+  "rok-milestone": {
+    "title": "ROK & Milestone",
+    "description": "Rencana Operasional Kegiatan, target, bobot dan milestone pelaksanaan.",
+    "category": "planning"
+  },
+  "program-kegiatan": {
+    "title": "Program & Kegiatan",
+    "description": "Daftar program, kegiatan dan subkegiatan yang dikendalikan dalam SI-KSKK.",
+    "category": "monitoring"
+  },
+  "progres-fisik": {
+    "title": "Progres Fisik",
+    "description": "Perbandingan target fisik dengan realisasi aktual setiap kegiatan.",
+    "category": "monitoring"
+  },
+  "progres-keuangan": {
+    "title": "Progres Keuangan",
+    "description": "Monitoring serapan anggaran dan deviasi terhadap rencana penyerapan.",
+    "category": "finance"
+  },
+  "evidence": {
+    "title": "Evidence / Dokumen",
+    "description": "Dokumentasi bukti administratif dan visual pelaksanaan kegiatan.",
+    "category": "monitoring"
+  },
+  "kendala": {
+    "title": "Kendala Pelaksanaan",
+    "description": "Daftar hambatan pelaksanaan kegiatan yang memerlukan penyelesaian.",
+    "category": "monitoring"
+  },
+  "tindakan-korektif": {
+    "title": "Tindakan Korektif",
+    "description": "Rencana penyelesaian atas deviasi waktu, mutu, fisik dan keuangan.",
+    "category": "monitoring"
+  },
+  "rup": {
+    "title": "Rencana Umum Pengadaan (RUP)",
+    "description": "Pemantauan penetapan dan publikasi RUP pada setiap Perangkat Daerah.",
+    "category": "procurement"
+  },
+  "kak-hps": {
+    "title": "KAK & HPS",
+    "description": "Monitoring kelengkapan Kerangka Acuan Kerja dan Harga Perkiraan Sendiri.",
+    "category": "procurement"
+  },
+  "tender": {
+    "title": "Tender / Seleksi",
+    "description": "Pemantauan tahapan pemilihan penyedia dan potensi keterlambatan.",
+    "category": "procurement"
+  },
+  "kontrak": {
+    "title": "Kontrak",
+    "description": "Monitoring penandatanganan, nilai dan masa pelaksanaan kontrak.",
+    "category": "procurement"
+  },
+  "mobilisasi": {
+    "title": "Mobilisasi",
+    "description": "Pemantauan kesiapan penyedia dan mobilisasi pelaksanaan pekerjaan.",
+    "category": "procurement"
+  },
+  "monitoring-pbj": {
+    "title": "Monitoring PBJ",
+    "description": "Ringkasan pengendalian seluruh paket Pengadaan Barang/Jasa.",
+    "category": "procurement"
+  },
+  "anggaran-opd": {
+    "title": "Anggaran OPD",
+    "description": "Pagu dan distribusi anggaran berdasarkan Perangkat Daerah.",
+    "category": "finance"
+  },
+  "realisasi-anggaran": {
+    "title": "Realisasi Anggaran",
+    "description": "Capaian realisasi anggaran terhadap target periode berjalan.",
+    "category": "finance"
+  },
+  "deviasi-anggaran": {
+    "title": "Deviasi Anggaran",
+    "description": "Deteksi kesenjangan antara rencana penyerapan dan realisasi.",
+    "category": "finance"
+  },
+  "target-pad": {
+    "title": "Target PAD",
+    "description": "Target Pendapatan Asli Daerah per sumber dan perangkat daerah.",
+    "category": "pad"
+  },
+  "realisasi-pad": {
+    "title": "Realisasi PAD",
+    "description": "Realisasi Pendapatan Asli Daerah terhadap target yang ditetapkan.",
+    "category": "pad"
+  },
+  "monitoring-pad": {
+    "title": "Monitoring PAD / BERPADU",
+    "description": "Monitoring terpadu intensifikasi dan ekstensifikasi pendapatan daerah.",
+    "category": "pad"
+  },
+  "inventaris-aset": {
+    "title": "Inventaris Aset",
+    "description": "Daftar dan status administrasi Barang Milik Daerah.",
+    "category": "assets"
+  },
+  "kondisi-aset": {
+    "title": "Kondisi Aset",
+    "description": "Pemantauan kondisi fisik, legalitas dan kebutuhan penanganan aset.",
+    "category": "assets"
+  },
+  "pemanfaatan-aset": {
+    "title": "Pemanfaatan Aset",
+    "description": "Monitoring optimalisasi pemanfaatan Barang Milik Daerah.",
+    "category": "assets"
+  },
+  "monitoring-kegiatan": {
+    "title": "Monitoring Kegiatan",
+    "description": "Monitoring harian dan mingguan pelaksanaan program dan kegiatan OPD.",
+    "category": "monitoring"
+  },
+  "evaluasi-opd": {
+    "title": "Evaluasi OPD",
+    "description": "Evaluasi kinerja Perangkat Daerah berdasarkan indikator KSKK.",
+    "category": "monitoring"
+  },
+  "deviasi-kinerja": {
+    "title": "Deviasi Kinerja",
+    "description": "Analisis gap target dan realisasi sebagai dasar tindakan korektif.",
+    "category": "warnings"
+  },
+  "semua-warning": {
+    "title": "Semua Early Warning",
+    "description": "Daftar seluruh peringatan dini yang terdeteksi oleh sistem.",
+    "category": "warnings"
+  },
+  "deadline-kritis": {
+    "title": "Deadline Kritis",
+    "description": "Kegiatan dan dokumen yang mendekati atau melewati batas waktu.",
+    "category": "warnings"
+  },
+  "deviasi-fisik": {
+    "title": "Deviasi Fisik",
+    "description": "Kegiatan dengan realisasi fisik di bawah kurva rencana.",
+    "category": "warnings"
+  },
+  "deviasi-keuangan": {
+    "title": "Deviasi Keuangan",
+    "description": "Kegiatan dengan penyerapan anggaran di bawah target periode.",
+    "category": "warnings"
+  },
+  "early-warning:evidence": {
+    "title": "Evidence Tidak Lengkap",
+    "description": "Peringatan terhadap kegiatan yang belum memiliki bukti pendukung memadai.",
+    "category": "warnings"
+  },
+  "temuan-lhp": {
+    "title": "Temuan LHP",
+    "description": "Daftar temuan pemeriksaan APIP/BPK yang harus ditindaklanjuti.",
+    "category": "apip"
+  },
+  "rencana-aksi": {
+    "title": "Rencana Aksi",
+    "description": "Rencana tindak lanjut atas temuan dengan batas maksimal 10 hari kerja.",
+    "category": "apip"
+  },
+  "tindak-lanjut": {
+    "title": "Tindak Lanjut LHP",
+    "description": "Monitoring penyelesaian rekomendasi dan bukti tindak lanjut.",
+    "category": "apip"
+  },
+  "tgr": {
+    "title": "TGR",
+    "description": "Monitoring pengembalian kerugian daerah dengan batas penyelesaian 60 hari kalender.",
+    "category": "apip"
+  },
+  "monitoring-spip": {
+    "title": "Monitoring SPIP",
+    "description": "Pemantauan pelaksanaan Sistem Pengendalian Intern Pemerintah pada OPD.",
+    "category": "apip"
+  },
+  "standar-pelayanan": {
+    "title": "Standar Pelayanan",
+    "description": "Monitoring pemenuhan standar layanan, alur, biaya dan identitas petugas.",
+    "category": "service"
+  },
+  "aduan": {
+    "title": "Aduan Masyarakat",
+    "description": "Pencatatan dan tindak lanjut pengaduan masyarakat secara terukur.",
+    "category": "service"
+  },
+  "skm": {
+    "title": "Survei Kepuasan Masyarakat",
+    "description": "Rekapitulasi nilai SKM elektronik maupun manual pasca layanan.",
+    "category": "service"
+  },
+  "sla": {
+    "title": "SLA Layanan",
+    "description": "Monitoring kepatuhan penyelesaian aduan maksimal 3 hari kerja.",
+    "category": "service"
+  },
+  "skp": {
+    "title": "Sasaran Kinerja Pegawai",
+    "description": "Monitoring capaian Sasaran Kinerja Pegawai dan unit kerja.",
+    "category": "asn"
+  },
+  "iku-pegawai": {
+    "title": "IKU Pegawai",
+    "description": "Pemantauan Indikator Kinerja Utama individu dan unit.",
+    "category": "asn"
+  },
+  "kompetensi": {
+    "title": "Pengembangan Kompetensi",
+    "description": "Monitoring pemenuhan hak kompetensi minimal 20 jam pelajaran per tahun.",
+    "category": "asn"
+  },
+  "talent-pool": {
+    "title": "Talent Pool",
+    "description": "Pemetaan ASN berkinerja tinggi dalam Bank Talenta.",
+    "category": "asn"
+  },
+  "kinerja": {
+    "title": "Laporan Kinerja",
+    "description": "Konsolidasi capaian kinerja OPD dan pemerintah daerah.",
+    "category": "reports"
+  },
+  "realisasi": {
+    "title": "Laporan Realisasi",
+    "description": "Laporan realisasi fisik dan keuangan berdasarkan periode.",
+    "category": "reports"
+  },
+  "ews": {
+    "title": "Laporan Early Warning",
+    "description": "Rekapitulasi peringatan, eskalasi dan tindakan korektif.",
+    "category": "reports"
+  },
+  "pbj": {
+    "title": "Laporan PBJ",
+    "description": "Laporan progres dan kepatuhan proses Pengadaan Barang/Jasa.",
+    "category": "reports"
+  },
+  "lhp": {
+    "title": "Laporan LHP",
+    "description": "Rekapitulasi temuan, rekomendasi dan penyelesaian tindak lanjut.",
+    "category": "reports"
+  },
+  "analitik": {
+    "title": "Analitik Kinerja",
+    "description": "Analisis tren, deviasi dan akar masalah kinerja pemerintahan daerah.",
+    "category": "reports"
+  },
+  "kabupaten": {
+    "title": "Scorecard Kabupaten",
+    "description": "Indeks KSKK gabungan Pemerintah Kabupaten.",
+    "category": "scorecard"
+  },
+  "opd": {
+    "title": "Scorecard OPD",
+    "description": "Perbandingan Indeks KSKK antar Perangkat Daerah.",
+    "category": "scorecard"
+  },
+  "kecepatan": {
+    "title": "Skor Kecepatan",
+    "description": "Penilaian efisiensi waktu pelaksanaan dan kepatuhan terhadap deadline.",
+    "category": "scorecard"
+  },
+  "ketepatan": {
+    "title": "Skor Ketepatan",
+    "description": "Penilaian akurasi sasaran, prosedur, dokumen dan tindak lanjut LHP.",
+    "category": "scorecard"
+  },
+  "tren": {
+    "title": "Tren KSKK",
+    "description": "Perkembangan Indeks KSKK antar periode penilaian.",
+    "category": "scorecard"
+  },
+  "master-opd": {
+    "title": "Master Perangkat Daerah",
+    "description": "Pengelolaan daftar dan identitas seluruh Perangkat Daerah.",
+    "category": "master"
+  },
+  "program": {
+    "title": "Master Program",
+    "description": "Pengelolaan master program pemerintah daerah.",
+    "category": "master"
+  },
+  "kegiatan": {
+    "title": "Master Kegiatan",
+    "description": "Pengelolaan kegiatan dan subkegiatan sebagai baseline sistem.",
+    "category": "master"
+  },
+  "indikator": {
+    "title": "Master Indikator",
+    "description": "Pengelolaan indikator output, outcome dan target kinerja.",
+    "category": "master"
+  },
+  "tahun-anggaran": {
+    "title": "Tahun Anggaran",
+    "description": "Pengelolaan periode dan status tahun anggaran SI-KSKK.",
+    "category": "master"
+  },
+  "pengguna": {
+    "title": "Master Pengguna",
+    "description": "Daftar akun pengguna dan unit kerja pada sistem.",
+    "category": "master"
+  },
+  "user-management": {
+    "title": "User Management",
+    "description": "Pengelolaan akun, status dan identitas pengguna aplikasi.",
+    "category": "admin"
+  },
+  "role-hak-akses": {
+    "title": "Role & Hak Akses",
+    "description": "Konfigurasi Role-Based Access Control sesuai kewenangan pengguna.",
+    "category": "admin"
+  },
+  "bobot-indeks": {
+    "title": "Bobot Indeks KSKK",
+    "description": "Konfigurasi formula Indeks KSKK: Kecepatan 40% dan Ketepatan 60%.",
+    "category": "admin"
+  },
+  "parameter-ews": {
+    "title": "Parameter Early Warning",
+    "description": "Konfigurasi threshold deviasi, deadline dan level eskalasi.",
+    "category": "admin"
+  },
+  "integrasi": {
+    "title": "Integrasi Sistem",
+    "description": "Status integrasi SIPD RI, SiRUP/LKPP, SIMDA/SAKD, SIMPEG dan EMONEP.",
+    "category": "admin"
+  },
+  "audit-trail": {
+    "title": "Audit Trail",
+    "description": "Jejak perubahan data, pengguna, waktu dan aktivitas sistem.",
+    "category": "admin"
+  },
+  "backup": {
+    "title": "Backup Data",
+    "description": "Monitoring pencadangan data dan kesiapan pemulihan sistem.",
+    "category": "admin"
+  },
+  "profil-pemda": {
+    "title": "Profil Pemerintah Daerah",
+    "description": "Identitas pemerintah daerah yang digunakan pada aplikasi dan laporan.",
+    "category": "settings"
+  },
+  "identitas": {
+    "title": "Identitas Aplikasi",
+    "description": "Nama aplikasi, logo, tahun dan informasi tampilan SI-KSKK.",
+    "category": "settings"
+  },
+  "notifikasi": {
+    "title": "Pengaturan Notifikasi",
+    "description": "Pengaturan kanal dan jenis notifikasi sistem.",
+    "category": "settings"
+  },
+  "konfigurasi": {
+    "title": "Konfigurasi Sistem",
+    "description": "Parameter umum lingkungan aplikasi SI-KSKK.",
+    "category": "settings"
+  }
+}
