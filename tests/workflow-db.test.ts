@@ -104,6 +104,25 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       });
     const authenticated = () => db.exec("set local role authenticated");
 
+    await check("the first work year opens execution stages whose N-1 prerequisites predate the system", async () => {
+      const unlocks = (
+        await db.query<{ stageId: string; year: string; opdId: string | null; reason: string }>(
+          `select "stageId", year, "opdId", reason from public.stage_unlocks order by "stageId"`,
+        )
+      ).rows;
+      assert.deepEqual(
+        unlocks.map((u) => [u.stageId, u.year, u.opdId]),
+        [
+          ["dokumen-pemilihan", "2026", null],
+          ["rok", "2026", null],
+        ],
+      );
+      assert.match(unlocks[0].reason, /RUP/);
+      assert.equal(await row(`select private.stage_gate_open('dokumen-pemilihan','2026','pupr') as open`).then((r) => r.open), true);
+      // Siklus berikutnya kembali mengikuti gerbang: RUP TA 2027 belum ditetapkan.
+      assert.equal(await row(`select private.stage_gate_open('dokumen-pemilihan','2027','pupr') as open`).then((r) => r.open), false);
+    });
+
     await check("Renja follows the pedoman order: SE Bupati, then SOP by Sekda, then Tim Penyusun", async () => {
       await authenticated();
       const renjaTeam = {

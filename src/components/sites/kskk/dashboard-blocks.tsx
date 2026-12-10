@@ -593,10 +593,8 @@ function StageTrack({
 }) {
   const { state, session } = useStore();
   const today = todayWita();
-  const current = renjaYear(today);
-  const base = Number(state.settings.year);
-  const years = [...new Set([String(base), String(base + 1), current])].sort();
-  const [year, setYear] = useState(current);
+  // Tahapan perencanaan dan penganggaran dikerjakan pada tahun kerja aktif untuk TA berikutnya.
+  const year = renjaYear(state.settings.year);
   const own = crossOpd(session) ? null : (session?.opdId ?? null);
   const opdIds = own ? [own] : state.opd.map((o) => o.id);
   const rows = steps.flatMap((step) => {
@@ -617,21 +615,7 @@ function StageTrack({
   return (
     <Card
       icon={icon}
-      title={title}
-      action={
-        <select
-          aria-label={`Tahun anggaran ${title}`}
-          className="dashboard-v2-select"
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-        >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              TA {y}
-            </option>
-          ))}
-        </select>
-      }
+      title={`${title} · TA ${year}`}
     >
       <p className="muted dashboard-v2-card-note">{note}</p>
       <ol className="stage-track">
@@ -652,11 +636,10 @@ function StageTrack({
               : locked
                 ? "locked"
                 : "open";
-          const href =
-            `/alur-kerja?tab=kalender&year=${year}` +
-            (single
-              ? `&stage=${r.stage.id}${slot.opdId ? "&opd=" + slot.opdId : ""}`
-              : "");
+          // Satu dokumen: buka langsung (year = siklus TA); rekap seluruh PD: buka kalender.
+          const href = single
+            ? `/alur-kerja?tab=kalender&year=${year}&stage=${r.stage.id}${slot.opdId ? "&opd=" + slot.opdId : ""}`
+            : "/alur-kerja?tab=kalender";
           return (
             <li key={r.stage.id} className={`stage-track-step ${tone}`}>
               <span className="stage-track-no" aria-hidden="true">
@@ -747,7 +730,7 @@ export function BudgetProgress() {
 export function RenjaMatrix() {
   const { state } = useStore();
   const today = todayWita();
-  const year = renjaYear(today);
+  const year = renjaYear(state.settings.year);
   const steps = renjaSteps.flatMap((step) => {
     const stage = state.stages.find((s) => s.id === step.id);
     return stage?.scope === "opd" ? [{ stage, short: step.short }] : [];
@@ -756,7 +739,7 @@ export function RenjaMatrix() {
     <Card
       icon={ScrollText}
       title={`Progres Renja per Perangkat Daerah · TA ${year}`}
-      link={{ href: `/alur-kerja?tab=kalender&year=${year}`, label: "Kalender KSKK" }}
+      link={{ href: "/alur-kerja?tab=kalender", label: "Kalender KSKK" }}
     >
       <div className="dashboard-v2-table-wrap">
         <table className="dashboard-v2-table stage-matrix">

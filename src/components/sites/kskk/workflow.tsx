@@ -39,10 +39,11 @@ import {
   pendingRole,
   phases,
   roleLabel,
+  cycleFor,
   slotFor,
-  slotsFor,
   stageRoleLabels,
   todayWita,
+  workSlots,
   type Slot,
   type Transition,
 } from "@/lib/kskk/workflow";
@@ -226,38 +227,46 @@ function Calendar() {
   const params = useSearchParams();
   const base = Number(state.settings.year);
   const own = !crossOpd(session) ? (session?.opdId ?? "") : "";
-  const [year, setYear] = useState(params.get("year") ?? String(base));
+  // Kalender hanya menampilkan tahun kerja aktif (tahun anggaran aktif di Pengaturan).
+  // Tautan ke satu tahapan membawa siklus TA-nya (year) dan membuka tahapan itu langsung.
+  const work = String(base);
+  const linked = state.stages.find((s) => s.id === params.get("stage"));
+  const cycle = params.get("year");
   const [unit, setUnit] = useState(own || params.get("opd") || "");
   const [phase, setPhase] = useState("");
-  const [open, setOpen] = useState<{ stageId: string; opdId: string | null } | null>(
-    () => {
-      const stage = params.get("stage");
-      return stage ? { stageId: stage, opdId: params.get("opd") } : null;
-    },
+  const [open, setOpen] = useState<{
+    stageId: string;
+    opdId: string | null;
+    year: string;
+  } | null>(() =>
+    linked
+      ? {
+          stageId: linked.id,
+          opdId: params.get("opd"),
+          year: cycle ?? cycleFor(linked, work),
+        }
+      : null,
   );
   const [overview, setOverview] = useState<string | null>(null);
   const [schedule, setSchedule] = useState<Stage | null>(null);
   const today = todayWita();
   const opdIds = unit ? [unit] : state.opd.map((o) => o.id);
   const stages = state.stages.filter((s) => !phase || s.phase === phase);
-  const slots = slotsFor({ ...state, stages }, year, opdIds, today);
+  const slots = workSlots({ ...state, stages }, work, opdIds, today);
   const documents = slots.filter((s) => !s.stage.workspace);
   const controller = isController(session);
   return (
     <>
       <div className="filters">
         <label>
-          Siklus Tahun Anggaran
+          Tahun Kerja
           <select
-            aria-label="Siklus Tahun Anggaran"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
+            aria-label="Tahun Kerja"
+            value={work}
+            disabled
+            title="Mengikuti tahun anggaran aktif di Pengaturan"
           >
-            {[base - 1, base, base + 1, base + 2].map((y) => (
-              <option key={y} value={y}>
-                TA {y}
-              </option>
-            ))}
+            <option value={work}>{work}</option>
           </select>
         </label>
         <label>
@@ -294,7 +303,7 @@ function Calendar() {
       </div>
       <KPIs
         items={[
-          ["Dokumen tahapan", documents.length, `TA ${year}`],
+          ["Dokumen tahapan", documents.length, `Bertenggat tahun ${work}`],
           [
             "Ditetapkan",
             documents.filter((s) => s.status === "Ditetapkan").length,
@@ -317,6 +326,10 @@ function Calendar() {
         .map((p) => {
           const rows = stages.filter((s) => s.phase === p.id);
           if (!rows.length) return null;
+          const cycles = [...new Set(rows.map((s) => cycleFor(s, work)))]
+            .sort()
+            .map((c) => `TA ${c}`)
+            .join(" dan ");
           return (
             <section className="panel workflow-phase" key={p.id}>
               <div className="panel-heading">
@@ -326,10 +339,10 @@ function Calendar() {
                   </h2>
                   <p>
                     {p.id === "pelaporan"
-                      ? `Pertanggungjawaban TA ${year}, dilaksanakan ${Number(year) + 1}.`
+                      ? `Pertanggungjawaban ${cycles}, dilaksanakan ${work}.`
                       : p.id === "pelaksanaan"
-                        ? `Persiapan dan pelaksanaan TA ${year}.`
-                        : `Disiapkan pada ${Number(year) - 1} untuk TA ${year}.`}
+                        ? `Persiapan dan pelaksanaan ${cycles} yang bertenggat ${work}.`
+                        : `Disiapkan pada ${work} untuk ${cycles}.`}
                   </p>
                 </div>
               </div>
@@ -379,6 +392,7 @@ function Calendar() {
                       </td>
                       <td>
                         {deadline ? date(deadline) : "Sesuai jadwal"}
+                        <small>Siklus TA {cycleFor(stage, work)}</small>
                         {stage.dueNote && <small>{stage.dueNote}</small>}
                         {single && <div>{countdown(single)}</div>}
                       </td>
@@ -406,7 +420,7 @@ function Calendar() {
                               <button
                                 className="text-btn"
                                 onClick={() =>
-                                  setOpen({ stageId: stage.id, opdId: single.opdId })
+                                  setOpen({ stageId: stage.id, opdId: single.opdId, year: single.year })
                                 }
                               >
                                 Lihat prasyarat
@@ -423,7 +437,7 @@ function Calendar() {
                             <button
                               className="text-btn"
                               onClick={() =>
-                                setOpen({ stageId: stage.id, opdId: single.opdId })
+                                setOpen({ stageId: stage.id, opdId: single.opdId, year: single.year })
                               }
                             >
                               {single.document ? "Buka" : "Detail"}
@@ -458,18 +472,25 @@ function Calendar() {
           );
         })}
       <p className="helper">
-        Tenggat mengikuti Lampiran Pedoman KSKK: N-1 untuk perencanaan dan
-        penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan. Tahapan tanpa
+        Kalender menampilkan pekerjaan yang bertenggat pada tahun kerja {work}.
+        Tenggat mengikuti Lampiran Pedoman KSKK: perencanaan dan penganggaran
+        disusun setahun sebelumnya (TA {Number(work) + 1}), pelaksanaan pada
+        tahun berjalan (TA {work}), dan pelaporan setahun sesudahnya (TA{" "}
+        {Number(work) - 1}). Tahapan tanpa
         tanggal mengikuti jadwal yang diumumkan TAPD atau DPRD. Tim Pengendali
         dapat mengatur tenggat dan membuka paksa tahapan dengan alasan tercatat.
       </p>
       {overview && (
         <OverviewModal
           stage={state.stages.find((s) => s.id === overview)!}
-          year={year}
+          year={cycleFor(state.stages.find((s) => s.id === overview)!, work)}
           onOpen={(opdId) => {
             setOverview(null);
-            setOpen({ stageId: overview, opdId });
+            setOpen({
+              stageId: overview,
+              opdId,
+              year: cycleFor(state.stages.find((s) => s.id === overview)!, work),
+            });
           }}
           onClose={() => setOverview(null)}
         />
@@ -477,7 +498,7 @@ function Calendar() {
       {open && (
         <StageModal
           stageId={open.stageId}
-          year={year}
+          year={open.year}
           opdId={open.opdId}
           onClose={() => setOpen(null)}
         />

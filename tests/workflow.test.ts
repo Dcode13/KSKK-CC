@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   categoryFor,
+  cycleFor,
   documentActions,
   documentFileError,
   gateFor,
@@ -10,9 +11,11 @@ import {
   pdfOnly,
   previousPeriod,
   renjaSteps,
+  renjaYear,
   reportDueDate,
   slotFor,
   stageDeadline,
+  workSlots,
 } from "../src/lib/kskk/workflow";
 import {
   emptyState,
@@ -169,14 +172,39 @@ test("each role's inbox lists only the work waiting for it", () => {
   assert.ok(operator.every((k) => !k.startsWith("doc-")));
 });
 
-test("overdue stages stay in the inbox through the calendar year they were due", () => {
+test("the inbox follows the work year: TA 2027 work means Renja TA 2028 and reports for TA 2026", () => {
   const s = state({ settings: { ...emptyState().settings, year: "2027" } });
-  const bupati = (today: string) =>
-    inbox(s, profile("Pimpinan Daerah"), today).map((i) => i.key);
-  // SE untuk TA 2027 bertenggat 1 Feb 2026: masih ditagih pada Desember 2026 ...
-  assert.ok(bupati("2026-12-11").includes("stage-se-renja-2027-null"));
-  // ... dan tidak lagi setelah tahun berganti (lebih dari 60 hari lewat).
-  assert.ok(!bupati("2027-04-15").includes("stage-se-renja-2027-null"));
+  const keys = (role: Profile["role"], today: string, opdId: string | null = null) =>
+    inbox(s, profile(role, opdId), today).map((i) => i.key);
+  // Tahun kerja 2027: SE Bupati yang terbit 2027 adalah untuk Renja TA 2028 (tenggat 1 Feb 2027).
+  assert.ok(keys("Pimpinan Daerah", "2027-01-15").includes("stage-se-renja-2028-null"));
+  // Siklus TA 2027 (tenggat 2026) sudah dikerjakan di luar sistem dan tidak ditagih.
+  assert.ok(!keys("Pimpinan Daerah", "2027-01-15").some((k) => k.includes("-2027-")));
+  // Terlambat tetap ditagih sepanjang tahun tenggatnya.
+  assert.ok(keys("Pimpinan Daerah", "2027-04-15").includes("stage-se-renja-2028-null"));
+  // Pelaporan yang dikerjakan 2027 adalah pertanggungjawaban TA 2026.
+  assert.ok(keys("Kepala OPD", "2027-02-10", "pupr").includes("stage-lk-opd-2026-pupr"));
+  // Tenggat tahun kerja berikutnya masuk 30 hari sebelumnya, walau TA aktif belum diganti.
+  assert.ok(!keys("Pimpinan Daerah", "2027-12-20").includes("stage-se-renja-2029-null"));
+  assert.ok(keys("Pimpinan Daerah", "2028-01-05").includes("stage-se-renja-2029-null"));
+});
+
+test("work years map each stage to its TA cycle", () => {
+  assert.deepEqual(
+    stages.map((s) => [s.id, cycleFor(s, "2027"), stageDeadline(s, cycleFor(s, "2027"))?.slice(0, 4) ?? null]),
+    [
+      ["se-renja", "2028", "2027"],
+      ["renja-pd", "2028", "2027"],
+      ["lk-opd", "2026", "2027"],
+      ["lkpd", "2026", null],
+      ["rok", "2027", null],
+    ],
+  );
+  assert.equal(renjaYear("2027"), "2028");
+  assert.deepEqual(
+    workSlots(state(), "2027", ["pupr"]).map((slot) => `${slot.stage.id}:${slot.year}`),
+    ["se-renja:2028", "renja-pd:2028", "lk-opd:2026", "lkpd:2026", "rok:2027"],
+  );
 });
 
 test("every Renja step takes its document as a PDF", () => {

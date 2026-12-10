@@ -15,7 +15,7 @@ import {
   previousPeriod,
   reportDueDate,
   reportIndicators,
-  slotsFor,
+  workSlots,
   todayWita,
   type Indicators,
 } from "@/lib/kskk/workflow";
@@ -64,22 +64,21 @@ export function EvaluationPage() {
   const tab = tabs.some(([id]) => id === params.get("tab"))
     ? params.get("tab")!
     : "laporan";
-  // Periode laporan terakhir yang sudah lewat. Bila tahun anggaran aktif sudah berakhir, pakai
-  // Desember tahun itu; bila tahun aktif belum dimulai, tetap pakai bulan lalu, bukan periode masa depan.
+  // Evaluasi hanya untuk tahun anggaran aktif: periode bawaan adalah bulan lalu, dibatasi ke
+  // Januari–Desember tahun aktif. Periode dari tautan (mis. laporan Desember tahun lalu yang
+  // ditagih kotak masuk pada Januari) tetap dibuka.
+  const active = state.settings.year;
   const fallback = previousPeriod();
-  const lastOfYear = `${state.settings.year}-12`;
   const [period, setPeriod] = useState(
-    params.get("period") ?? (fallback > lastOfYear ? lastOfYear : fallback),
+    params.get("period") ??
+      (fallback > `${active}-12`
+        ? `${active}-12`
+        : fallback < `${active}-01`
+          ? `${active}-01`
+          : fallback),
   );
   const year = period.slice(0, 4);
-  const years = [
-    ...new Set([
-      String(Number(state.settings.year) - 1),
-      state.settings.year,
-      year,
-      ...state.reports.map((r) => r.period.slice(0, 4)),
-    ]),
-  ].sort();
+  const years = [...new Set([active, year])].sort();
   return (
     <>
       <PageHeader
@@ -512,8 +511,9 @@ function Ranking({ period }: { period: string }) {
         (l) => l.opdId === opd.id && l.status !== "Selesai",
       );
       const lhpLate = findings.filter((l) => l.deadline < today).length;
+      // Tahapan yang tenggatnya jatuh pada tahun kerja aktif dan berikutnya.
       const stages = [String(year), String(year + 1)].flatMap((y) =>
-        slotsFor(
+        workSlots(
           { ...state, stages: state.stages.filter((s) => s.scope === "opd") },
           y,
           [opd.id],

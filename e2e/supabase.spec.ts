@@ -265,9 +265,13 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     page.getByRole("cell", { name: "Dokumen dari database", exact: true }),
   ).toBeVisible();
 
-  await page.goto("/alur-kerja?tab=kalender&year=2027");
+  // Tahun kerja 2026 (TA aktif contoh): Renja disusun untuk TA 2027.
+  await page.goto("/alur-kerja?tab=kalender");
+  await expect(page.getByLabel("Tahun Kerja", { exact: true })).toHaveValue("2026");
   const renja = page.getByRole("row", { name: /^2\.5 Bab II Penetapan Renja PD/ });
   await expect(renja).toContainText(/terkunci/i);
+  await expect(renja).toContainText("Siklus TA 2027");
+  await expect(renja).toContainText("30 Jul 2026");
   await page
     .getByRole("row", { name: /^2\.5 Bab II SE Bupati/ })
     .getByRole("button", { name: "Detail" })

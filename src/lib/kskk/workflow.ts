@@ -74,9 +74,8 @@ export function documentFileError(file: File | null | undefined, pdf: boolean) {
   return null;
 }
 
-/** Renja disusun pada tahun N-1: tahun anggaran berikutnya dari tahun kalender berjalan. */
-export const renjaYear = (today = todayWita()) =>
-  String(Number(today.slice(0, 4)) + 1);
+/** Renja disusun pada tahun N-1: pada tahun kerja 2027 disusun Renja TA 2028. */
+export const renjaYear = (work: string) => String(Number(work) + 1);
 
 /** Pimpinan dan verifikator lintas OPD membaca seluruh data, tetapi tidak mengubah data operasional. */
 export const readsOnly = (profile: Profile | null) =>
@@ -228,6 +227,27 @@ export function slotFor(
     late,
   };
 }
+/**
+ * Tahun kerja: tahun kalender saat pekerjaan dilakukan. Tahapan bertenggat pada tahun kerja W
+ * milik siklus TA W+1 (perencanaan/penganggaran, N-1), TA W (pelaksanaan), atau TA W-1 (pelaporan, N+1).
+ */
+export const cycleFor = (stage: Pick<Stage, "yearOffset">, work: string) =>
+  String(Number(work) - stage.yearOffset);
+
+/** Slot seluruh tahapan yang tenggatnya jatuh pada tahun kerja tersebut. */
+export function workSlots(
+  state: Pick<AppState, "stages" | "stageDocuments" | "stageUnlocks" | "opd">,
+  work: string,
+  opdIds: string[],
+  today = todayWita(),
+) {
+  return state.stages.flatMap((stage) =>
+    (stage.scope === "daerah" ? [null] : opdIds).map((opd) =>
+      slotFor(state, stage, cycleFor(stage, work), opd, today),
+    ),
+  );
+}
+
 /** Slot per tahapan: satu untuk tahapan se-kabupaten, satu per OPD untuk tahapan PD. */
 export function slotsFor(
   state: Pick<AppState, "stages" | "stageDocuments" | "stageUnlocks" | "opd">,
@@ -469,9 +489,11 @@ export function inbox(
     });
   }
   if (!admin) {
-    const year = Number(state.settings.year);
-    for (const cycle of [String(year), String(year + 1)])
-      for (const slot of slotsFor(state, cycle, opdIds, today)) {
+    // Tahun kerja aktif dan berikutnya (tenggat awal tahun berikutnya masuk 30 hari sebelumnya).
+    const work = Number(state.settings.year);
+    for (const year of [String(work), String(work + 1)])
+      for (const slot of workSlots(state, year, opdIds, today)) {
+        const cycle = slot.year;
         if (
           slot.stage.workspace ||
           slot.status !== "Belum dimulai" ||

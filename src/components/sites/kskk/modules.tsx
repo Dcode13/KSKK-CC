@@ -35,6 +35,7 @@ import {
   periodLabel,
   roleLabel,
   slotsFor,
+  workSlots,
   todayWita,
 } from "@/lib/kskk/workflow";
 import { EvidenceFiles } from "./evidence";
@@ -278,7 +279,7 @@ function Activities({ module }: { module: string }) {
             <p>
               ROK dan milestone diturunkan dari Renja PD yang telah ditetapkan
               Bupati. Pantau tahapannya di{" "}
-              <Link href={`/alur-kerja?tab=kalender&year=${state.settings.year}`}>
+              <Link href="/alur-kerja?tab=kalender">
                 Kalender KSKK
               </Link>
               .
@@ -1447,7 +1448,7 @@ function StageDeadlines() {
       ? [session.opdId]
       : [];
   const due = [String(year), String(year + 1)]
-    .flatMap((cycle) => slotsFor(state, cycle, opdIds, today))
+    .flatMap((work) => workSlots(state, work, opdIds, today))
     .filter(
       (s) =>
         !s.stage.workspace &&
