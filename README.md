@@ -46,6 +46,7 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
    - `supabase/migrations/202612110002_sekda_workflow.sql` (hak baca Sekda dan penetapan SOP penyusunan RKPD/Renja PD)
    - `supabase/migrations/202612110003_renja_pedoman.sql` (enam langkah Renja PD sesuai pedoman: SOP disusun dan ditetapkan Sekda, tahap Forum Konsultasi Publik & Musrenbang)
    - `supabase/migrations/202612110004_tahun_kerja.sql` (membuka ROK dan dokumen pemilihan TA aktif, karena Renja PD dan RUP-nya ditetapkan di luar sistem)
+   - `supabase/migrations/202612110005_teks_indonesia.sql` (riwayat peringatan dan notifikasi mesin EWS dalam bahasa Indonesia; kode status tidak berubah)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.

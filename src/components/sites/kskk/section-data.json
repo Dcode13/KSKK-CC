@@ -13,7 +13,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "7",
         "Sesuai rencana"
       ],
@@ -73,7 +73,7 @@
       [
         "Total Item SSH",
         "630",
-        "Master harga aktif"
+        "Data induk harga aktif"
       ],
       [
         "Tervalidasi",
@@ -81,7 +81,7 @@
         "Sudah diverifikasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "2",
         "Harga perlu pembaruan"
       ],
@@ -217,7 +217,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "9",
         "Sesuai rencana"
       ],
@@ -272,10 +272,10 @@
     ]
   },
   "/perencanaan?section=rok-milestone": {
-    "title": "ROK & Milestone",
+    "title": "ROK & Tonggak Capaian",
     "kpis": [
       [
-        "Total Milestone",
+        "Total Tonggak Capaian",
         "18",
         "Objek dimonitor"
       ],
@@ -285,7 +285,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "20",
         "Sesuai rencana"
       ],
@@ -299,8 +299,8 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Capaian Milestone",
-      "Deadline",
+      "Capaian Tonggak",
+      "Tenggat",
       "Status",
       "Aksi"
     ],
@@ -331,7 +331,7 @@
       ],
       [
         "ROKMI-004",
-        "Milestone Optimalisasi PAD",
+        "Tonggak Capaian Optimalisasi PAD",
         "Dinas Pendidikan",
         "90%",
         "TW III 2026",
@@ -436,7 +436,7 @@
       "Uraian",
       "OPD / Unit",
       "Kelengkapan",
-      "Deadline DPRD",
+      "Tenggat DPRD",
       "Status",
       "Aksi"
     ],
@@ -489,7 +489,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "7",
         "Sesuai rencana"
       ],
@@ -625,7 +625,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "19",
         "Sesuai rencana"
       ],
@@ -640,7 +640,7 @@
       "Uraian",
       "OPD / Unit",
       "Realisasi Fisik",
-      "Periode Monitoring",
+      "Periode Pemantauan",
       "Status",
       "Aksi"
     ],
@@ -680,10 +680,10 @@
     ]
   },
   "/monitoring?section=evidence": {
-    "title": "Evidence / Dokumen",
+    "title": "Bukti Dukung / Dokumen",
     "kpis": [
       [
-        "Total Evidence",
+        "Total Bukti Dukung",
         "38",
         "Tahun Anggaran 2026"
       ],
@@ -708,7 +708,7 @@
       "Uraian",
       "OPD / Unit",
       "Kelengkapan Bukti",
-      "Tanggal Upload",
+      "Tanggal Unggah",
       "Status",
       "Aksi"
     ],
@@ -761,12 +761,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "4 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "5",
         "Perlu eskalasi"
       ]
@@ -829,12 +829,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "4 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "5",
         "Perlu eskalasi"
       ]
@@ -912,7 +912,7 @@
       "Uraian",
       "OPD / Unit",
       "Nilai HPS",
-      "Deadline",
+      "Tenggat",
       "Status",
       "Aksi"
     ],
@@ -935,7 +935,7 @@
       ],
       [
         "KAKHP-003",
-        "KAK & HPS Perangkat Server",
+        "KAK & HPS Perangkat Peladen",
         "Dinas Kesehatan",
         "Rp 5.2 M",
         "15 Okt 2026",
@@ -965,12 +965,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "4 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "6",
         "Perlu eskalasi"
       ]
@@ -980,7 +980,7 @@
       "Uraian",
       "OPD / Unit",
       "Progres Koreksi",
-      "Deadline Aksi",
+      "Tenggat Aksi",
       "Status",
       "Aksi"
     ],
@@ -1011,7 +1011,7 @@
       ],
       [
         "TINDA-004",
-        "Verifikasi Ulang Evidence",
+        "Verifikasi Ulang Bukti Dukung",
         "Dinas Kominfo",
         "Overdue",
         "18 Sep 2026",
@@ -1048,7 +1048,7 @@
       "Uraian",
       "OPD / Unit",
       "Status SiRUP",
-      "Deadline",
+      "Tenggat",
       "Status",
       "Aksi"
     ],
@@ -1088,7 +1088,7 @@
     ]
   },
   "/pengadaan?section=monitoring-pbj": {
-    "title": "Monitoring PBJ",
+    "title": "Pemantauan PBJ",
     "kpis": [
       [
         "Total Paket PBJ",
@@ -1101,7 +1101,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "15",
         "Sesuai rencana"
       ],
@@ -1305,7 +1305,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "8",
         "Sesuai rencana"
       ],
@@ -1373,7 +1373,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "21",
         "Sesuai rencana"
       ],
@@ -1632,7 +1632,7 @@
     ]
   },
   "/monitoring?section=monitoring-pad": {
-    "title": "Monitoring PAD / BERPADU",
+    "title": "Pemantauan PAD / BERPADU",
     "kpis": [
       [
         "Total Objek PAD",
@@ -1645,7 +1645,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "23",
         "Sesuai rencana"
       ],
@@ -1667,7 +1667,7 @@
     "rows": [
       [
         "MONIT-001",
-        "Monitoring Pajak Daerah",
+        "Pemantauan Pajak Daerah",
         "Badan Keuangan",
         "58%",
         "30 Sep 2026",
@@ -1675,7 +1675,7 @@
       ],
       [
         "MONIT-002",
-        "Monitoring Retribusi Pelayanan",
+        "Pemantauan Retribusi Pelayanan",
         "DPMPTSP",
         "69%",
         "25 Sep 2026",
@@ -1683,7 +1683,7 @@
       ],
       [
         "MONIT-003",
-        "Monitoring Retribusi Perizinan",
+        "Pemantauan Retribusi Perizinan",
         "Dinas Perhubungan",
         "80%",
         "15 Okt 2026",
@@ -1691,7 +1691,7 @@
       ],
       [
         "MONIT-004",
-        "Monitoring Pemanfaatan BMD",
+        "Pemantauan Pemanfaatan BMD",
         "BPKAD",
         "91%",
         "TW III 2026",
@@ -1904,7 +1904,7 @@
     ]
   },
   "/monitoring?section=monitoring-kegiatan": {
-    "title": "Monitoring Kegiatan",
+    "title": "Pemantauan Kegiatan",
     "kpis": [
       [
         "Total Kegiatan",
@@ -1917,7 +1917,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "18",
         "Sesuai rencana"
       ],
@@ -1932,7 +1932,7 @@
       "Uraian",
       "OPD / Unit",
       "Capaian",
-      "Update Terakhir",
+      "Pembaruan Terakhir",
       "Status",
       "Aksi"
     ],
@@ -1985,7 +1985,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "25",
         "Sesuai rencana"
       ],
@@ -1999,7 +1999,7 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Gap Target",
+      "Selisih Target",
       "Periode",
       "Status",
       "Aksi"
@@ -2040,10 +2040,10 @@
     ]
   },
   "/early-warning?section=semua-warning": {
-    "title": "Semua Early Warning",
+    "title": "Semua Peringatan Dini",
     "kpis": [
       [
-        "Warning Aktif",
+        "Peringatan Aktif",
         "18",
         "Sedang dimonitor"
       ],
@@ -2053,12 +2053,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "6 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "2",
         "Perlu eskalasi"
       ]
@@ -2067,7 +2067,7 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Level Risiko",
+      "Tingkat Risiko",
       "Sisa Waktu",
       "Status",
       "Aksi"
@@ -2075,7 +2075,7 @@
     "rows": [
       [
         "SEMUA-001",
-        "Keterlambatan Milestone",
+        "Keterlambatan Tonggak Capaian",
         "Tim Pengendali",
         "3 hari",
         "26 Sep 2026",
@@ -2099,7 +2099,7 @@
       ],
       [
         "SEMUA-004",
-        "Evidence Belum Lengkap",
+        "Bukti Dukung Belum Lengkap",
         "Dinas Kesehatan",
         "Overdue",
         "18 Sep 2026",
@@ -2176,10 +2176,10 @@
     ]
   },
   "/early-warning?section=deadline-kritis": {
-    "title": "Deadline Kritis",
+    "title": "Tenggat Kritis",
     "kpis": [
       [
-        "Deadline Kritis Aktif",
+        "Tenggat Kritis Aktif",
         "20",
         "Sedang dimonitor"
       ],
@@ -2189,12 +2189,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "3 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "7",
         "Perlu eskalasi"
       ]
@@ -2204,7 +2204,7 @@
       "Uraian",
       "OPD / Unit",
       "Sisa Waktu",
-      "Deadline",
+      "Tenggat",
       "Status",
       "Aksi"
     ],
@@ -2257,7 +2257,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "12",
         "Sesuai rencana"
       ],
@@ -2272,7 +2272,7 @@
       "Uraian",
       "OPD / Unit",
       "Deviasi Fisik",
-      "Update",
+      "Pembaruan",
       "Status",
       "Aksi"
     ],
@@ -2325,7 +2325,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "16",
         "Sesuai rencana"
       ],
@@ -2380,10 +2380,10 @@
     ]
   },
   "/early-warning?section=evidence": {
-    "title": "Evidence Tidak Lengkap",
+    "title": "Bukti Dukung Tidak Lengkap",
     "kpis": [
       [
-        "Total Evidence Bermasalah",
+        "Total Bukti Dukung Bermasalah",
         "29",
         "Tahun Anggaran 2026"
       ],
@@ -2408,7 +2408,7 @@
       "Uraian",
       "OPD / Unit",
       "Kelengkapan",
-      "Batas Upload",
+      "Batas Unggah",
       "Status",
       "Aksi"
     ],
@@ -2461,12 +2461,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "5 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "7",
         "Perlu eskalasi"
       ]
@@ -2529,7 +2529,7 @@
         "Periode berjalan"
       ],
       [
-        "On Track",
+        "Sesuai Rencana",
         "20",
         "Sesuai rencana"
       ],
@@ -2544,7 +2544,7 @@
       "Uraian",
       "OPD / Unit",
       "Progres TL",
-      "Deadline",
+      "Tenggat",
       "Status",
       "Aksi"
     ],
@@ -2597,12 +2597,12 @@
         "Telah ditindaklanjuti"
       ],
       [
-        "Deadline Terdekat",
+        "Tenggat Terdekat",
         "3 hari",
         "Perlu perhatian"
       ],
       [
-        "Overdue",
+        "Terlambat",
         "3",
         "Perlu eskalasi"
       ]
@@ -2720,7 +2720,7 @@
     ]
   },
   "/apip?section=monitoring-spip": {
-    "title": "Monitoring SPIP",
+    "title": "Pemantauan SPIP",
     "kpis": [
       [
         "Nilai Rata-rata",
@@ -3060,10 +3060,10 @@
     ]
   },
   "/opd?section=talent-pool": {
-    "title": "Talent Pool",
+    "title": "Kelompok Rencana Suksesi",
     "kpis": [
       [
-        "Total Talent Pool",
+        "Total Kelompok Rencana Suksesi",
         "1696",
         "Data aktif"
       ],
@@ -3350,7 +3350,7 @@
         "Menunggu validasi"
       ],
       [
-        "Export Bulan Ini",
+        "Ekspor Bulan Ini",
         "36",
         "PDF/Excel/CSV"
       ]
@@ -3400,7 +3400,7 @@
     ]
   },
   "/laporan?section=ews": {
-    "title": "Laporan Early Warning",
+    "title": "Laporan Peringatan Dini",
     "kpis": [
       [
         "Total Laporan EWS",
@@ -3418,7 +3418,7 @@
         "Menunggu validasi"
       ],
       [
-        "Export Bulan Ini",
+        "Ekspor Bulan Ini",
         "58",
         "PDF/Excel/CSV"
       ]
@@ -3427,7 +3427,7 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Jumlah Warning",
+      "Jumlah Peringatan",
       "Periode",
       "Status",
       "Aksi"
@@ -3435,7 +3435,7 @@
     "rows": [
       [
         "EWS-001",
-        "Rekap Warning Harian",
+        "Rekap Peringatan Harian",
         "Sekretariat Daerah",
         "Final",
         "TW III 2026",
@@ -3443,7 +3443,7 @@
       ],
       [
         "EWS-002",
-        "Rekap Deadline Kritis",
+        "Rekap Tenggat Kritis",
         "Bappeda",
         "94%",
         "September 2026",
@@ -3486,7 +3486,7 @@
         "Menunggu validasi"
       ],
       [
-        "Export Bulan Ini",
+        "Ekspor Bulan Ini",
         "39",
         "PDF/Excel/CSV"
       ]
@@ -3554,7 +3554,7 @@
         "Menunggu validasi"
       ],
       [
-        "Export Bulan Ini",
+        "Ekspor Bulan Ini",
         "49",
         "PDF/Excel/CSV"
       ]
@@ -3622,7 +3622,7 @@
         "Menunggu validasi"
       ],
       [
-        "Export Bulan Ini",
+        "Ekspor Bulan Ini",
         "47",
         "PDF/Excel/CSV"
       ]
@@ -3740,7 +3740,7 @@
     ]
   },
   "/scorecard?section=opd": {
-    "title": "Scorecard OPD",
+    "title": "Kartu Skor OPD",
     "kpis": [
       [
         "Nilai Rata-rata",
@@ -3808,7 +3808,7 @@
     ]
   },
   "/scorecard?section=kabupaten": {
-    "title": "Scorecard Kabupaten",
+    "title": "Kartu Skor Kabupaten",
     "kpis": [
       [
         "Nilai Rata-rata",
@@ -3876,7 +3876,7 @@
     ]
   },
   "/opd?section=master-opd": {
-    "title": "Master Perangkat Daerah",
+    "title": "Data Induk Perangkat Daerah",
     "kpis": [
       [
         "Total OPD",
@@ -3912,7 +3912,7 @@
       [
         "MASTE-001",
         "Sekretariat Daerah",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4148,7 +4148,7 @@
     ]
   },
   "/opd?section=kegiatan": {
-    "title": "Master Kegiatan",
+    "title": "Data Induk Kegiatan",
     "kpis": [
       [
         "Total Kegiatan",
@@ -4184,7 +4184,7 @@
       [
         "KEGIA-001",
         "Penyelenggaraan Jalan",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4216,7 +4216,7 @@
     ]
   },
   "/opd?section=indikator": {
-    "title": "Master Indikator",
+    "title": "Data Induk Indikator",
     "kpis": [
       [
         "Total Indikator",
@@ -4252,7 +4252,7 @@
       [
         "INDIK-001",
         "Indikator Kinerja Utama",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4302,7 +4302,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "1",
         "Administrasi sistem"
       ]
@@ -4320,7 +4320,7 @@
       [
         "TAHUN-001",
         "Tahun Anggaran 2024",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
@@ -4352,7 +4352,7 @@
     ]
   },
   "/opd?section=program": {
-    "title": "Master Program",
+    "title": "Data Induk Program",
     "kpis": [
       [
         "Total Program",
@@ -4388,7 +4388,7 @@
       [
         "PROGR-001",
         "Program Penunjang Urusan Pemerintahan",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4420,7 +4420,7 @@
     ]
   },
   "/opd?section=pengguna": {
-    "title": "Master Pengguna",
+    "title": "Data Induk Pengguna",
     "kpis": [
       [
         "Total Pengguna",
@@ -4448,7 +4448,7 @@
       "Uraian",
       "OPD / Unit",
       "Hak Akses",
-      "Login Terakhir",
+      "Terakhir Masuk",
       "Status",
       "Aksi"
     ],
@@ -4456,7 +4456,7 @@
       [
         "PENGG-001",
         "Administrator KSKK",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4488,10 +4488,10 @@
     ]
   },
   "/pengaturan?section=role-hak-akses": {
-    "title": "Role & Hak Akses",
+    "title": "Peran & Hak Akses",
     "kpis": [
       [
-        "Total Role",
+        "Total Peran",
         "140",
         "Data terdaftar"
       ],
@@ -4515,7 +4515,7 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Jumlah Permission",
+      "Jumlah Izin Akses",
       "Pembaruan",
       "Status",
       "Aksi"
@@ -4524,7 +4524,7 @@
       [
         "ROLEH-001",
         "Bupati / Wakil Bupati",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4539,7 +4539,7 @@
       ],
       [
         "ROLEH-003",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Sekretariat Daerah",
         "8 perubahan",
         "23 Sep 2026",
@@ -4556,7 +4556,7 @@
     ]
   },
   "/pengaturan?section=user-management": {
-    "title": "User Management",
+    "title": "Manajemen Pengguna",
     "kpis": [
       [
         "Total Akun",
@@ -4584,15 +4584,15 @@
       "Uraian",
       "OPD / Unit",
       "Status Akun",
-      "Login Terakhir",
+      "Terakhir Masuk",
       "Status",
       "Aksi"
     ],
     "rows": [
       [
         "USERM-001",
-        "Admin Sistem",
-        "Admin Sistem",
+        "Administrator Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
@@ -4660,7 +4660,7 @@
       [
         "BOBOT-001",
         "Skor Kecepatan — 40%",
-        "Admin Sistem",
+        "Administrator Sistem",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -4692,10 +4692,10 @@
     ]
   },
   "/pengaturan?section=audit-trail": {
-    "title": "Audit Trail",
+    "title": "Jejak Audit",
     "kpis": [
       [
-        "Total Audit Event",
+        "Total Peristiwa Audit",
         "188",
         "Data terdaftar"
       ],
@@ -4728,14 +4728,14 @@
       [
         "AUDIT-001",
         "Perubahan Target Kegiatan",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Hari ini",
         "Terverifikasi"
       ],
       [
         "AUDIT-002",
-        "Verifikasi Evidence",
+        "Verifikasi Bukti Dukung",
         "Dinas Kominfo",
         "24 item",
         "Kemarin",
@@ -4743,7 +4743,7 @@
       ],
       [
         "AUDIT-003",
-        "Perubahan Status Warning",
+        "Perubahan Status Peringatan",
         "Sekretariat Daerah",
         "8 perubahan",
         "23 Sep 2026",
@@ -4751,7 +4751,7 @@
       ],
       [
         "AUDIT-004",
-        "Login Administrator",
+        "Masuk Administrator",
         "Data Center",
         "Terverifikasi",
         "22 Sep 2026",
@@ -4765,7 +4765,7 @@
       [
         "Sistem Integrasi",
         "8",
-        "Endpoint terdaftar"
+        "Layanan terdaftar"
       ],
       [
         "Terhubung",
@@ -4796,7 +4796,7 @@
       [
         "INTEG-001",
         "SIPD RI",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Terhubung",
         "23 Sep 2026 20:45",
         "On Track"
@@ -4828,10 +4828,10 @@
     ]
   },
   "/pengaturan?section=backup": {
-    "title": "Backup Data",
+    "title": "Pencadangan Data",
     "kpis": [
       [
-        "Total Backup",
+        "Total Cadangan",
         "38",
         "Parameter tersedia"
       ],
@@ -4846,7 +4846,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "1",
         "Administrasi sistem"
       ]
@@ -4855,23 +4855,23 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Ukuran Backup",
-      "Waktu Backup",
+      "Ukuran Cadangan",
+      "Waktu Pencadangan",
       "Status",
       "Aksi"
     ],
     "rows": [
       [
         "BACKU-001",
-        "Backup Database Transaksional",
-        "Admin Sistem",
+        "Cadangan Basis Data Transaksional",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
       ],
       [
         "BACKU-002",
-        "Backup Dokumen Evidence",
+        "Cadangan Dokumen Bukti Dukung",
         "Dinas Kominfo",
         "Tersimpan",
         "23 Sep 2026",
@@ -4879,7 +4879,7 @@
       ],
       [
         "BACKU-003",
-        "Backup Audit Log",
+        "Cadangan Catatan Audit",
         "Sekretariat Daerah",
         "Otomatis",
         "TA 2026",
@@ -4887,7 +4887,7 @@
       ],
       [
         "BACKU-004",
-        "Snapshot Konfigurasi Sistem",
+        "Salinan Konfigurasi Sistem",
         "Data Center",
         "Manual",
         "Hari ini",
@@ -4896,7 +4896,7 @@
     ]
   },
   "/pengaturan?section=parameter-ews": {
-    "title": "Parameter Early Warning",
+    "title": "Parameter Peringatan Dini",
     "kpis": [
       [
         "Total Parameter",
@@ -4914,7 +4914,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "0",
         "Administrasi sistem"
       ]
@@ -4923,7 +4923,7 @@
       "Kode",
       "Uraian",
       "OPD / Unit",
-      "Threshold",
+      "Ambang Batas",
       "Status",
       "Status",
       "Aksi"
@@ -4932,7 +4932,7 @@
       [
         "PARAM-001",
         "Deviasi Fisik",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
@@ -4947,7 +4947,7 @@
       ],
       [
         "PARAM-003",
-        "Deadline Dokumen",
+        "Tenggat Dokumen",
         "Sekretariat Daerah",
         "Otomatis",
         "TA 2026",
@@ -4955,7 +4955,7 @@
       ],
       [
         "PARAM-004",
-        "Deadline Tindak Lanjut",
+        "Tenggat Tindak Lanjut",
         "Data Center",
         "Manual",
         "Hari ini",
@@ -4982,7 +4982,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "0",
         "Administrasi sistem"
       ]
@@ -5000,7 +5000,7 @@
       [
         "IDENT-001",
         "Nama Aplikasi",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
@@ -5050,7 +5050,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "0",
         "Administrasi sistem"
       ]
@@ -5068,14 +5068,14 @@
       [
         "NOTIF-001",
         "Notifikasi In-App",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
       ],
       [
         "NOTIF-002",
-        "Notifikasi Email",
+        "Notifikasi Surel",
         "Dinas Kominfo",
         "Tersimpan",
         "23 Sep 2026",
@@ -5083,7 +5083,7 @@
       ],
       [
         "NOTIF-003",
-        "Notifikasi Early Warning",
+        "Notifikasi Peringatan Dini",
         "Sekretariat Daerah",
         "Otomatis",
         "TA 2026",
@@ -5091,7 +5091,7 @@
       ],
       [
         "NOTIF-004",
-        "Notifikasi Deadline",
+        "Notifikasi Tenggat",
         "Sistem",
         "Manual",
         "Hari ini",
@@ -5118,7 +5118,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "1",
         "Administrasi sistem"
       ]
@@ -5136,7 +5136,7 @@
       [
         "KONFI-001",
         "Mode Tahun Anggaran",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"
@@ -5186,7 +5186,7 @@
         "Perubahan konfigurasi"
       ],
       [
-        "Perlu Review",
+        "Perlu Reviu",
         "3",
         "Administrasi sistem"
       ]
@@ -5204,7 +5204,7 @@
       [
         "PROFI-001",
         "Nama Pemerintah Daerah",
-        "Admin Sistem",
+        "Administrator Sistem",
         "Aktif",
         "Aktif",
         "Terverifikasi"

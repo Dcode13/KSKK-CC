@@ -57,7 +57,7 @@ export function Login({
             </p>
             <div className="login-v3-stats">
               {[
-                ["6", "Role Pengguna"],
+                ["6", "Peran Pengguna"],
                 ["77", "Submenu Terintegrasi"],
                 ["1", "Pusat Kendali"],
               ].map(([n, label]) => (
@@ -69,7 +69,7 @@ export function Login({
             </div>
             <div className="login-v3-features">
               {[
-                "Monitoring terintegrasi",
+                "Pemantauan terintegrasi",
                 "Peringatan dini",
                 "Keputusan berbasis data",
               ].map((s) => (
@@ -110,10 +110,10 @@ export function Login({
             }}
           >
             <label>
-              <span>Email</span>
+              <span>Surel</span>
               <input
                 type="email"
-                placeholder="Masukkan email akun"
+                placeholder="Masukkan surel akun"
                 autoComplete="username"
                 required
                 value={name}
@@ -121,10 +121,10 @@ export function Login({
               />
             </label>
             <label>
-              <span>Password</span>
+              <span>Kata Sandi</span>
               <div className="login-v3-password">
                 <input
-                  placeholder="Masukkan password"
+                  placeholder="Masukkan kata sandi"
                   autoComplete="current-password"
                   type={visible ? "text" : "password"}
                   required
@@ -134,7 +134,7 @@ export function Login({
                 <button
                   type="button"
                   aria-label={
-                    visible ? "Sembunyikan password" : "Tampilkan password"
+                    visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
                   }
                   onClick={() => setVisible(!visible)}
                 >
@@ -153,7 +153,7 @@ export function Login({
           </form>
           <p className="login-v3-note" role={configured ? undefined : "alert"}>
             {configured
-              ? "Gunakan akun yang telah diaktifkan administrator. Hak akses mengikuti role dan OPD akun Anda."
+              ? "Gunakan akun yang telah diaktifkan administrator. Hak akses mengikuti peran dan OPD akun Anda."
               : "Koneksi Supabase belum diatur. Administrator perlu mengisi konfigurasi aplikasi sebelum Anda dapat masuk."}
           </p>
           <div className="login-v3-copyright">© {year} KSKK Command Center</div>

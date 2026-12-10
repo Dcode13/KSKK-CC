@@ -497,9 +497,25 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal((await open())["Deviasi fisik"], "Critical");
       await attach("activityId", "act-1", "activities");
       assert.equal((await row("select status from public.activities where id='act-1'")).status, "On Track");
+      // Tenggat 5 hari lagi: status Warning; lalu lewat tenggat: naik ke Overdue.
+      const soon = new Date(Date.now() + 5 * 86400000).toLocaleDateString("en-CA", {
+        timeZone: "Asia/Makassar",
+      });
+      await update("activities", "act-1", { deadline: soon });
+      assert.equal((await open())["Deadline kritis"], "Warning");
       await update("activities", "act-1", { deadline: "2026-01-31" });
       assert.equal((await row("select status from public.activities where id='act-1'")).status, "Overdue");
       assert.equal((await open())["Deadline kritis"], "Overdue");
+      // Kode status tetap, tetapi riwayat ditulis dalam bahasa Indonesia.
+      assert.deepEqual(
+        (
+          await db.query<{ text: string }>(
+            `select e->>'text' as text from public.warnings w, jsonb_array_elements(w.history) e
+              where w."activityId"='act-1' and w.type='Deadline kritis' and not w.resolved`,
+          )
+        ).rows.map((r) => r.text),
+        ["Dibuat oleh mesin EWS dengan status Peringatan.", "Status naik dari Peringatan ke Terlambat."],
+      );
       await reject(() => db.query("select public.kskk_run_ews(true)"), "42501");
       const first = Number((await row("select public.kskk_run_ews() as n")).n);
       assert.ok(first > 100);

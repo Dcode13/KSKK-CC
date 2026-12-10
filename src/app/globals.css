@@ -5039,3 +5039,25 @@ td.wrap {
   white-space: nowrap;
   flex-shrink: 0;
 }
+.not-found {
+  min-height: 100vh;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  display: flex;
+}
+.not-found strong {
+  color: var(--navy);
+  font-size: 56px;
+  line-height: 1;
+}
+.not-found h1 {
+  font-size: 22px;
+}
+.not-found p {
+  color: #64748b;
+  margin-bottom: 8px;
+}

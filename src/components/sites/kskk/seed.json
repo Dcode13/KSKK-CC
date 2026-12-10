@@ -8755,7 +8755,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8774,7 +8774,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8793,7 +8793,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8812,7 +8812,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8831,7 +8831,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8850,7 +8850,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8869,7 +8869,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8888,7 +8888,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8907,7 +8907,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     },
@@ -8926,7 +8926,7 @@
       "history": [
         {
           "date": "2026-09-23",
-          "text": "Peringatan terdeteksi oleh sistem monitoring."
+          "text": "Peringatan terdeteksi oleh sistem pemantauan."
         }
       ]
     }
@@ -8993,7 +8993,7 @@
       "opdId": "pupr",
       "type": "Administratif",
       "finding": "Dokumen pertanggungjawaban belanja belum lengkap.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-10-01",
       "rule": 30,
@@ -9013,7 +9013,7 @@
       "opdId": "pendidikan",
       "type": "TGR",
       "finding": "Kelebihan pembayaran pekerjaan konstruksi.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-10-31",
       "rule": 60,
@@ -9033,7 +9033,7 @@
       "opdId": "kesehatan",
       "type": "Rencana Aksi",
       "finding": "Rencana aksi rekomendasi audit belum disampaikan.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-09-15",
       "rule": 10,
@@ -9053,7 +9053,7 @@
       "opdId": "perhubungan",
       "type": "Administratif",
       "finding": "Dokumen pertanggungjawaban belanja belum lengkap.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-10-01",
       "rule": 30,
@@ -9073,7 +9073,7 @@
       "opdId": "bappeda",
       "type": "TGR",
       "finding": "Kelebihan pembayaran pekerjaan konstruksi.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-10-31",
       "rule": 60,
@@ -9093,7 +9093,7 @@
       "opdId": "bpkad",
       "type": "Rencana Aksi",
       "finding": "Rencana aksi rekomendasi audit belum disampaikan.",
-      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu demo.",
+      "recommendation": "Melengkapi dokumen dan menindaklanjuti rekomendasi sesuai batas waktu.",
       "date": "2026-09-01",
       "deadline": "2026-09-15",
       "rule": 10,
@@ -9120,7 +9120,7 @@
     {
       "id": "n2",
       "title": "WARNING",
-      "text": "Milestone HPS Dinas Kesehatan jatuh tempo 2 hari lagi.",
+      "text": "Tonggak capaian HPS Dinas Kesehatan jatuh tempo 2 hari lagi.",
       "route": "/pengadaan",
       "read": false
     },

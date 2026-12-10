@@ -61,17 +61,17 @@ const responsibilities: Record<string, string> = {
   "Admin KSKK":
     "Administrator sistem. Dapat bertindak untuk semua peran; setiap tindakan tercatat atas nama akun Anda.",
   "Tim Pengendali KSKK":
-    "Mengatur jadwal, bobot, dan Parameter EWS; mengevaluasi Laporan KSKK PD; menutup warning; mengusulkan penghargaan dan sanksi.",
+    "Mengatur jadwal, bobot, dan Parameter EWS; mengevaluasi Laporan KSKK PD; menutup peringatan; mengusulkan penghargaan dan sanksi.",
   Bappeda:
     "Memverifikasi keselarasan Renja PD dengan RKPD; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
   "BPKAD/TAPD":
-    "Memimpin SSH, KUA-PPAS, desk RKA, DPA, rekonsiliasi, dan konsolidasi LKPD.",
+    "Memimpin SSH, KUA-PPAS, pembahasan RKA, DPA, rekonsiliasi, dan konsolidasi LKPD.",
   "Inspektorat/APIP":
     "Mereviu RKA, RUP, HPS, LAKIP, dan LPPD; mengelola temuan dan tindak lanjut LHP.",
   "Kepala OPD":
-    "Menetapkan dokumen internal PD, mengirim Laporan KSKK PD, dan memastikan tindak lanjut warning.",
+    "Menetapkan dokumen internal PD, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
   "Operator OPD":
-    "Menyusun dokumen tahapan, menginput progres dan evidence, serta menindaklanjuti warning PD Anda.",
+    "Menyusun dokumen tahapan, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
 };
 export const steps = ["Draf", "Diajukan", "Diverifikasi", "Ditetapkan"];
 const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
@@ -348,8 +348,8 @@ function Calendar() {
               </div>
               <Table
                 headers={[
-                  "Ref",
-                  "Tahapan / Output",
+                  "Rujukan",
+                  "Tahapan / Keluaran",
                   "Penyusun → Penetap",
                   "Tenggat",
                   "Status",
@@ -622,7 +622,7 @@ export function StageModal({
       <div className="admin-detail-grid">
         {[
           ["Rujukan pedoman", `Bab ${stage.dimension} · ${stage.reference}`],
-          ["Output", stage.output],
+          ["Keluaran", stage.output],
           ["Alur", flow(stage)],
           [
             "Tenggat",
@@ -746,7 +746,7 @@ function Locked({ slot }: { slot: Slot }) {
                 ],
               }))
             )
-              notify("Tahapan dibuka. Alasan tercatat di audit trail.");
+              notify("Tahapan dibuka. Alasan tercatat di jejak audit.");
           }}
         >
           <h3>Buka paksa tahapan</h3>
@@ -1122,7 +1122,7 @@ function ScheduleModal({ stage, onClose }: { stage: Stage; onClose: () => void }
               ),
             }))
           ) {
-            notify("Tenggat tahapan diperbarui dan tercatat di audit trail.");
+            notify("Tenggat tahapan diperbarui dan tercatat di jejak audit.");
             onClose();
           }
         }}

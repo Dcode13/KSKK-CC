@@ -77,7 +77,7 @@ export function Store({ children }: { children: ReactNode }) {
         const profile = await loadProfile(id);
         // Evaluasi EWS harian berjalan sekali per hari; kegagalannya tidak memblokir aplikasi.
         await runDailyEws().catch((e) =>
-          setToast("Evaluasi Early Warning harian gagal: " + errorMessage(e)),
+          setToast("Evaluasi peringatan dini harian gagal: " + errorMessage(e)),
         );
         const data = await loadState();
         if (request !== generation.current) return;
@@ -171,7 +171,7 @@ export function Store({ children }: { children: ReactNode }) {
         password,
       });
       if (error) {
-        setToast("Login gagal. Periksa email dan password Anda.");
+        setToast("Gagal masuk. Periksa surel dan kata sandi Anda.");
         return false;
       }
       return true;
@@ -227,7 +227,7 @@ export function Store({ children }: { children: ReactNode }) {
       {children}
       {saving && (
         <div className="save-status" role="status">
-          Menyimpan ke database…
+          Menyimpan ke basis data…
         </div>
       )}
       {toast && (

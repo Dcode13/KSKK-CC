@@ -48,7 +48,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
         dueDay: 30,
         prerequisites: ["se-renja"],
       }),
-      stage("rok", 110, "ROK & Milestone", {
+      stage("rok", 110, "ROK & Tonggak Capaian", {
         approver: "KEPALA_OPD",
         yearOffset: 0,
         prerequisites: ["renja-pd"],
@@ -177,13 +177,16 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   });
 
   await page.goto("/login");
-  await page.getByLabel("Email", { exact: true }).fill("admin@example.test");
-  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByLabel("Surel", { exact: true }).fill("admin@example.test");
+  await page.getByLabel("Kata Sandi", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
-  await expect(page.locator(".toast")).toContainText("Login gagal");
-  await page.getByLabel("Password", { exact: true }).fill("correct-password");
+  await expect(page.locator(".toast")).toContainText("Gagal masuk");
+  await page.getByLabel("Kata Sandi", { exact: true }).fill("correct-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
-  await expect(page.getByText("Selamat Datang di SI-KSKK")).toBeVisible();
+  // Pengumum rute Next.js dapat menyalin teks <h1>; cari judulnya, bukan teks bebas.
+  await expect(
+    page.getByRole("heading", { name: "Selamat Datang di SI-KSKK" }),
+  ).toBeVisible();
   expect(ewsRuns).toBeGreaterThan(0);
   await page.goto("/perencanaan");
   await page.getByRole("button", { name: "Tambah ROK", exact: true }).click();
@@ -195,7 +198,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   await dialog
     .getByLabel("Pagu Anggaran (Rp)", { exact: true })
     .fill("100000000");
-  await dialog.getByLabel("Target Output", { exact: true }).fill("1 layanan");
+  await dialog.getByLabel("Target Keluaran", { exact: true }).fill("1 layanan");
   await dialog.getByRole("button", { name: "Simpan ROK" }).click();
   await expect(dialog).not.toBeVisible();
   expect(
@@ -214,7 +217,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   await page.getByRole("button", { name: "Detail", exact: true }).click();
   dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: "Update Progres", exact: true })
+    .getByRole("button", { name: "Perbarui Progres", exact: true })
     .click();
   await dialog.getByLabel("Realisasi Fisik (%)", { exact: true }).fill("80");
   await dialog.getByLabel("Realisasi Keuangan (%)", { exact: true }).fill("70");
@@ -238,7 +241,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     tables.activities.find((a) => a.name === "Kegiatan integrasi Supabase")
       ?.physical,
   ).toBe(80);
-  await dialog.getByRole("button", { name: "Evidence", exact: true }).click();
+  await dialog.getByRole("button", { name: "Bukti Dukung", exact: true }).click();
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "laporan.pdf",
     mimeType: "application/pdf",
@@ -250,7 +253,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
 
   await page.goto("/perencanaan?section=dokumen-perencanaan");
   await page
-    .getByRole("button", { name: "Tambah / Update", exact: true })
+    .getByRole("button", { name: "Tambah / Perbarui", exact: true })
     .click();
   dialog = page.getByRole("dialog");
   await dialog

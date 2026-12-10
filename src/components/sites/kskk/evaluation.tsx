@@ -53,7 +53,7 @@ export const aspectNotes = [
   "Rata-rata realisasi keuangan tertimbang pagu",
   "Rata-rata realisasi fisik kegiatan",
   "Kegiatan selesai atau belum melewati tenggat",
-  "Kegiatan dengan evidence pendukung",
+  "Kegiatan dengan bukti dukung",
 ];
 
 export function EvaluationPage() {
@@ -166,7 +166,7 @@ function IndicatorGrid({ values, live }: { values: Indicators; live: boolean }) 
           <strong>{showValue(values.value)}</strong>
           <small className="muted">
             {values.activities} kegiatan ·{" "}
-            {live ? "dihitung langsung (belum dikirim)" : "snapshot saat dikirim"}
+            {live ? "dihitung langsung (belum dikirim)" : "tersimpan saat dikirim"}
           </small>
         </div>
       </div>
@@ -296,7 +296,7 @@ function Reports({ period }: { period: string }) {
         Indikator diambil dari data kegiatan saat Kepala PD mengirim laporan dan
         tidak dapat diubah setelahnya. Capaian Syarat Kecepatan memakai
         ketepatan waktu kegiatan; Capaian Syarat Ketepatan memakai kelengkapan
-        evidence sampai definisi resmi ditetapkan Tim Pengendali.
+        bukti dukung sampai definisi resmi ditetapkan Tim Pengendali.
       </p>
       {selected?.report && (
         <ReportModal
@@ -421,7 +421,7 @@ function ReportModal({
           </div>
         )
       )}
-      <h3 className="detail-spacing">Soft copy laporan</h3>
+      <h3 className="detail-spacing">Salinan digital laporan</h3>
       <EvidenceFiles
         files={report.evidence}
         target={{ reportId: report.id }}
@@ -530,7 +530,7 @@ function Ranking({ period }: { period: string }) {
     .sort((a, b) => (b.values.value ?? -1) - (a.values.value ?? -1));
   const basis = (r: (typeof rows)[number]) =>
     `Nilai KSKK ${showValue(r.values.value)} (${r.category ?? "belum dinilai"}) periode ${periodLabel(period)}; ` +
-    `${r.warnings} warning Critical/Overdue aktif; ${r.lhpLate} temuan LHP melewati tenggat; ${r.late} tahapan terlambat.`;
+    `${r.warnings} peringatan Kritis/Terlambat aktif; ${r.lhpLate} temuan LHP melewati tenggat; ${r.late} tahapan terlambat.`;
   return (
     <>
       <section className="panel">
@@ -539,18 +539,18 @@ function Ranking({ period }: { period: string }) {
             <h2>Peringkat perangkat daerah · {periodLabel(period)}</h2>
             <p>
               Nilai dari laporan yang dikirim; PD yang belum mengirim memakai nilai
-              berjalan. Tindak lanjut LHP, warning, dan tahapan terlambat menjadi
+              berjalan. Tindak lanjut LHP, peringatan, dan tahapan terlambat menjadi
               pertimbangan evaluasi (FR-62).
             </p>
           </div>
         </div>
         <Table
           headers={[
-            "Rank",
+            "Peringkat",
             "Perangkat Daerah",
             "Nilai KSKK",
             "Kategori",
-            "Warning kritis",
+            "Peringatan kritis",
             "Temuan LHP",
             "Tahapan terlambat",
             "Laporan",

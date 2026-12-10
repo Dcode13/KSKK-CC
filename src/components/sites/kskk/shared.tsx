@@ -1,6 +1,7 @@
 "use client";
 import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactNode } from "react";
 import { ArrowUpRight, X } from "lucide-react";
+import { statusLabel } from "@/lib/kskk/labels";
 export function PageHeader({
   eyebrow,
   title,
@@ -45,7 +46,7 @@ export function Status({ value }: { value: string }) {
   return (
     <span className={`badge badge-${value.toLowerCase().replaceAll(" ", "-")}`}>
       <i />
-      {value}
+      {statusLabel(value)}
     </span>
   );
 }

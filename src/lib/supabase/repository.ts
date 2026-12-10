@@ -125,7 +125,7 @@ export async function loadState(): Promise<AppState> {
   ]);
   if (!settings[0])
     throw new Error(
-      "Pengaturan database belum tersedia. Jalankan migrasi Supabase.",
+      "Pengaturan basis data belum tersedia. Jalankan migrasi Supabase.",
     );
   const files = (key: keyof Evidence, id: string) =>
     evidence.filter((e) => e[key] === id);

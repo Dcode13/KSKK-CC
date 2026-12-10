@@ -1,12 +1,12 @@
 {
   "dokumen-perencanaan": {
     "title": "Dokumen Perencanaan",
-    "description": "Monitoring kelengkapan dan ketepatan dokumen perencanaan pembangunan daerah.",
+    "description": "Pemantauan kelengkapan dan ketepatan dokumen perencanaan pembangunan daerah.",
     "category": "planning"
   },
   "rpjmd-rkpd": {
     "title": "RPJMD & RKPD",
-    "description": "Baseline sasaran pembangunan jangka menengah dan rencana kerja pemerintah daerah.",
+    "description": "Acuan dasar sasaran pembangunan jangka menengah dan rencana kerja pemerintah daerah.",
     "category": "planning"
   },
   "renstra-renja": {
@@ -21,7 +21,7 @@
   },
   "rka-dpa": {
     "title": "RKA / DPA",
-    "description": "Monitoring dokumen penganggaran, pagu dan status verifikasi RKA/DPA.",
+    "description": "Pemantauan dokumen penganggaran, pagu dan status verifikasi RKA/DPA.",
     "category": "planning"
   },
   "kua-ppas": {
@@ -30,8 +30,8 @@
     "category": "planning"
   },
   "rok-milestone": {
-    "title": "ROK & Milestone",
-    "description": "Rencana Operasional Kegiatan, target, bobot dan milestone pelaksanaan.",
+    "title": "ROK & Tonggak Capaian",
+    "description": "Rencana Operasional Kegiatan, target, bobot dan tonggak capaian pelaksanaan.",
     "category": "planning"
   },
   "program-kegiatan": {
@@ -46,11 +46,11 @@
   },
   "progres-keuangan": {
     "title": "Progres Keuangan",
-    "description": "Monitoring serapan anggaran dan deviasi terhadap rencana penyerapan.",
+    "description": "Pemantauan serapan anggaran dan deviasi terhadap rencana penyerapan.",
     "category": "finance"
   },
   "evidence": {
-    "title": "Evidence / Dokumen",
+    "title": "Bukti Dukung / Dokumen",
     "description": "Dokumentasi bukti administratif dan visual pelaksanaan kegiatan.",
     "category": "monitoring"
   },
@@ -71,7 +71,7 @@
   },
   "kak-hps": {
     "title": "KAK & HPS",
-    "description": "Monitoring kelengkapan Kerangka Acuan Kerja dan Harga Perkiraan Sendiri.",
+    "description": "Pemantauan kelengkapan Kerangka Acuan Kerja dan Harga Perkiraan Sendiri.",
     "category": "procurement"
   },
   "tender": {
@@ -81,7 +81,7 @@
   },
   "kontrak": {
     "title": "Kontrak",
-    "description": "Monitoring penandatanganan, nilai dan masa pelaksanaan kontrak.",
+    "description": "Pemantauan penandatanganan, nilai dan masa pelaksanaan kontrak.",
     "category": "procurement"
   },
   "mobilisasi": {
@@ -90,7 +90,7 @@
     "category": "procurement"
   },
   "monitoring-pbj": {
-    "title": "Monitoring PBJ",
+    "title": "Pemantauan PBJ",
     "description": "Ringkasan pengendalian seluruh paket Pengadaan Barang/Jasa.",
     "category": "procurement"
   },
@@ -120,8 +120,8 @@
     "category": "pad"
   },
   "monitoring-pad": {
-    "title": "Monitoring PAD / BERPADU",
-    "description": "Monitoring terpadu intensifikasi dan ekstensifikasi pendapatan daerah.",
+    "title": "Pemantauan PAD / BERPADU",
+    "description": "Pemantauan terpadu intensifikasi dan ekstensifikasi pendapatan daerah.",
     "category": "pad"
   },
   "inventaris-aset": {
@@ -136,12 +136,12 @@
   },
   "pemanfaatan-aset": {
     "title": "Pemanfaatan Aset",
-    "description": "Monitoring optimalisasi pemanfaatan Barang Milik Daerah.",
+    "description": "Pemantauan optimalisasi pemanfaatan Barang Milik Daerah.",
     "category": "assets"
   },
   "monitoring-kegiatan": {
-    "title": "Monitoring Kegiatan",
-    "description": "Monitoring harian dan mingguan pelaksanaan program dan kegiatan OPD.",
+    "title": "Pemantauan Kegiatan",
+    "description": "Pemantauan harian dan mingguan pelaksanaan program dan kegiatan OPD.",
     "category": "monitoring"
   },
   "evaluasi-opd": {
@@ -151,16 +151,16 @@
   },
   "deviasi-kinerja": {
     "title": "Deviasi Kinerja",
-    "description": "Analisis gap target dan realisasi sebagai dasar tindakan korektif.",
+    "description": "Analisis selisih target dan realisasi sebagai dasar tindakan korektif.",
     "category": "warnings"
   },
   "semua-warning": {
-    "title": "Semua Early Warning",
+    "title": "Semua Peringatan Dini",
     "description": "Daftar seluruh peringatan dini yang terdeteksi oleh sistem.",
     "category": "warnings"
   },
   "deadline-kritis": {
-    "title": "Deadline Kritis",
+    "title": "Tenggat Kritis",
     "description": "Kegiatan dan dokumen yang mendekati atau melewati batas waktu.",
     "category": "warnings"
   },
@@ -175,7 +175,7 @@
     "category": "warnings"
   },
   "early-warning:evidence": {
-    "title": "Evidence Tidak Lengkap",
+    "title": "Bukti Dukung Tidak Lengkap",
     "description": "Peringatan terhadap kegiatan yang belum memiliki bukti pendukung memadai.",
     "category": "warnings"
   },
@@ -191,22 +191,22 @@
   },
   "tindak-lanjut": {
     "title": "Tindak Lanjut LHP",
-    "description": "Monitoring penyelesaian rekomendasi dan bukti tindak lanjut.",
+    "description": "Pemantauan penyelesaian rekomendasi dan bukti tindak lanjut.",
     "category": "apip"
   },
   "tgr": {
     "title": "TGR",
-    "description": "Monitoring pengembalian kerugian daerah dengan batas penyelesaian 60 hari kalender.",
+    "description": "Pemantauan pengembalian kerugian daerah dengan batas penyelesaian 60 hari kalender.",
     "category": "apip"
   },
   "monitoring-spip": {
-    "title": "Monitoring SPIP",
+    "title": "Pemantauan SPIP",
     "description": "Pemantauan pelaksanaan Sistem Pengendalian Intern Pemerintah pada OPD.",
     "category": "apip"
   },
   "standar-pelayanan": {
     "title": "Standar Pelayanan",
-    "description": "Monitoring pemenuhan standar layanan, alur, biaya dan identitas petugas.",
+    "description": "Pemantauan pemenuhan standar layanan, alur, biaya dan identitas petugas.",
     "category": "service"
   },
   "aduan": {
@@ -221,12 +221,12 @@
   },
   "sla": {
     "title": "SLA Layanan",
-    "description": "Monitoring kepatuhan penyelesaian aduan maksimal 3 hari kerja.",
+    "description": "Pemantauan kepatuhan penyelesaian aduan maksimal 3 hari kerja.",
     "category": "service"
   },
   "skp": {
     "title": "Sasaran Kinerja Pegawai",
-    "description": "Monitoring capaian Sasaran Kinerja Pegawai dan unit kerja.",
+    "description": "Pemantauan capaian Sasaran Kinerja Pegawai dan unit kerja.",
     "category": "asn"
   },
   "iku-pegawai": {
@@ -236,11 +236,11 @@
   },
   "kompetensi": {
     "title": "Pengembangan Kompetensi",
-    "description": "Monitoring pemenuhan hak kompetensi minimal 20 jam pelajaran per tahun.",
+    "description": "Pemantauan pemenuhan hak kompetensi minimal 20 jam pelajaran per tahun.",
     "category": "asn"
   },
   "talent-pool": {
-    "title": "Talent Pool",
+    "title": "Kelompok Rencana Suksesi",
     "description": "Pemetaan ASN berkinerja tinggi dalam Bank Talenta.",
     "category": "asn"
   },
@@ -255,7 +255,7 @@
     "category": "reports"
   },
   "ews": {
-    "title": "Laporan Early Warning",
+    "title": "Laporan Peringatan Dini",
     "description": "Rekapitulasi peringatan, eskalasi dan tindakan korektif.",
     "category": "reports"
   },
@@ -275,18 +275,18 @@
     "category": "reports"
   },
   "kabupaten": {
-    "title": "Scorecard Kabupaten",
+    "title": "Kartu Skor Kabupaten",
     "description": "Indeks KSKK gabungan Pemerintah Kabupaten.",
     "category": "scorecard"
   },
   "opd": {
-    "title": "Scorecard OPD",
+    "title": "Kartu Skor OPD",
     "description": "Perbandingan Indeks KSKK antar Perangkat Daerah.",
     "category": "scorecard"
   },
   "kecepatan": {
     "title": "Skor Kecepatan",
-    "description": "Penilaian efisiensi waktu pelaksanaan dan kepatuhan terhadap deadline.",
+    "description": "Penilaian efisiensi waktu pelaksanaan dan kepatuhan terhadap tenggat.",
     "category": "scorecard"
   },
   "ketepatan": {
@@ -300,23 +300,23 @@
     "category": "scorecard"
   },
   "master-opd": {
-    "title": "Master Perangkat Daerah",
+    "title": "Data Induk Perangkat Daerah",
     "description": "Pengelolaan daftar dan identitas seluruh Perangkat Daerah.",
     "category": "master"
   },
   "program": {
-    "title": "Master Program",
-    "description": "Pengelolaan master program pemerintah daerah.",
+    "title": "Data Induk Program",
+    "description": "Pengelolaan data induk program pemerintah daerah.",
     "category": "master"
   },
   "kegiatan": {
-    "title": "Master Kegiatan",
-    "description": "Pengelolaan kegiatan dan subkegiatan sebagai baseline sistem.",
+    "title": "Data Induk Kegiatan",
+    "description": "Pengelolaan kegiatan dan subkegiatan sebagai acuan dasar sistem.",
     "category": "master"
   },
   "indikator": {
-    "title": "Master Indikator",
-    "description": "Pengelolaan indikator output, outcome dan target kinerja.",
+    "title": "Data Induk Indikator",
+    "description": "Pengelolaan indikator keluaran, hasil dan target kinerja.",
     "category": "master"
   },
   "tahun-anggaran": {
@@ -325,18 +325,18 @@
     "category": "master"
   },
   "pengguna": {
-    "title": "Master Pengguna",
+    "title": "Data Induk Pengguna",
     "description": "Daftar akun pengguna dan unit kerja pada sistem.",
     "category": "master"
   },
   "user-management": {
-    "title": "User Management",
+    "title": "Manajemen Pengguna",
     "description": "Pengelolaan akun, status dan identitas pengguna aplikasi.",
     "category": "admin"
   },
   "role-hak-akses": {
-    "title": "Role & Hak Akses",
-    "description": "Konfigurasi Role-Based Access Control sesuai kewenangan pengguna.",
+    "title": "Peran & Hak Akses",
+    "description": "Konfigurasi kendali akses berbasis peran sesuai kewenangan pengguna.",
     "category": "admin"
   },
   "bobot-indeks": {
@@ -345,8 +345,8 @@
     "category": "admin"
   },
   "parameter-ews": {
-    "title": "Parameter Early Warning",
-    "description": "Konfigurasi threshold deviasi, deadline dan level eskalasi.",
+    "title": "Parameter Peringatan Dini",
+    "description": "Konfigurasi ambang batas deviasi, tenggat dan tingkat eskalasi.",
     "category": "admin"
   },
   "integrasi": {
@@ -355,13 +355,13 @@
     "category": "admin"
   },
   "audit-trail": {
-    "title": "Audit Trail",
+    "title": "Jejak Audit",
     "description": "Jejak perubahan data, pengguna, waktu dan aktivitas sistem.",
     "category": "admin"
   },
   "backup": {
-    "title": "Backup Data",
-    "description": "Monitoring pencadangan data dan kesiapan pemulihan sistem.",
+    "title": "Pencadangan Data",
+    "description": "Pemantauan pencadangan data dan kesiapan pemulihan sistem.",
     "category": "admin"
   },
   "profil-pemda": {

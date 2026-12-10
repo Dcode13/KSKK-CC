@@ -2,7 +2,7 @@
   {
     "key": "dashboard",
     "path": "dashboard",
-    "label": "Dashboard",
+    "label": "Dasbor",
     "icon": "es"
   },
   {
@@ -48,7 +48,7 @@
         "href": "/perencanaan?section=kua-ppas"
       },
       {
-        "label": "ROK & Milestone",
+        "label": "ROK & Tonggak Capaian",
         "href": "/perencanaan?section=rok-milestone"
       }
     ]
@@ -56,7 +56,7 @@
   {
     "key": "monitoring",
     "path": "monitoring",
-    "label": "Pelaksanaan & Monitoring",
+    "label": "Pelaksanaan & Pemantauan",
     "icon": "ef",
     "children": [
       {
@@ -72,7 +72,7 @@
         "href": "/monitoring?section=progres-keuangan"
       },
       {
-        "label": "Evidence / Dokumen",
+        "label": "Bukti Dukung / Dokumen",
         "href": "/monitoring?section=evidence"
       },
       {
@@ -112,7 +112,7 @@
         "href": "/pengadaan?section=mobilisasi"
       },
       {
-        "label": "Monitoring PBJ",
+        "label": "Pemantauan PBJ",
         "href": "/pengadaan?section=monitoring-pbj"
       }
     ]
@@ -152,7 +152,7 @@
         "href": "/monitoring?section=realisasi-pad"
       },
       {
-        "label": "Monitoring PAD",
+        "label": "Pemantauan PAD",
         "href": "/monitoring?section=monitoring-pad"
       }
     ]
@@ -180,11 +180,11 @@
   {
     "key": "monev",
     "path": "monitoring",
-    "label": "Monitoring & Evaluasi",
+    "label": "Pemantauan & Evaluasi",
     "icon": "ef",
     "children": [
       {
-        "label": "Monitoring Kegiatan",
+        "label": "Pemantauan Kegiatan",
         "href": "/monitoring?section=monitoring-kegiatan"
       },
       {
@@ -200,15 +200,15 @@
   {
     "key": "early-warning",
     "path": "early-warning",
-    "label": "Early Warning",
+    "label": "Peringatan Dini",
     "icon": "ep",
     "children": [
       {
-        "label": "Semua Warning",
+        "label": "Semua Peringatan",
         "href": "/early-warning?section=semua-warning"
       },
       {
-        "label": "Deadline Kritis",
+        "label": "Tenggat Kritis",
         "href": "/early-warning?section=deadline-kritis"
       },
       {
@@ -220,7 +220,7 @@
         "href": "/early-warning?section=deviasi-keuangan"
       },
       {
-        "label": "Evidence Tidak Lengkap",
+        "label": "Bukti Dukung Tidak Lengkap",
         "href": "/early-warning?section=evidence"
       }
     ]
@@ -248,7 +248,7 @@
         "href": "/apip?section=tgr"
       },
       {
-        "label": "Monitoring SPIP",
+        "label": "Pemantauan SPIP",
         "href": "/apip?section=monitoring-spip"
       }
     ]
@@ -296,7 +296,7 @@
         "href": "/opd?section=kompetensi"
       },
       {
-        "label": "Talent Pool",
+        "label": "Kelompok Rencana Suksesi",
         "href": "/opd?section=talent-pool"
       }
     ]
@@ -336,15 +336,15 @@
   {
     "key": "scorecard",
     "path": "scorecard",
-    "label": "KSKK Scorecard",
+    "label": "Kartu Skor KSKK",
     "icon": "ek",
     "children": [
       {
-        "label": "Scorecard Kabupaten",
+        "label": "Kartu Skor Kabupaten",
         "href": "/scorecard?section=kabupaten"
       },
       {
-        "label": "Scorecard OPD",
+        "label": "Kartu Skor OPD",
         "href": "/scorecard?section=opd"
       },
       {
@@ -364,7 +364,7 @@
   {
     "key": "master",
     "path": "opd",
-    "label": "Master Data",
+    "label": "Data Induk",
     "icon": "eb",
     "children": [
       {
@@ -400,11 +400,11 @@
     "icon": "eS",
     "children": [
       {
-        "label": "User Management",
+        "label": "Manajemen Pengguna",
         "href": "/pengaturan?section=user-management"
       },
       {
-        "label": "Role & Hak Akses",
+        "label": "Peran & Hak Akses",
         "href": "/pengaturan?section=role-hak-akses"
       },
       {
@@ -420,11 +420,11 @@
         "href": "/pengaturan?section=integrasi"
       },
       {
-        "label": "Audit Trail",
+        "label": "Jejak Audit",
         "href": "/pengaturan?section=audit-trail"
       },
       {
-        "label": "Backup Data",
+        "label": "Pencadangan Data",
         "href": "/pengaturan?section=backup"
       }
     ]

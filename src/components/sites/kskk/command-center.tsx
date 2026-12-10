@@ -37,6 +37,7 @@ import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
 import { inbox, roleLabel } from "@/lib/kskk/workflow";
+import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
 const icons: Record<string, typeof LayoutDashboard> = {
   es: LayoutDashboard,
   ec: ClipboardList,
@@ -52,16 +53,16 @@ const icons: Record<string, typeof LayoutDashboard> = {
   award: Award,
 };
 const labels: Record<string, string> = {
-  dashboard: "Dashboard",
+  dashboard: "Dasbor",
   "alur-kerja": "Alur Kerja KSKK",
   evaluasi: "Evaluasi & Penghargaan",
   perencanaan: "Perencanaan & ROK",
-  monitoring: "Monitoring Kegiatan",
-  "early-warning": "Early Warning",
+  monitoring: "Pemantauan Kegiatan",
+  "early-warning": "Peringatan Dini",
   pengadaan: "Pengadaan / PBJ",
   apip: "APIP & LHP",
   opd: "Perangkat Daerah",
-  scorecard: "KSKK Scorecard",
+  scorecard: "Kartu Skor KSKK",
   laporan: "Laporan",
   pengaturan: "Pengaturan",
 };
@@ -80,7 +81,7 @@ function Center({ module }: { module: string }) {
     return (
       <div className="loading">
         <LoaderCircle size={30} className="spin" />
-        <p>Menyiapkan Command Center…</p>
+        <p>Menyiapkan aplikasi…</p>
       </div>
     );
   if (error)
@@ -91,7 +92,7 @@ function Center({ module }: { module: string }) {
           Muat ulang data
         </button>
         <button className="btn" onClick={() => void logout()}>
-          Kembali ke login
+          Kembali ke halaman masuk
         </button>
       </div>
     );
@@ -168,8 +169,8 @@ function Shell({
       query: a.name,
     })),
     ...state.warnings.map((w) => ({
-      name: w.id + " · " + w.type,
-      kind: "Warning",
+      name: w.id + " · " + warningTypeLabel(w.type),
+      kind: "Peringatan",
       route: "/early-warning",
       query: w.id,
     })),
@@ -219,7 +220,7 @@ function Shell({
           </div>
           <ChevronDown size={14} />
         </div>
-        <div className="nav-caption">WORKSPACE</div>
+        <div className="nav-caption">RUANG KERJA</div>
         <nav aria-label="Navigasi utama">
           {session.role === "Admin KSKK"
             ? navigation.map((g) => {
@@ -317,7 +318,7 @@ function Shell({
         <div className="sidebar-bottom">
           <div className="demo-note">
             <span className="live-dot" />
-            Database terhubung<small>Supabase</small>
+            Basis data terhubung<small>Supabase</small>
           </div>
           <button
             className="sidebar-profile"
@@ -341,7 +342,7 @@ function Shell({
           <div className="breadcrumb">
             <button
               className="icon-btn desktop-toggle"
-              aria-label="Ciutkan sidebar"
+              aria-label="Ciutkan menu samping"
               onClick={() => setCollapsed(!collapsed)}
             >
               <PanelLeftClose size={19} />
@@ -353,7 +354,7 @@ function Shell({
             >
               <Menu size={21} />
             </button>
-            <span>Workspace</span>
+            <span>Ruang Kerja</span>
             <ChevronRight size={14} />
             <strong>{labels[module]}</strong>
           </div>
@@ -445,8 +446,8 @@ function Shell({
               >
                 <Monitor size={14} />
                 {presentation
-                  ? "Keluar Presentation Mode"
-                  : "Presentation Mode"}
+                  ? "Keluar Mode Presentasi"
+                  : "Mode Presentasi"}
               </button>
             </div>
           )}
@@ -517,7 +518,7 @@ function Shell({
                 }}
               >
                 <span className={"notice-type " + n.title.toLowerCase()}>
-                  {n.title}
+                  {noticeLabel(n.title)}
                 </span>
                 <p>{n.text}</p>
                 <small>
@@ -532,7 +533,7 @@ function Shell({
         <Modal title="Konfirmasi" onClose={() => setConfirm(false)}>
           <p>
             Keluar dari akun? Perubahan yang sudah disimpan tetap tersedia di
-            database.
+            basis data.
           </p>
           <div className="form-actions">
             <button className="btn" onClick={() => setConfirm(false)}>

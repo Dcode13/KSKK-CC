@@ -35,6 +35,7 @@ import {
   stageRoleLabels,
   todayWita,
 } from "@/lib/kskk/workflow";
+import { statusLabel, warningTypeLabel } from "@/lib/kskk/labels";
 import type { Stage } from "@/lib/supabase/types";
 
 /** Indikator KSKK dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna (RLS membatasi OPD). */
@@ -149,7 +150,7 @@ export function Hero() {
       <div className="dashboard-v2-hero-content">
         <div className="dashboard-v2-hero-left">
           <span className="dashboard-v2-hero-role">
-            Dashboard {roleLabel(session?.role ?? "")} · {unit}
+            Dasbor {roleLabel(session?.role ?? "")} · {unit}
           </span>
           <h1>Selamat Datang di SI-KSKK</h1>
           <h2>
@@ -189,7 +190,7 @@ export function Hero() {
           <button
             key={i}
             className={slide === i ? "active" : ""}
-            aria-label={`Tampilkan banner ${i + 1}`}
+            aria-label={`Tampilkan gambar ${i + 1}`}
             onClick={() => setSlide(i)}
           />
         ))}
@@ -278,8 +279,8 @@ export function CriticalWarnings() {
   return (
     <Card
       icon={ShieldAlert}
-      title="Warning Critical & Overdue"
-      link={{ href: "/early-warning", label: "Early Warning Center" }}
+      title="Peringatan Kritis & Terlambat"
+      link={{ href: "/early-warning", label: "Pusat Peringatan Dini" }}
     >
       <div className="dashboard-v2-agenda">
         {critical.slice(0, 5).map((w) => (
@@ -288,14 +289,14 @@ export function CriticalWarnings() {
             key={w.id}
             href={`/early-warning?q=${encodeURIComponent(w.id)}`}
           >
-            <strong>{w.status}</strong>
+            <strong>{statusLabel(w.status)}</strong>
             <span>
-              {activityName(w.activityId)} · {w.type}
+              {activityName(w.activityId)} · {warningTypeLabel(w.type)}
             </span>
           </Link>
         ))}
         {!critical.length && (
-          <p className="muted">Tidak ada warning Critical atau Overdue.</p>
+          <p className="muted">Tidak ada peringatan Kritis atau Terlambat.</p>
         )}
       </div>
     </Card>
@@ -462,7 +463,7 @@ export function EarlyWarningCounts() {
   return (
     <Card
       icon={TriangleAlert}
-      title="Early Warning"
+      title="Peringatan Dini"
       className="dashboard-v2-warning-card"
       link={{ href: "/early-warning?section=semua-warning", label: "Lihat Semua" }}
     >
@@ -475,7 +476,7 @@ export function EarlyWarningCounts() {
                 a.deadline >= today &&
                 days(a.deadline) <= state.settings.warningDays,
             ).length,
-            `Kegiatan dengan deadline ≤ ${state.settings.warningDays} hari`,
+            `Kegiatan dengan tenggat ≤ ${state.settings.warningDays} hari`,
           ],
           [
             activities.filter((a) => a.deadline < today && a.physical < 100)
@@ -484,7 +485,7 @@ export function EarlyWarningCounts() {
           ],
           [
             activities.filter((a) => !a.evidence.length).length,
-            "Kegiatan tanpa evidence",
+            "Kegiatan tanpa bukti dukung",
           ],
           [
             activities.filter((a) => a.target - a.physical > 10).length,

@@ -15,8 +15,8 @@ export function EvidenceFiles({
   editable: allowed,
   hint,
   pdf = false,
-  label = "Upload Evidence",
-  empty = "Belum ada evidence.",
+  label = "Unggah Bukti Dukung",
+  empty = "Belum ada bukti dukung.",
 }: {
   files: Evidence[];
   target: EvidenceTarget;
@@ -57,7 +57,7 @@ export function EvidenceFiles({
               else if (file)
                 await run(
                   () => uploadEvidence(file, target),
-                  "Berkas evidence berhasil diunggah.",
+                  "Berkas bukti dukung berhasil diunggah.",
                 );
             }}
           />
@@ -90,7 +90,7 @@ export function EvidenceFiles({
               onClick={() =>
                 void run(
                   () => removeEvidence(file),
-                  "Evidence berhasil dihapus.",
+                  "Bukti dukung berhasil dihapus.",
                 )
               }
             >

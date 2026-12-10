@@ -15,6 +15,7 @@ import {
 } from "./shared";
 import type { SectionRow as Row } from "@/lib/supabase/types";
 import { readsOnly } from "@/lib/kskk/workflow";
+import { statusLabel } from "@/lib/kskk/labels";
 type Section = { title: string; description: string; category: string };
 type Snapshot = {
   title: string;
@@ -69,7 +70,7 @@ export function AdminSection({
         r.unit,
         r.value,
         r.period,
-        r.status,
+        statusLabel(r.status),
       ]),
     );
     notify("Data berhasil diekspor ke CSV.");
@@ -84,7 +85,7 @@ export function AdminSection({
           <>
             <button className="btn" onClick={exportData}>
               <Download size={15} />
-              Export CSV
+              Ekspor CSV
             </button>
             <button
               className="btn primary"
@@ -92,7 +93,7 @@ export function AdminSection({
               onClick={() => setAdding(true)}
             >
               <Plus size={15} />
-              Tambah / Update
+              Tambah / Perbarui
             </button>
           </>
         }
@@ -129,7 +130,7 @@ export function AdminSection({
             }}
           >
             <RefreshCw size={14} />
-            Reset
+            Atur Ulang
           </button>
         </div>
         <div className="admin-section-toolbar">
@@ -143,12 +144,14 @@ export function AdminSection({
             />
           </label>
           <select
-            aria-label="Filter status"
+            aria-label="Saring status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
             {["Semua", ...new Set(rows.map((r) => r.status))].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {statusLabel(s)}
+              </option>
             ))}
           </select>
         </div>
@@ -186,7 +189,7 @@ export function AdminSection({
         <div>
           <strong>Data Terintegrasi</strong>
           <p>
-            Perubahan disimpan ke database sesuai hak akses akun Anda. Data
+            Perubahan disimpan ke basis data sesuai hak akses akun Anda. Data
             submenu dikelola terpisah dari kegiatan, pengadaan, dan temuan
             utama.
           </p>
@@ -203,7 +206,7 @@ export function AdminSection({
               ["Kode", detail.code],
               ["OPD / Unit", detail.unit],
               ["Nilai / Capaian", detail.value],
-              ["Periode / Deadline", detail.period],
+              ["Periode / Tenggat", detail.period],
             ].map(([k, v]) => (
               <div key={k}>
                 <span>{k}</span>
@@ -246,7 +249,7 @@ export function AdminSection({
       )}
       {adding && (
         <Modal
-          title={`Tambah / Update ${config.title}`}
+          title={`Tambah / Perbarui ${config.title}`}
           onClose={() => setAdding(false)}
         >
           <form
@@ -305,7 +308,7 @@ export function AdminSection({
             <Field label="Nilai / Capaian">
               <input name="value" defaultValue="75%" required />
             </Field>
-            <Field label="Periode / Deadline">
+            <Field label="Periode / Tenggat">
               <input
                 name="period"
                 defaultValue={state.settings.year}
@@ -323,7 +326,9 @@ export function AdminSection({
                   "Critical",
                   "Overdue",
                 ].map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>
+                    {statusLabel(s)}
+                  </option>
                 ))}
               </select>
             </Field>
