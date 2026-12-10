@@ -4,6 +4,8 @@ import { CommandCenter } from "@/components/sites/kskk/command-center";
 const modules = [
   "login",
   "dashboard",
+  "alur-kerja",
+  "evaluasi",
   "perencanaan",
   "monitoring",
   "pengadaan",

@@ -6,6 +6,18 @@
     "icon": "es"
   },
   {
+    "key": "alur-kerja",
+    "path": "alur-kerja",
+    "label": "Alur Kerja KSKK",
+    "icon": "workflow"
+  },
+  {
+    "key": "evaluasi",
+    "path": "evaluasi",
+    "label": "Evaluasi & Penghargaan",
+    "icon": "award"
+  },
+  {
     "key": "perencanaan",
     "path": "perencanaan",
     "label": "Perencanaan & Penganggaran",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
+  Award,
   Bell,
   BellRing,
   Building2,
@@ -25,6 +26,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Workflow,
   X,
 } from "lucide-react";
 import navigation from "./navigation.json";
@@ -34,6 +36,7 @@ import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
+import { inbox, roleLabel } from "@/lib/kskk/workflow";
 const icons: Record<string, typeof LayoutDashboard> = {
   es: LayoutDashboard,
   ec: ClipboardList,
@@ -45,9 +48,13 @@ const icons: Record<string, typeof LayoutDashboard> = {
   ep: BellRing,
   ShieldCheck: ShieldCheck,
   eS: Settings,
+  workflow: Workflow,
+  award: Award,
 };
 const labels: Record<string, string> = {
   dashboard: "Dashboard",
+  "alur-kerja": "Alur Kerja KSKK",
+  evaluasi: "Evaluasi & Penghargaan",
   perencanaan: "Perencanaan & ROK",
   monitoring: "Monitoring Kegiatan",
   "early-warning": "Early Warning",
@@ -178,6 +185,7 @@ function Shell({
     )
     .slice(0, 9);
   const initials = session.name.slice(0, 2).toUpperCase();
+  const pending = inbox(state, session).length;
   return (
     <div
       className={`app-shell ${collapsed ? "collapsed" : ""} ${presentation ? "presentation" : ""}`}
@@ -233,6 +241,9 @@ function Shell({
                     >
                       <Icon size={19} />
                       <span>{g.label}</span>
+                      {g.key === "alur-kerja" && pending > 0 && (
+                        <em>{pending}</em>
+                      )}
                     </Link>
                   );
                 return (
@@ -298,6 +309,7 @@ function Shell({
                         {state.warnings.filter((w) => !w.resolved).length}
                       </em>
                     )}
+                    {path === "alur-kerja" && pending > 0 && <em>{pending}</em>}
                   </Link>
                 );
               })}
@@ -314,7 +326,7 @@ function Shell({
             <span className="avatar">{initials}</span>
             <span>
               <strong>{session.name}</strong>
-              <small>{session.role}</small>
+              <small>{roleLabel(session.role)}</small>
             </span>
             <ChevronDown size={15} />
           </button>
@@ -401,7 +413,7 @@ function Shell({
         {profile && (
           <div className="profile-menu">
             <strong>{session.name}</strong>
-            <p>{session.role}</p>
+            <p>{roleLabel(session.role)}</p>
             <Link href="/pengaturan" onClick={() => setProfile(false)}>
               Profil & Pengaturan
             </Link>

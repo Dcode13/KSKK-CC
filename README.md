@@ -37,10 +37,16 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
 ## Menyiapkan proyek Supabase
 
 1. Buat proyek Supabase PostgreSQL.
-2. Jalankan dua file berikut secara berurutan melalui **SQL Editor**:
+2. Jalankan file berikut secara berurutan melalui **SQL Editor**, masing-masing sebagai satu eksekusi terpisah:
    - `supabase/migrations/202612100001_kskk_backend.sql`
    - `supabase/migrations/202612100002_section_catalog.sql`
-3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah kedua migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
+   - `supabase/migrations/202612100003_workflow_roles.sql` (menambah role Bappeda dan BPKAD/TAPD; harus selesai sebelum file berikutnya)
+   - `supabase/migrations/202612100004_workflow.sql` (alur kerja, kalender tahapan, Laporan KSKK PD, penghargaan/sanksi, mesin EWS)
+3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
+   Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
+   - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
+   - `02_akun_peran.sql`: menetapkan role akun Bupati, Bappeda, dan BPKAD/TAPD berdasarkan email. Isi email terlebih dahulu.
+   - `03_ews_terjadwal.sql` (opsional): mengaktifkan Supabase Cron dan menjadwalkan EWS harian pukul 00.05 WITA.
 4. Di **Authentication → Providers → Email**, aktifkan login email/password. Nonaktifkan pendaftaran publik untuk aplikasi internal ini.
 5. Buat pengguna lewat **Authentication → Users → Add user → Create new user**. Gunakan email dan password sendiri, dengan email terkonfirmasi.
 6. Aktifkan profil dan tetapkan role melalui SQL Editor seperti contoh di bawah.
@@ -73,6 +79,8 @@ set name = 'Operator PUPR', role = 'Operator OPD', "opdId" = 'pupr', active = tr
 where id = (select id from auth.users where email = 'operator@instansi.go.id');
 ```
 
+Akun Bupati memakai role `Pimpinan Daerah` (ditampilkan sebagai **Bupati**), karena hanya role ini yang menetapkan Renja PD, LKPD, dan Keputusan Bupati tentang penghargaan/sanksi. Akun Bappeda dan BPKAD/TAPD memakai role `Bappeda` dan `BPKAD/TAPD` tanpa `opdId`.
+
 `opdId` wajib merujuk pada OPD yang sudah ada. Jika tidak memakai seed, masukkan master OPD terlebih dahulu, misalnya:
 
 ```sql
@@ -86,15 +94,30 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 
 | Role | Akses |
 | --- | --- |
-| Admin KSKK | Seluruh OPD dan data operasional, master OPD, pengaturan, dan audit log |
-| Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, warning, pengadaan, submenu operasional; menindaklanjuti LHP |
-| Pimpinan Daerah | Membaca data seluruh OPD; tidak mengubah data operasional |
-| Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menindaklanjuti LHP sendiri |
-| Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP |
+| Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun. Setiap tindakan tercatat atas nama akun tersebut |
+| Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, pengadaan, submenu operasional; menindaklanjuti LHP; mengatur tenggat tahapan, bobot, dan parameter EWS; membuka paksa tahapan dengan alasan; menutup warning; mengevaluasi Laporan KSKK PD; mengusulkan penghargaan/sanksi |
+| Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; menetapkan dokumen tahapan yang ditetapkan Bupati (SE, Renja PD, Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
+| Bappeda | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RKPD, LPPD, LAKIP, LKPJ); memverifikasi Renja PD |
+| BPKAD/TAPD | Membaca seluruh OPD; menyusun dokumen penganggaran dan pelaporan keuangan daerah (SSH, KUA-PPAS, APBD, LKPD); menetapkan RKA PD dan DPA PD; memverifikasi LK OPD |
+| Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menyusun dokumen tahapan OPD; menindaklanjuti LHP dan mengisi tindakan korektif warning sendiri. Hanya Kepala OPD yang mengirim Laporan KSKK PD dan menetapkan dokumen yang penetapnya Kepala PD |
+| Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP; memverifikasi RKA PD, RUP, dokumen pemilihan, LPPD, dan LAKIP |
 
-Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyatakan temuan LHP selesai. Pengaturan daerah dan bobot scorecard hanya dapat diubah Admin. Status notifikasi dibaca disimpan terpisah untuk setiap pengguna.
+Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyatakan temuan LHP selesai. Pengaturan daerah, bobot, dan parameter EWS dapat diubah Admin dan Tim Pengendali. Status notifikasi dibaca disimpan terpisah untuk setiap pengguna.
 
 Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaan langsung ke Supabase Data API. Aplikasi browser tidak memegang kredensial istimewa. Halaman Next.js memuat antarmuka; seluruh pembacaan dan penulisan data dilindungi oleh Auth dan RLS.
+
+## Alur kerja KSKK
+
+Menu **Alur Kerja KSKK** berisi kotak masuk per role dan kalender tahapan pedoman (perencanaan, penganggaran, pelaksanaan, pelaporan). Tenggat dihitung dari siklus tahun anggaran: N-1 untuk perencanaan dan penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan.
+
+- **Gerbang tahapan.** Tahapan terbuka setelah seluruh dokumen prasyarat berstatus Ditetapkan. Prasyarat tahapan kabupaten yang bersifat per OPD (misalnya LK OPD untuk LKPD) harus ditetapkan oleh semua OPD. Tim Pengendali dapat membuka paksa tahapan dengan alasan; catatan pembukaan tidak dapat diubah atau dihapus.
+- **Alur dokumen.** Draf → Diajukan → Diverifikasi → Ditetapkan. Verifikator atau penetap dapat mengembalikan dokumen ke Revisi dengan catatan wajib. Pengajuan dan penetapan membutuhkan berkas; penetapan membutuhkan nomor dokumen/keputusan. Dokumen yang ditetapkan tidak dapat diubah. Riwayat perpindahan status diisi oleh database.
+- **ROK.** Kepala/Operator OPD hanya dapat menambah ROK setelah Renja PD tahun tersebut ditetapkan. Migrasi membuka ROK untuk tahun anggaran aktif saat migrasi dijalankan, karena Renja tahun berjalan sudah ditetapkan di luar sistem. Setelah tahun anggaran aktif diganti, ROK tahun baru mengikuti gerbang Renja PD, kecuali Tim Pengendali membukanya.
+- **Early Warning.** Status kegiatan dihitung database dari deviasi fisik dan keuangan (ambang 5/10/20%), sisa hari menuju deadline (Warning ≤ 7 hari, Critical ≤ 2 hari, Overdue bila lewat), dan kelengkapan evidence. Pemeriksaan berjalan saat kegiatan atau evidence berubah, dan sekali sehari melalui RPC `kskk_run_ews` yang dipanggil aplikasi saat pengguna pertama masuk pada hari itu (WITA). Agar tetap berjalan tanpa pengguna, jalankan `supabase/setup/03_ews_terjadwal.sql`; job pg_cron memanggil `private.kskk_ews_daily()`, yang tidak dapat dipanggil langsung oleh pengguna aplikasi. Level warning hanya naik; OPD mengisi penyebab dan tindakan korektif, Tim Pengendali menutup warning setelah memverifikasinya.
+- **Laporan KSKK PD.** Kepala OPD mengirim laporan bulanan paling lambat tanggal 10 bulan berikutnya (dapat diatur). Keempat indikator (Realisasi Anggaran, Realisasi Fisik, Capaian Syarat Kecepatan, Capaian Syarat Ketepatan) dan nilai berbobot diambil dari data sistem saat dikirim dan tidak dapat diubah. Tim Pengendali mengevaluasi atau mengembalikan laporan dengan rekomendasi.
+- **Penghargaan dan sanksi.** Tim Pengendali mengusulkan; Bupati menetapkan dengan nomor dan berkas Keputusan Bupati, atau menolak dengan catatan.
+
+Pada basis data yang memakai data contoh, pemeriksaan EWS pertama akan membuat warning untuk kegiatan berprogres yang belum memiliki evidence.
 
 ## Data, API, dan penyimpanan
 
@@ -104,16 +127,19 @@ Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaa
 | `activities`, `milestones` | ROK, anggaran, progres fisik/keuangan, milestone, kendala, dan riwayat |
 | `warnings`, `procurement`, `lhp` | Early warning, tahapan pengadaan, temuan dan tindak lanjut |
 | `section_definitions`, `section_rows` | Katalog 77 submenu dan baris data masing-masing submenu |
-| `settings` | Identitas daerah, tahun anggaran, bobot scorecard |
+| `settings` | Identitas daerah, tahun anggaran, bobot scorecard, parameter EWS, batas kirim laporan |
+| `stages`, `stage_documents`, `stage_unlocks` | Kalender tahapan pedoman, dokumen tahapan per tahun/OPD beserta riwayatnya, dan pembukaan paksa |
+| `kskk_reports`, `kskk_decisions` | Laporan KSKK PD bulanan dan usulan/penetapan penghargaan atau sanksi |
+| `ews_runs` | Penanda pemeriksaan EWS harian |
 | `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |
-| `evidence` | Metadata evidence yang merujuk pada kegiatan atau LHP |
+| `evidence` | Metadata berkas yang merujuk pada kegiatan, LHP, dokumen tahapan, laporan, atau keputusan |
 | `audit_logs` | Catatan perubahan dengan identitas pelaku, waktu, dan nilai sebelum/sesudah |
 
 Supabase menyediakan REST API `/rest/v1/<tabel>`. Aplikasi menggunakan SDK pada `src/lib/supabase/repository.ts` dan RPC `kskk_apply_changes` untuk menyimpan perubahan secara atomik. RPC berjalan sebagai pengguna pemanggil sehingga RLS tetap berlaku. Kolom `version` mendeteksi konflik penyimpanan; bila konflik terjadi, muat ulang data sebelum mencoba lagi. Penulisan, validasi rentang persentase/tanggal/anggaran, dan audit berada di database.
 
 Bucket privat `kskk-evidence` menerima PDF, JPG, PNG, DOCX, XLSX berukuran maksimal 10 MB. File hanya dapat diunggah/dihapus oleh pengguna yang dapat mengubah induknya. Unduhan memakai URL bertanda tangan yang berlaku 60 detik. Upload gagal membersihkan metadata; bila pembersihan ikut gagal, aplikasi meminta pengguna memuat ulang dan menghapus metadata tersebut.
 
-Dashboard dan scorecard dihitung dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna. Anggaran menggunakan rata-rata tertimbang pagu; fisik menggunakan rata-rata per kegiatan; kepatuhan waktu menghitung kegiatan selesai atau belum melewati deadline; kepatuhan evidence menghitung kegiatan yang memiliki berkas. Grafik menampilkan realisasi terkini per OPD. Definisi kepatuhan evidence ini belum merupakan proses verifikasi isi dokumen.
+Dashboard dan scorecard dihitung dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna. Anggaran menggunakan rata-rata tertimbang pagu; fisik menggunakan rata-rata per kegiatan; Capaian Syarat Kecepatan menghitung kegiatan selesai atau belum melewati deadline; Capaian Syarat Ketepatan menghitung kegiatan yang memiliki berkas. Rumus ini dipakai sampai definisi resmi ditetapkan Tim Pengendali dan bukan merupakan verifikasi isi dokumen. Grafik menampilkan realisasi terkini per OPD; tren memakai nilai Laporan KSKK PD yang telah dikirim.
 
 Submenu menyimpan data umum secara terpisah dari tabel kegiatan/PBJ/LHP. Baris pada submenu seperti manajemen pengguna tidak mengubah akun Auth atau hak akses `profiles`. Laporan CSV mengikuti data dan filter; ekspor PDF tetap menggunakan dialog cetak browser. Data diperbarui setelah penyimpanan dan melalui tombol **Muat ulang**; langganan realtime lintas pengguna belum diaktifkan.
 
@@ -141,7 +167,7 @@ npm run check
 npm start
 ```
 
-`npm run check` menjalankan lint, TypeScript, pengujian, dan build produksi. Pengujian menjalankan migrasi asli di PostgreSQL embedded (PGlite), dengan fixture untuk skema milik Supabase (`auth` dan `storage`). Cakupannya mencakup isolasi OPD, penolakan eskalasi role, constraint, transaksi atomik, konflik versi, akses evidence, notifikasi per akun, dan audit.
+`npm run check` menjalankan lint, TypeScript, pengujian, dan build produksi. Pengujian menjalankan migrasi asli di PostgreSQL embedded (PGlite), dengan fixture untuk skema milik Supabase (`auth` dan `storage`). Cakupannya mencakup isolasi OPD, penolakan eskalasi role, constraint, transaksi atomik, konflik versi, akses evidence, notifikasi per akun, audit, gerbang tahapan, alur dokumen dan hak tiap peran, Laporan KSKK PD, keputusan Bupati, penutupan warning, dan mesin EWS. Perhitungan indikator di SQL dibandingkan langsung dengan perhitungan di aplikasi.
 
 Pengujian antarmuka dengan Chromium tersedia terpisah:
 
@@ -150,7 +176,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, serta penyimpanan submenu. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
+Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, penyimpanan submenu, kalender tahapan, dan pembuatan draf dokumen tahapan. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
 
 Pengujian lokal tersebut tidak menjalankan layanan HTTP Supabase Auth/Storage. Login, upload, dan unduhan end-to-end ke proyek hosted perlu diperiksa setelah URL/key proyek diisi dan migrasi diterapkan.
 
@@ -160,8 +186,10 @@ Pengujian lokal tersebut tidak menjalankan layanan HTTP Supabase Auth/Storage. L
 src/app/                       Rute, layout, stylesheet
 src/components/sites/kskk/      UI dan store terintegrasi Supabase
 src/lib/supabase/               Client, model data, repository database/storage
+src/lib/kskk/                   Aturan alur kerja di sisi aplikasi (gerbang, kotak masuk, tenggat)
 supabase/migrations/           Skema PostgreSQL, RLS, RPC, katalog submenu
 supabase/seed.sql              Data demonstrasi opsional
+supabase/setup/                Skrip SQL Editor setelah migrasi: pemeriksaan, role akun, jadwal EWS
 scripts/generate-seed.mjs       Generator seed dan katalog dari fixture
 tests/                         Pengujian SQL dan repository
 e2e/                           Pengujian alur browser

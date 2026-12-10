@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
@@ -11,6 +12,8 @@ import {
   FileText,
   Pencil,
   Plus,
+  Lock,
+  RefreshCw,
   Search,
   ShieldCheck,
 } from "lucide-react";
@@ -23,8 +26,20 @@ import {
   score,
   type Activity,
 } from "./store";
-import { organizationScores } from "@/lib/supabase/repository";
+import { organizationScores, runDailyEws } from "@/lib/supabase/repository";
+import type { Profile } from "@/lib/supabase/types";
+import {
+  crossOpd,
+  gateFor,
+  isController,
+  periodLabel,
+  roleLabel,
+  slotsFor,
+  todayWita,
+} from "@/lib/kskk/workflow";
 import { EvidenceFiles } from "./evidence";
+import { WorkflowPage } from "./workflow";
+import { EvaluationPage, aspects } from "./evaluation";
 import {
   Field,
   KPIs,
@@ -101,7 +116,24 @@ function Heading({ module, actions }: { module: string; actions?: ReactNode }) {
   const [eyebrow, title, description] = descriptions[module];
   return <PageHeader {...{ eyebrow, title, description, actions }} />;
 }
+/** Role yang mengubah data operasional (kegiatan, PBJ, warning) sesuai matriks PRD 9. */
+const operational = (profile: Profile | null) =>
+  !!profile &&
+  ["Admin KSKK", "Tim Pengendali KSKK", "Kepala OPD", "Operator OPD"].includes(
+    profile.role,
+  );
+/** Gerbang ROK (FR-14): OPD membuat ROK setelah Renja PD ditetapkan atau dibuka Tim Pengendali. */
+function useRokGate() {
+  const { state, session } = useStore();
+  return (opdId: string, year: string) => {
+    const stage = state.stages.find((s) => s.id === "rok");
+    if (!stage || crossOpd(session)) return true;
+    return gateFor(state, stage, year, opdId).open;
+  };
+}
 export function ModulePage({ module }: { module: string }) {
+  if (module === "alur-kerja") return <WorkflowPage />;
+  if (module === "evaluasi") return <EvaluationPage />;
   if (module === "perencanaan" || module === "monitoring")
     return <Activities module={module} />;
   if (["pengadaan", "early-warning", "apip"].includes(module))
@@ -195,8 +227,8 @@ function Filters({
 function Activities({ module }: { module: string }) {
   const { getOPD } = useOrganizations();
   const { state, session } = useStore();
-  const editable =
-    session?.role !== "Pimpinan Daerah" && session?.role !== "Inspektorat/APIP";
+  const editable = operational(session);
+  const rokOpen = useRokGate()(session?.opdId ?? "", state.settings.year);
   const params = useSearchParams();
   const planning = module === "perencanaan";
   const [query, setQuery] = useState(params.get("q") || ""),
@@ -226,13 +258,34 @@ function Activities({ module }: { module: string }) {
         actions={
           planning &&
           editable && (
-            <button className="btn primary" onClick={() => setAdding(true)}>
+            <button
+              className="btn primary"
+              disabled={!rokOpen}
+              title={rokOpen ? "" : "Menunggu Renja PD ditetapkan"}
+              onClick={() => setAdding(true)}
+            >
               <Plus size={15} />
               Tambah ROK
             </button>
           )
         }
       />
+      {planning && editable && !rokOpen && (
+        <div className="info-banner locked-banner">
+          <Lock size={20} />
+          <div>
+            <strong>Ruang kerja ROK TA {state.settings.year} masih terkunci</strong>
+            <p>
+              ROK dan milestone diturunkan dari Renja PD yang telah ditetapkan
+              Bupati. Pantau tahapannya di{" "}
+              <Link href={`/alur-kerja?tab=kalender&year=${state.settings.year}`}>
+                Kalender KSKK
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+      )}
       {planning && (
         <KPIs
           items={[
@@ -408,6 +461,7 @@ function ActivityForm({
 }) {
   const { opd, getOPD } = useOrganizations();
   const { state, setState, notify, saving } = useStore();
+  const rokOpen = useRokGate();
   return (
     <Modal
       title={activity ? "Edit ROK" : "Tambah Rencana Operasional Kegiatan"}
@@ -448,6 +502,12 @@ function ActivityForm({
           };
           if (entry.deadline < entry.start) {
             notify("Tanggal selesai harus setelah tanggal mulai.");
+            return;
+          }
+          if (!activity && !rokOpen(entry.opdId, entry.year)) {
+            notify(
+              `ROK TA ${entry.year} dapat dibuat setelah Renja PD ditetapkan Bupati atau dibuka Tim Pengendali.`,
+            );
             return;
           }
           if (
@@ -547,8 +607,7 @@ function ActivityDetail({
 }) {
   const { getOPD } = useOrganizations();
   const { state, setState, notify, session, saving } = useStore();
-  const editable =
-    session?.role !== "Pimpinan Daerah" && session?.role !== "Inspektorat/APIP";
+  const editable = operational(session);
   const [tab, setTab] = useState("Ringkasan"),
     [edit, setEdit] = useState(false);
   if (edit) return <ActivityForm activity={a} onClose={() => setEdit(false)} />;
@@ -603,6 +662,10 @@ function ActivityDetail({
           </div>
           <p>{a.note}</p>
           <Status value={a.status} />
+          <p className="helper">
+            Status dihitung otomatis oleh mesin Early Warning dari deviasi
+            fisik dan keuangan, sisa waktu, serta kelengkapan evidence.
+          </p>
           <div className="form-actions">
             <button
               className="btn"
@@ -772,8 +835,9 @@ function ControlModule({ module }: { module: string }) {
   const { getOPD } = useOrganizations();
   const { state, setState, notify, session, saving } = useStore();
   const editable =
-    session?.role !== "Pimpinan Daerah" &&
-    (session?.role !== "Inspektorat/APIP" || module === "apip");
+    operational(session) ||
+    (session?.role === "Inspektorat/APIP" && module === "apip");
+  const controller = isController(session);
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Makassar",
   });
@@ -866,12 +930,17 @@ function ControlModule({ module }: { module: string }) {
           <div>
             <strong>Pengendalian berbasis prioritas</strong>
             <p>
-              Peringatan yang ditutup tetap tercatat di riwayat. Penyelesaian
-              warning tidak otomatis mengubah realisasi kegiatan.
+              Mesin EWS mengevaluasi setiap input progres dan sekali sehari:
+              Warning → At Risk → Critical → Overdue (ambang{" "}
+              {state.settings.ewsThresholds.join("/")}%, tenggat ≤{" "}
+              {state.settings.warningDays} hari). OPD mengisi tindakan
+              korektif; Tim Pengendali menutup warning setelah memverifikasinya.
+              Riwayat tetap tersimpan.
             </p>
           </div>
         </div>
       )}
+      {warning && <StageDeadlines />}
       {apip && (
         <>
           <div className="rule-grid">
@@ -1124,14 +1193,14 @@ function ControlModule({ module }: { module: string }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              const action = String(
-                new FormData(e.currentTarget).get("action"),
-              );
+              const f = new FormData(e.currentTarget);
+              const action = String(f.get("action"));
+              const cause = String(f.get("cause"));
               if (
                 !(await setState((s) => ({
                   ...s,
                   warnings: s.warnings.map((w) =>
-                    w.id === detail ? { ...w, action } : w,
+                    w.id === detail ? { ...w, action, cause } : w,
                   ),
                 })))
               )
@@ -1139,6 +1208,9 @@ function ControlModule({ module }: { module: string }) {
               notify("Tindak lanjut berhasil disimpan.");
             }}
           >
+            <Field label="Penyebab / Kendala">
+              <textarea name="cause" defaultValue={selectedWarning.cause} />
+            </Field>
             <Field label="Tindakan Korektif">
               <textarea
                 name="action"
@@ -1146,6 +1218,12 @@ function ControlModule({ module }: { module: string }) {
                 required
               />
             </Field>
+            {!controller && !selectedWarning.resolved && (
+              <p className="helper">
+                Warning ditutup oleh Tim Pengendali setelah tindakan korektif
+                diverifikasi.
+              </p>
+            )}
             <div className="form-actions">
               <button
                 type="button"
@@ -1169,27 +1247,48 @@ function ControlModule({ module }: { module: string }) {
               <button className="btn primary" disabled={!editable || saving}>
                 Simpan Tindak Lanjut
               </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={!editable || saving}
-                onClick={async () => {
-                  if (
-                    !(await setState((s) => ({
-                      ...s,
-                      warnings: s.warnings.map((w) =>
-                        w.id === detail ? { ...w, resolved: !w.resolved } : w,
-                      ),
-                    })))
-                  )
-                    return;
-                  notify("Status warning diperbarui.");
-                }}
-              >
-                {selectedWarning.resolved ? "Buka Kembali" : "Tandai Selesai"}
-              </button>
+              {controller && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={
+                    saving ||
+                    (!selectedWarning.resolved && !selectedWarning.action.trim())
+                  }
+                  title={
+                    selectedWarning.action.trim()
+                      ? ""
+                      : "Simpan tindakan korektif terlebih dahulu"
+                  }
+                  onClick={async () => {
+                    if (
+                      !(await setState((s) => ({
+                        ...s,
+                        warnings: s.warnings.map((w) =>
+                          w.id === detail ? { ...w, resolved: !w.resolved } : w,
+                        ),
+                      })))
+                    )
+                      return;
+                    notify("Status warning diperbarui.");
+                  }}
+                >
+                  {selectedWarning.resolved
+                    ? "Buka Kembali"
+                    : "Verifikasi & Tutup Warning"}
+                </button>
+              )}
             </div>
           </form>
+          <h3 className="detail-spacing">Riwayat</h3>
+          <div className="timeline">
+            {selectedWarning.history.map((h, i) => (
+              <div key={i}>
+                <small>{date(h.date)}</small>
+                <p>{h.text}</p>
+              </div>
+            ))}
+          </div>
         </Modal>
       )}
       {selectedPackage && (
@@ -1337,6 +1436,78 @@ function ControlModule({ module }: { module: string }) {
     </>
   );
 }
+/** BR-03: tahapan yang tenggatnya ≤ batas warning atau terlambat dan belum ditetapkan. */
+function StageDeadlines() {
+  const { state, session } = useStore();
+  const today = todayWita();
+  const year = Number(state.settings.year);
+  const opdIds = crossOpd(session)
+    ? state.opd.map((o) => o.id)
+    : session?.opdId
+      ? [session.opdId]
+      : [];
+  const due = [String(year), String(year + 1)]
+    .flatMap((cycle) => slotsFor(state, cycle, opdIds, today))
+    .filter(
+      (s) =>
+        !s.stage.workspace &&
+        s.status !== "Ditetapkan" &&
+        s.days !== null &&
+        s.days <= state.settings.warningDays &&
+        s.days >= -60,
+    )
+    .sort((a, b) => a.days! - b.days!);
+  if (!state.stages.length) return null;
+  const unit = (id: string | null) =>
+    id ? (state.opd.find((o) => o.id === id)?.short ?? id) : "Kabupaten";
+  return (
+    <section className="panel stage-deadlines">
+      <div className="panel-heading">
+        <div>
+          <h2>
+            Tenggat tahapan KSKK{" "}
+            <span className="count-pill">{due.length}</span>
+          </h2>
+          <p>
+            Tahapan dengan sisa waktu ≤ {state.settings.warningDays} hari atau
+            terlambat (60 hari terakhir) dan belum ditetapkan.
+          </p>
+        </div>
+        <Link className="text-btn" href="/alur-kerja?tab=kalender">
+          Kalender KSKK
+          <ChevronRight size={13} />
+        </Link>
+      </div>
+      <Table headers={["Tahapan", "Cakupan", "Tenggat", "Sisa waktu", "Status"]}>
+        {due.slice(0, 12).map((s) => (
+          <tr key={`${s.stage.id}-${s.year}-${s.opdId}`}>
+            <td>
+              <strong>{s.stage.name}</strong>
+              <small>TA {s.year}</small>
+            </td>
+            <td>{unit(s.opdId)}</td>
+            <td>{date(s.deadline!)}</td>
+            <td>
+              <span className={`countdown ${s.days! < 0 ? "late" : "near"}`}>
+                {s.days! < 0 ? `${-s.days!} hari terlambat` : `${s.days} hari lagi`}
+              </span>
+            </td>
+            <td>
+              <Status value={s.status} />
+            </td>
+          </tr>
+        ))}
+        {!due.length && (
+          <tr>
+            <td colSpan={5} className="empty">
+              Tidak ada tahapan yang mendekati tenggat.
+            </td>
+          </tr>
+        )}
+      </Table>
+    </section>
+  );
+}
 function Organizations({ module }: { module: string }) {
   const { opd } = useOrganizations();
   const { state } = useStore(),
@@ -1353,12 +1524,14 @@ function Organizations({ module }: { module: string }) {
     );
   const isScore = module === "scorecard",
     current = opd.find((o) => o.id === selected);
-  const aspect = [
-    "Realisasi Anggaran",
-    "Realisasi Fisik",
-    "Ketepatan Waktu",
-    "Kepatuhan Evidence",
-  ];
+  const aspect = aspects;
+  const trend = (opdId: string) => {
+    const values = state.reports
+      .filter((r) => r.opdId === opdId && r.status !== "Draf" && r.value != null)
+      .sort((a, b) => a.period.localeCompare(b.period))
+      .map((r) => Number(r.value));
+    return values.length > 1 ? values.at(-1)! - values.at(-2)! : null;
+  };
   return (
     <>
       <Heading module={module} />
@@ -1376,7 +1549,7 @@ function Organizations({ module }: { module: string }) {
                 ).toFixed(1)}
                 <small>/ 100</small>
               </h2>
-              <p>Rata-rata nilai KSKK · 8 perangkat daerah</p>
+              <p>Rata-rata nilai KSKK · {opd.length} perangkat daerah</p>
             </div>
             <div className="weight-grid">
               {aspect.map((s, i) => (
@@ -1389,9 +1562,11 @@ function Organizations({ module }: { module: string }) {
             </div>
           </div>
           <p className="helper">
-            Bobot bersifat simulasi dan dapat dikonfigurasi sesuai kebijakan Tim
-            Pengendali KSKK. Nilai aspek dan tren di halaman ini adalah dataset
-            simulasi penilaian tersendiri.
+            Bobot diatur Tim Pengendali KSKK di Pengaturan. Nilai dihitung dari
+            kegiatan tahun anggaran aktif; Capaian Syarat Kecepatan memakai
+            ketepatan waktu kegiatan dan Capaian Syarat Ketepatan memakai
+            kelengkapan evidence (Pedoman 10.1). Tren membandingkan dua Laporan
+            KSKK PD terakhir yang dikirim.
           </p>
         </>
       )}
@@ -1413,8 +1588,8 @@ function Organizations({ module }: { module: string }) {
               "OPD",
               "Anggaran",
               "Fisik",
-              "Waktu",
-              "Evidence",
+              "Kecepatan",
+              "Ketepatan",
               "Nilai KSKK",
               "Status",
               "Trend",
@@ -1434,7 +1609,7 @@ function Organizations({ module }: { module: string }) {
                   </td>
                   {o.scores.map((s, i) => (
                     <td key={i}>
-                      {s}
+                      {percent(s)}
                       <Progress value={s} />
                     </td>
                   ))}
@@ -1454,7 +1629,15 @@ function Organizations({ module }: { module: string }) {
                       }
                     />
                   </td>
-                  <td className="positive">+3</td>
+                  <td
+                    className={
+                      (trend(o.id) ?? 0) >= 0 ? "positive" : "negative"
+                    }
+                  >
+                    {trend(o.id) === null
+                      ? "—"
+                      : `${trend(o.id)! >= 0 ? "+" : ""}${trend(o.id)!.toFixed(1)}`}
+                  </td>
                   <td>
                     <button
                       className="text-btn"
@@ -1473,7 +1656,10 @@ function Organizations({ module }: { module: string }) {
         <div className="org-grid">
           {orgs.map((o) => {
             const acts = state.activities.filter((a) => a.opdId === o.id),
-              real = acts.reduce((s, a) => s + a.financial, 0) / acts.length;
+              // BR-07: tanpa kegiatan, realisasi ditampilkan "—", bukan NaN.
+              real = acts.length
+                ? acts.reduce((s, a) => s + a.financial, 0) / acts.length
+                : null;
             return (
               <button
                 className="panel org-card"
@@ -1492,13 +1678,15 @@ function Organizations({ module }: { module: string }) {
                   <span>Total Anggaran</span>
                   <strong>{money(o.budget)}</strong>
                 </div>
-                <Progress value={real} />
+                <Progress value={real ?? 0} />
                 <small>
-                  Realisasi {percent(real)} · {money((o.budget * real) / 100)}
+                  {real === null
+                    ? "Realisasi —"
+                    : `Realisasi ${percent(real)} · ${money((o.budget * real) / 100)}`}
                 </small>
                 <div className="org-stats">
                   {[
-                    [1, "Program"],
+                    [new Set(acts.map((a) => a.program)).size, "Program"],
                     [acts.length, "Kegiatan"],
                     [
                       state.warnings.filter(
@@ -1534,7 +1722,7 @@ function Organizations({ module }: { module: string }) {
                 <span>
                   {s} · Bobot {state.settings.weights[i]}%
                 </span>
-                <strong>{current.scores[i]} / 100</strong>
+                <strong>{percent(current.scores[i])}</strong>
                 <Progress value={current.scores[i]} />
               </div>
             ))}
@@ -1642,13 +1830,57 @@ function Reports() {
     {
       title: "Laporan Scorecard",
       description: "Penilaian output dan kepatuhan setiap OPD.",
-      headers: ["OPD", "Anggaran", "Fisik", "Waktu", "Evidence", "KSKK"],
+      headers: ["OPD", ...aspects, "KSKK"],
       rows: organizationScores(opd, activities)
         .filter((o) => !unit || o.id === unit)
         .map((o) => [
           o.short,
-          ...o.scores,
+          ...o.scores.map((v) => v.toFixed(2)),
           score(o, state.settings.weights).toFixed(1),
+        ]),
+    },
+    {
+      title: "Rekap Laporan KSKK PD",
+      description: "Laporan periodik PD beserta hasil evaluasi Tim Pengendali.",
+      headers: ["Periode", "OPD", "Status", ...aspects, "Nilai", "Kategori", "Rekomendasi"],
+      rows: state.reports
+        .filter(
+          (r) =>
+            r.period.startsWith(year) &&
+            (!unit || r.opdId === unit) &&
+            (!quarter ||
+              Math.ceil(Number(r.period.slice(5, 7)) / 3) === Number(quarter)),
+        )
+        .sort((a, b) => a.period.localeCompare(b.period))
+        .map((r) => [
+          periodLabel(r.period),
+          getOPD(r.opdId).short,
+          r.status,
+          ...[r.budget, r.physical, r.speed, r.accuracy, r.value].map((v) =>
+            v == null ? "—" : Number(v).toFixed(2),
+          ),
+          r.category ?? "—",
+          r.recommendation,
+        ]),
+    },
+    {
+      title: "Status Tahapan KSKK",
+      description: "Kalender tahapan pedoman, tenggat, dan status dokumen.",
+      headers: ["Ref", "Tahapan", "Cakupan", "Tenggat", "Status", "Terlambat", "Nomor penetapan"],
+      rows: slotsFor(
+        state,
+        year,
+        unit ? [unit] : opd.map((o) => o.id),
+      )
+        .filter((s) => !s.stage.workspace)
+        .map((s) => [
+          s.stage.reference,
+          s.stage.name,
+          s.opdId ? getOPD(s.opdId).short : "Kabupaten",
+          s.deadline ?? "Sesuai jadwal",
+          s.status,
+          s.late ? "Ya" : "Tidak",
+          s.document?.decreeNumber ?? "",
         ]),
     },
   ];
@@ -1723,7 +1955,9 @@ function Reports() {
               <span className="report-icon">
                 <FileText size={25} />
               </span>
-              <span className="report-number">0{i + 1}</span>
+              <span className="report-number">
+                {String(i + 1).padStart(2, "0")}
+              </span>
             </div>
             <h3>{r.title}</h3>
             <p>{r.description}</p>
@@ -1756,7 +1990,8 @@ function Reports() {
       <p className="helper">
         Export Excel menghasilkan CSV. Export PDF menggunakan dialog cetak
         browser → Simpan sebagai PDF. Nilai Scorecard dihitung dari kegiatan
-        yang sesuai filter periode deadline.
+        yang sesuai filter periode deadline. Status Tahapan memakai siklus
+        tahun anggaran yang dipilih.
       </p>
       {preview !== null && (
         <Modal
@@ -1800,9 +2035,9 @@ function Reports() {
   );
 }
 function Preferences() {
-  const { state, setState, session, updateProfile, saving, notify, refresh } =
+  const { state, setState, session, updateProfile, saving, notify, refresh, run } =
     useStore();
-  const admin = session?.role === "Admin KSKK";
+  const admin = isController(session);
   return (
     <>
       <Heading module="pengaturan" />
@@ -1826,7 +2061,7 @@ function Preferences() {
             />
           </Field>
           <Field label="Role">
-            <input value={session?.role ?? ""} readOnly />
+            <input value={roleLabel(session?.role ?? "")} readOnly />
           </Field>
           <p className="helper">Role dan OPD ditetapkan oleh administrator.</p>
           <button className="btn primary" disabled={saving}>
@@ -1841,8 +2076,28 @@ function Preferences() {
             const weights = [0, 1, 2, 3].map((i) =>
               Number(f.get("weight-" + i)),
             );
+            const ewsThresholds = [0, 1, 2].map((i) =>
+              Number(f.get("threshold-" + i)),
+            );
+            const warningDays = Number(f.get("warningDays"));
+            const criticalDays = Number(f.get("criticalDays"));
             if (weights.reduce((a, b) => a + b, 0) !== 100) {
               notify("Total bobot harus tepat 100%.");
+              return;
+            }
+            if (
+              !(
+                ewsThresholds[0] > 0 &&
+                ewsThresholds[0] < ewsThresholds[1] &&
+                ewsThresholds[1] < ewsThresholds[2] &&
+                ewsThresholds[2] <= 100
+              )
+            ) {
+              notify("Ambang deviasi harus naik: Warning < At Risk < Critical ≤ 100.");
+              return;
+            }
+            if (criticalDays >= warningDays) {
+              notify("Batas hari Critical harus lebih kecil dari batas Warning.");
               return;
             }
             if (
@@ -1853,13 +2108,17 @@ function Preferences() {
                   region: String(f.get("region")),
                   year: String(f.get("year")),
                   weights,
+                  ewsThresholds,
+                  warningDays,
+                  criticalDays,
+                  reportDueDay: Number(f.get("reportDueDay")),
                 },
               }))
             )
               notify("Pengaturan berhasil disimpan.");
           }}
         >
-          <h2>Identitas Daerah & Bobot KSKK</h2>
+          <h2>Identitas Daerah, Bobot KSKK & Parameter EWS</h2>
           <fieldset disabled={!admin || saving} className="backend-fieldset">
             <Field label="Nama Pemerintah Daerah">
               <input
@@ -1876,13 +2135,8 @@ function Preferences() {
                 defaultValue={state.settings.year}
               />
             </Field>
-            {[
-              "Realisasi Anggaran",
-              "Realisasi Fisik",
-              "Ketepatan Waktu",
-              "Kepatuhan Evidence",
-            ].map((label, i) => (
-              <Field key={label} label={label + " (%)"}>
+            {aspects.map((label, i) => (
+              <Field key={label} label={"Bobot " + label + " (%)"}>
                 <input
                   type="number"
                   name={"weight-" + i}
@@ -1893,11 +2147,73 @@ function Preferences() {
                 />
               </Field>
             ))}
-            <button className="btn primary">Simpan Pengaturan</button>
+            <h3 className="detail-spacing">Parameter EWS</h3>
+            <div className="form-grid">
+              {["Warning", "At Risk", "Critical"].map((label, i) => (
+                <Field key={label} label={`Deviasi ${label} jika > (%)`}>
+                  <input
+                    type="number"
+                    name={"threshold-" + i}
+                    min="0.1"
+                    max="100"
+                    step="0.1"
+                    required
+                    defaultValue={state.settings.ewsThresholds[i]}
+                  />
+                </Field>
+              ))}
+              <Field label="Warning tenggat ≤ (hari)">
+                <input
+                  type="number"
+                  name="warningDays"
+                  min="1"
+                  max="90"
+                  required
+                  defaultValue={state.settings.warningDays}
+                />
+              </Field>
+              <Field label="Critical tenggat ≤ (hari)">
+                <input
+                  type="number"
+                  name="criticalDays"
+                  min="0"
+                  max="89"
+                  required
+                  defaultValue={state.settings.criticalDays}
+                />
+              </Field>
+              <Field label="Batas kirim Laporan KSKK PD (tanggal)">
+                <input
+                  type="number"
+                  name="reportDueDay"
+                  min="1"
+                  max="28"
+                  required
+                  defaultValue={state.settings.reportDueDay}
+                />
+              </Field>
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  void run(
+                    () => runDailyEws(true).then(() => undefined),
+                    "Mesin EWS selesai mengevaluasi seluruh kegiatan.",
+                  )
+                }
+              >
+                <RefreshCw size={14} />
+                Jalankan EWS sekarang
+              </button>
+              <button className="btn primary">Simpan Pengaturan</button>
+            </div>
           </fieldset>
           {!admin && (
             <p className="helper">
-              Pengaturan daerah hanya dapat diubah Admin KSKK.
+              Pengaturan daerah, bobot, dan Parameter EWS diubah oleh Tim
+              Pengendali KSKK.
             </p>
           )}
         </form>

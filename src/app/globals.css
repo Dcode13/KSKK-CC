@@ -4545,3 +4545,278 @@ textarea::placeholder {
 .save-status { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 200; padding: 10px 18px; border-radius: 10px; background: #133d35; color: white; box-shadow: 0 4px 18px #0002; }
 .backend-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 button:disabled, input:disabled, select:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Workflow KSKK: kotak masuk, kalender tahapan, alur dokumen, evaluasi */
+.badge-draf,
+.badge-belum-dimulai,
+.badge-belum-disusun {
+  color: #5f7286;
+  background: #eef2f6;
+}
+.badge-diajukan,
+.badge-dikirim,
+.badge-diusulkan {
+  color: #2f6fa8;
+  background: #e8f1fb;
+}
+.badge-revisi,
+.badge-ditolak,
+.badge-deviasi,
+.badge-sanksi {
+  color: #d25e6a;
+  background: #fdeef0;
+}
+.badge-diverifikasi {
+  color: #6b5bb5;
+  background: #f0edfb;
+}
+.badge-ditetapkan,
+.badge-dievaluasi,
+.badge-terbuka,
+.badge-sesuai-rencana,
+.badge-penghargaan {
+  color: #299879;
+  background: #eaf7f0;
+}
+.badge-terkunci {
+  color: #8a96a5;
+  background: #f1f3f6;
+}
+.workflow-role {
+  color: #2f5f8a;
+  background: #eef5fc;
+  border-color: #dbe8f5;
+}
+.workflow-role p {
+  color: #5f7894;
+}
+.inbox-list {
+  border-top: 1px solid #f0f3f6;
+}
+.inbox-item {
+  border-bottom: 1px solid #f0f3f6;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 21px;
+  display: flex;
+}
+.inbox-item:hover {
+  background: #f8fafc;
+}
+.inbox-item:last-child {
+  border-bottom: 0;
+}
+.inbox-kind {
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #557595;
+  background: #edf3f9;
+  border-radius: 4px;
+  flex: 0 0 78px;
+  padding: 4px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: center;
+}
+.kind-evaluasi,
+.kind-keputusan {
+  color: #b9772f;
+  background: #fff0e5;
+}
+.kind-laporan {
+  color: #299879;
+  background: #eaf7f0;
+}
+.inbox-text {
+  flex: 1;
+  min-width: 0;
+}
+.inbox-text strong {
+  font-size: 12px;
+  display: block;
+}
+.inbox-text small,
+.inbox-deadline small {
+  color: #8e9daf;
+  margin-top: 3px;
+  font-size: 10px;
+  display: block;
+}
+.inbox-deadline {
+  text-align: right;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  display: flex;
+}
+.inbox-action {
+  color: #234c73;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+}
+.inbox-empty {
+  color: var(--muted);
+  padding: 30px 21px;
+  font-size: 12px;
+}
+.workflow-phase {
+  margin-bottom: 20px;
+}
+td strong.ref {
+  min-width: 0;
+}
+td.wrap {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 420px;
+}
+.aggregate {
+  white-space: nowrap;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 110px;
+  font-size: 11px;
+  display: flex;
+}
+.aggregate small {
+  color: #cc6770;
+  margin: 0;
+}
+.row-actions {
+  align-items: center;
+  gap: 12px;
+  display: flex;
+}
+.stepper {
+  counter-reset: step;
+  gap: 8px;
+  margin: 4px 0 18px;
+  display: flex;
+}
+.stepper li {
+  color: #8e9daf;
+  background: #f4f7fa;
+  border-radius: 6px;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+}
+.stepper li span {
+  color: #fff;
+  background: #c3cdd8;
+  border-radius: 50%;
+  flex: 0 0 20px;
+  justify-content: center;
+  align-items: center;
+  height: 20px;
+  font-size: 10px;
+  display: flex;
+}
+.stepper li.done {
+  color: #299879;
+  background: #eaf7f0;
+}
+.stepper li.done span {
+  background: #299879;
+}
+.stepper li.current {
+  color: #234c73;
+  background: #e8f1fb;
+  box-shadow: inset 0 0 0 1px #b9d3ee;
+}
+.stepper li.current span {
+  background: var(--navy);
+}
+.locked-banner {
+  color: #5f7286;
+  background: #f4f6f9;
+  border-color: #e3e8ee;
+  align-items: flex-start;
+}
+.locked-banner ul {
+  color: #5f7286;
+  margin-top: 8px;
+  padding-left: 16px;
+  font-size: 11px;
+  list-style: disc;
+}
+.locked-banner a {
+  color: #234c73;
+  text-decoration: underline;
+}
+.unlock-form,
+.transition-form {
+  border: 1px solid var(--border);
+  background: #fbfcfd;
+  border-radius: 8px;
+  margin-top: 18px;
+  padding: 16px 18px;
+}
+.unlock-form h3,
+.transition-form h3 {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.document-status {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 11px;
+  display: flex;
+}
+.indicator-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.indicator-grid small {
+  margin-top: 6px;
+  font-size: 10px;
+  display: block;
+}
+.timeline.history > div > span {
+  flex: 0 0 31px;
+}
+.timeline.history p {
+  color: #5f7286;
+  margin: 4px 0 0;
+}
+.total-row td {
+  background: #f8fafc;
+  font-weight: 600;
+}
+.stage-deadlines {
+  margin-bottom: 20px;
+}
+.dashboard-v2-grid-actions {
+  grid-template-columns: 1.4fr 1fr;
+  margin-bottom: 16px;
+}
+.dashboard-v2-actions .dashboard-v2-agenda-item span {
+  white-space: normal;
+}
+@media (max-width: 1100px) {
+  .dashboard-v2-grid-actions,
+  .indicator-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stepper {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .inbox-item {
+    flex-wrap: wrap;
+  }
+  .inbox-deadline {
+    text-align: left;
+    align-items: flex-start;
+  }
+}

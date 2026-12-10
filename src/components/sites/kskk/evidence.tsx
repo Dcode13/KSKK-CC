@@ -7,25 +7,35 @@ import {
   downloadEvidence,
   errorMessage,
 } from "@/lib/supabase/repository";
-import type { Evidence } from "@/lib/supabase/types";
+import type { Evidence, EvidenceTarget } from "@/lib/supabase/types";
 export function EvidenceFiles({
   files,
   target,
+  editable: allowed,
+  hint,
 }: {
   files: Evidence[];
-  target: { activityId: string } | { lhpId: string };
+  target: EvidenceTarget;
+  /** Hak unggah dari aturan alur kerja; bawaan mengikuti role untuk kegiatan dan LHP. */
+  editable?: boolean;
+  hint?: string;
 }) {
   const { run, saving, notify, session } = useStore();
   const editable =
-    session?.role !== "Pimpinan Daerah" &&
-    (session?.role !== "Inspektorat/APIP" || "lhpId" in target);
+    allowed ??
+    (session?.role !== "Pimpinan Daerah" &&
+      session?.role !== "Bappeda" &&
+      session?.role !== "BPKAD/TAPD" &&
+      (session?.role !== "Inspektorat/APIP" || "lhpId" in target));
   return (
     <>
       {editable && (
         <label className="upload-area">
           <Upload size={24} />
           <strong>Upload Evidence</strong>
-          <span>PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB per berkas</span>
+          <span>
+            {hint ?? "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB per berkas"}
+          </span>
           <input
             type="file"
             disabled={saving}

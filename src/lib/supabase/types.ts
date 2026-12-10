@@ -8,6 +8,8 @@ export const roles = [
   "Kepala OPD",
   "Operator OPD",
   "Inspektorat/APIP",
+  "Bappeda",
+  "BPKAD/TAPD",
 ] as const;
 export type Role = (typeof roles)[number];
 export type Versioned = {
@@ -24,6 +26,131 @@ export type Evidence = {
   mime: string;
   activityId: string | null;
   lhpId: string | null;
+  documentId?: string | null;
+  reportId?: string | null;
+  decisionId?: string | null;
+};
+export type EvidenceTarget =
+  | { activityId: string }
+  | { lhpId: string }
+  | { documentId: string }
+  | { reportId: string }
+  | { decisionId: string };
+/** Peran pada tahapan KSKK; dipetakan ke role akun oleh private.has_stage_role. */
+export type StageRole =
+  | "BUPATI"
+  | "TIM"
+  | "BAPPEDA"
+  | "BPKAD"
+  | "APIP"
+  | "OPD"
+  | "KEPALA_OPD";
+export type Stage = Versioned & {
+  id: string;
+  phase: "perencanaan" | "penganggaran" | "pelaksanaan" | "pelaporan";
+  dimension: string;
+  reference: string;
+  sort: number;
+  name: string;
+  output: string;
+  scope: "daerah" | "opd";
+  author: StageRole;
+  verifier: StageRole | null;
+  approver: StageRole;
+  yearOffset: number;
+  dueMonth: number | null;
+  dueDay: number | null;
+  dueNote: string;
+  prerequisites: string[];
+  workspace: string | null;
+};
+export const documentStatuses = [
+  "Draf",
+  "Diajukan",
+  "Revisi",
+  "Diverifikasi",
+  "Ditetapkan",
+] as const;
+export type DocumentStatus = (typeof documentStatuses)[number];
+export type HistoryEntry = {
+  at: string;
+  by: string | null;
+  name: string;
+  role: string;
+  from: string | null;
+  to: string;
+  note: string;
+};
+export type StageDocument = Versioned & {
+  id: string;
+  stageId: string;
+  year: string;
+  opdId: string | null;
+  title: string;
+  note: string;
+  reviewNote: string;
+  decreeNumber: string;
+  status: DocumentStatus;
+  submittedAt?: string | null;
+  verifiedAt?: string | null;
+  approvedAt?: string | null;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
+export type StageUnlock = {
+  id: string;
+  stageId: string;
+  year: string;
+  opdId: string | null;
+  reason: string;
+  created_by?: string | null;
+  created_at?: string;
+};
+export type ReportCategory = "Sesuai Rencana" | "Perlu Perhatian" | "Deviasi";
+export type KskkReport = Versioned & {
+  id: string;
+  opdId: string;
+  period: string;
+  dueDate?: string | null;
+  status: "Draf" | "Dikirim" | "Dievaluasi";
+  note: string;
+  budget?: number | null;
+  physical?: number | null;
+  speed?: number | null;
+  accuracy?: number | null;
+  value?: number | null;
+  weights?: number[] | null;
+  activities?: number | null;
+  category: ReportCategory | null;
+  recommendation: string;
+  submittedAt?: string | null;
+  evaluatedAt?: string | null;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
+export type KskkDecision = Versioned & {
+  id: string;
+  kind: "Penghargaan" | "Sanksi";
+  period: string;
+  opdId: string;
+  recipient: string;
+  basis: string;
+  status: "Diusulkan" | "Ditetapkan" | "Ditolak";
+  decreeNumber: string;
+  decisionNote: string;
+  proposedAt?: string | null;
+  decidedAt?: string | null;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
+export type Settings = Versioned & {
+  region: string;
+  year: string;
+  weights: number[];
+  ewsThresholds: number[];
+  warningDays: number;
+  criticalDays: number;
+  reportDueDay: number;
 };
 export type Activity = Omit<(typeof seed.activities)[number], "evidence"> &
   Versioned & { evidence: Evidence[] };
@@ -57,9 +184,23 @@ export type AppState = {
   notifications: ((typeof seed.notifications)[number] & {
     created_at: string;
   })[];
-  settings: typeof seed.settings & Versioned;
+  settings: Settings;
   opd: Organization[];
   sections: SectionRow[];
+  stages: Stage[];
+  stageDocuments: StageDocument[];
+  stageUnlocks: StageUnlock[];
+  reports: KskkReport[];
+  decisions: KskkDecision[];
+};
+export const defaultSettings: Settings = {
+  region: "Pemerintah Daerah",
+  year: "2026",
+  weights: [25, 25, 25, 25],
+  ewsThresholds: [5, 10, 20],
+  warningDays: 7,
+  criticalDays: 2,
+  reportDueDay: 10,
 };
 export function emptyState(): AppState {
   return {
@@ -71,10 +212,11 @@ export function emptyState(): AppState {
     notifications: [],
     opd: [],
     sections: [],
-    settings: {
-      region: "Pemerintah Daerah",
-      year: "2026",
-      weights: [25, 25, 25, 25],
-    },
+    stages: [],
+    stageDocuments: [],
+    stageUnlocks: [],
+    reports: [],
+    decisions: [],
+    settings: { ...defaultSettings },
   };
 }

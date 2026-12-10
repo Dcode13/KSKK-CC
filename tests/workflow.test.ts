@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  categoryFor,
+  documentActions,
+  gateFor,
+  hasStageRole,
+  inbox,
+  previousPeriod,
+  reportDueDate,
+  slotFor,
+  stageDeadline,
+} from "../src/lib/kskk/workflow";
+import {
+  emptyState,
+  type AppState,
+  type Profile,
+  type Stage,
+  type StageDocument,
+} from "../src/lib/supabase/types";
+
+const stage = (s: Partial<Stage> & Pick<Stage, "id">): Stage => ({
+  phase: "perencanaan",
+  dimension: "II",
+  reference: "2.5",
+  sort: 1,
+  name: s.id,
+  output: s.id,
+  scope: "opd",
+  author: "OPD",
+  verifier: null,
+  approver: "KEPALA_OPD",
+  yearOffset: -1,
+  dueMonth: null,
+  dueDay: null,
+  dueNote: "",
+  prerequisites: [],
+  workspace: null,
+  ...s,
+});
+const stages = [
+  stage({ id: "se-renja", scope: "daerah", author: "BUPATI", approver: "BUPATI", dueMonth: 2, dueDay: 1 }),
+  stage({ id: "renja-pd", verifier: "BAPPEDA", approver: "BUPATI", dueMonth: 7, dueDay: 30, prerequisites: ["se-renja"] }),
+  stage({ id: "lk-opd", phase: "pelaporan", yearOffset: 1, dueMonth: 2, dueDay: 29 }),
+  stage({ id: "lkpd", phase: "pelaporan", scope: "daerah", author: "BPKAD", approver: "BUPATI", yearOffset: 1, prerequisites: ["lk-opd"] }),
+  stage({ id: "rok", yearOffset: 0, prerequisites: ["renja-pd"], workspace: "/perencanaan" }),
+];
+const profile = (role: Profile["role"], opdId: string | null = null): Profile => ({
+  id: role,
+  name: role,
+  role,
+  opdId,
+  active: true,
+});
+const doc = (d: Partial<StageDocument> & Pick<StageDocument, "id" | "stageId">): StageDocument => ({
+  year: "2027",
+  opdId: "pupr",
+  title: d.id,
+  note: "",
+  reviewNote: "",
+  decreeNumber: "",
+  status: "Draf",
+  history: [],
+  evidence: [],
+  ...d,
+});
+const state = (patch: Partial<AppState> = {}): AppState => ({
+  ...emptyState(),
+  stages,
+  opd: [
+    { id: "pupr", name: "PUPR", short: "Dinas PUPR", head: "", budget: 0, scores: [] },
+    { id: "dikbud", name: "Dikbud", short: "Dinas Pendidikan", head: "", budget: 0, scores: [] },
+  ],
+  ...patch,
+});
+
+test("deadlines follow the N-1/N/N+1 offsets and clamp to month length", () => {
+  assert.equal(stageDeadline(stages[1], "2027"), "2026-07-30");
+  assert.equal(stageDeadline(stages[2], "2026"), "2027-02-28");
+  assert.equal(stageDeadline(stages[2], "2027"), "2028-02-29");
+  assert.equal(stageDeadline(stages[3], "2026"), null);
+});
+
+test("stage roles mirror the database mapping", () => {
+  const operator = profile("Operator OPD", "pupr");
+  assert.equal(hasStageRole(operator, "OPD", "pupr"), true);
+  assert.equal(hasStageRole(operator, "OPD", "dikbud"), false);
+  assert.equal(hasStageRole(operator, "KEPALA_OPD", "pupr"), false);
+  assert.equal(hasStageRole(profile("Pimpinan Daerah"), "BUPATI", null), true);
+  assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null), true);
+  assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null, true), false);
+  assert.equal(hasStageRole({ ...profile("Bappeda"), active: false }, "BAPPEDA", null), false);
+});
+
+test("gates need decided prerequisites, every OPD for kabupaten stages, or an unlock", () => {
+  const renja = stages[1], lkpd = stages[3];
+  assert.equal(gateFor(state(), renja, "2027", "pupr").open, false);
+  const se = doc({ id: "se", stageId: "se-renja", opdId: null, status: "Ditetapkan" });
+  assert.equal(gateFor(state({ stageDocuments: [se] }), renja, "2027", "pupr").open, true);
+  const partial = state({ stageDocuments: [doc({ id: "a", stageId: "lk-opd", year: "2026", status: "Ditetapkan" })] });
+  const closed = gateFor(partial, lkpd, "2026", null);
+  assert.equal(closed.open, false);
+  assert.deepEqual(closed.missing[0].opdIds, ["dikbud"]);
+  const unlocked = state({
+    stageUnlocks: [{ id: "u", stageId: "lkpd", year: "2026", opdId: null, reason: "Rekonsiliasi manual" }],
+  });
+  assert.equal(gateFor(unlocked, lkpd, "2026", null).unlocked, true);
+  assert.equal(slotFor(state(), stages[4], "2027", "pupr").status, "Terkunci");
+});
+
+test("document actions follow the verification and approval chain", () => {
+  const renja = stages[1], se = stages[0];
+  const labels = (d: StageDocument, p: Profile) => documentActions(renja, d, p).map((a) => a.to);
+  const draft = doc({ id: "r", stageId: "renja-pd" });
+  assert.deepEqual(labels(draft, profile("Operator OPD", "pupr")), ["Diajukan"]);
+  assert.deepEqual(labels(draft, profile("Operator OPD", "dikbud")), []);
+  const submitted = { ...draft, status: "Diajukan" as const };
+  assert.deepEqual(labels(submitted, profile("Bappeda")), ["Diverifikasi", "Revisi"]);
+  assert.deepEqual(labels(submitted, profile("Pimpinan Daerah")), []);
+  const verified = { ...draft, status: "Diverifikasi" as const };
+  assert.deepEqual(labels(verified, profile("Pimpinan Daerah")), ["Ditetapkan", "Revisi"]);
+  assert.deepEqual(labels({ ...draft, status: "Ditetapkan" }, profile("Admin KSKK")), []);
+  const circular = doc({ id: "s", stageId: "se-renja", opdId: null });
+  assert.deepEqual(
+    documentActions(se, circular, profile("Pimpinan Daerah")).map((a) => a.to),
+    ["Diajukan", "Ditetapkan"],
+  );
+});
+
+test("report periods and categories", () => {
+  assert.equal(reportDueDate("2026-11", 10), "2026-12-10");
+  assert.equal(reportDueDate("2026-12", 10), "2027-01-10");
+  assert.equal(previousPeriod("2027-01-15"), "2026-12");
+  assert.equal(previousPeriod("2026-12-10"), "2026-11");
+  assert.equal(categoryFor(75), "Sesuai Rencana");
+  assert.equal(categoryFor(74.9), "Perlu Perhatian");
+  assert.equal(categoryFor(59.9), "Deviasi");
+});
+
+test("each role's inbox lists only the work waiting for it", () => {
+  const today = "2026-07-20";
+  const s = state({
+    stageDocuments: [
+      doc({ id: "se", stageId: "se-renja", opdId: null, status: "Ditetapkan" }),
+      doc({ id: "submitted", stageId: "renja-pd", status: "Diajukan" }),
+      doc({ id: "verified", stageId: "renja-pd", opdId: "dikbud", status: "Diverifikasi" }),
+    ],
+    reports: [
+      { id: "rep", opdId: "pupr", period: "2026-06", status: "Dikirim", note: "", category: null, recommendation: "", history: [], evidence: [] },
+    ],
+    decisions: [
+      { id: "dec", kind: "Penghargaan", period: "2026-06", opdId: "pupr", recipient: "", basis: "Terbaik", status: "Diusulkan", decreeNumber: "", decisionNote: "", history: [], evidence: [] },
+    ],
+  });
+  const keys = (p: Profile) => inbox(s, p, today).map((i) => i.key);
+  assert.deepEqual(keys(profile("Bappeda")), ["doc-submitted"]);
+  assert.deepEqual(keys(profile("Pimpinan Daerah")), ["doc-verified", "decision-dec"]);
+  assert.deepEqual(keys(profile("Tim Pengendali KSKK")), ["evaluate-rep"]);
+  assert.deepEqual(keys(profile("Admin KSKK")), ["doc-submitted", "doc-verified", "evaluate-rep", "decision-dec"]);
+  const operator = keys(profile("Operator OPD", "dikbud"));
+  assert.ok(operator.includes("report-2026-06"));
+  assert.ok(operator.includes("stage-renja-pd-2027-dikbud") === false);
+  assert.ok(operator.every((k) => !k.startsWith("doc-")));
+});

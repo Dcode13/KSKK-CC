@@ -15,6 +15,7 @@ import {
   loadProfile,
   loadState,
   persistState,
+  runDailyEws,
 } from "@/lib/supabase/repository";
 import {
   emptyState,
@@ -74,6 +75,10 @@ export function Store({ children }: { children: ReactNode }) {
     try {
       if (id) {
         const profile = await loadProfile(id);
+        // Evaluasi EWS harian berjalan sekali per hari; kegagalannya tidak memblokir aplikasi.
+        await runDailyEws().catch((e) =>
+          setToast("Evaluasi Early Warning harian gagal: " + errorMessage(e)),
+        );
         const data = await loadState();
         if (request !== generation.current) return;
         setSession(profile);

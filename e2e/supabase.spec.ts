@@ -35,7 +35,40 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     section_rows: [],
     settings: [{ ...seed.settings, id: "global", version: 1 }],
     opd: structuredClone(organizations),
+    stages: [
+      stage("se-renja", 20, "SE Bupati penyusunan Renja PD", {
+        scope: "daerah",
+        author: "BUPATI",
+        dueMonth: 2,
+        dueDay: 1,
+      }),
+      stage("renja-pd", 100, "Penetapan Renja PD", {
+        verifier: "BAPPEDA",
+        dueMonth: 7,
+        dueDay: 30,
+        prerequisites: ["se-renja"],
+      }),
+      stage("rok", 110, "ROK & Milestone", {
+        approver: "KEPALA_OPD",
+        yearOffset: 0,
+        prerequisites: ["renja-pd"],
+        workspace: "/perencanaan",
+      }),
+    ],
+    stage_documents: [],
+    stage_unlocks: [
+      {
+        id: "rok-2026",
+        stageId: "rok",
+        year: "2026",
+        opdId: null,
+        reason: "Renja PD tahun berjalan ditetapkan sebelum sistem",
+      },
+    ],
+    kskk_reports: [],
+    kskk_decisions: [],
   };
+  let ewsRuns = 0;
   let denyWrite = false;
   let uploaded = false;
   const browserErrors: string[] = [];
@@ -79,6 +112,10 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
         opdId: null,
         active: true,
       });
+    if (url.pathname === "/rest/v1/rpc/kskk_run_ews") {
+      ewsRuns++;
+      return reply(0);
+    }
     if (url.pathname === "/rest/v1/rpc/kskk_apply_changes") {
       if (denyWrite)
         return reply(
@@ -118,6 +155,9 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
         date: "2026-12-10",
         activityId: null,
         lhpId: null,
+        documentId: null,
+        reportId: null,
+        decisionId: null,
         ...request.postDataJSON(),
       });
       return reply(null, 201);
@@ -144,6 +184,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   await page.getByLabel("Password", { exact: true }).fill("correct-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
   await expect(page.getByText("Selamat Datang di SI-KSKK")).toBeVisible();
+  expect(ewsRuns).toBeGreaterThan(0);
   await page.goto("/perencanaan");
   await page.getByRole("button", { name: "Tambah ROK", exact: true }).click();
   let dialog = page.getByRole("dialog");
@@ -223,5 +264,49 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   await expect(
     page.getByRole("cell", { name: "Dokumen dari database", exact: true }),
   ).toBeVisible();
+
+  await page.goto("/alur-kerja?tab=kalender&year=2027");
+  const renja = page.getByRole("row", { name: /^2\.5 Bab II Penetapan Renja PD/ });
+  await expect(renja).toContainText(/terkunci/i);
+  await page
+    .getByRole("row", { name: /^2\.5 Bab II SE Bupati/ })
+    .getByRole("button", { name: "Detail" })
+    .click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Draf SE");
+  await dialog.getByRole("button", { name: "Buat draf", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("Draf dibuat");
+  expect(tables.stage_documents).toMatchObject([
+    { stageId: "se-renja", year: "2027", opdId: null, status: "Draf" },
+  ]);
   expect(browserErrors).toEqual([]);
 });
+
+function stage(
+  id: string,
+  sort: number,
+  name: string,
+  patch: Record<string, unknown>,
+) {
+  return {
+    id,
+    phase: "perencanaan",
+    dimension: "II",
+    reference: "2.5",
+    sort,
+    name,
+    output: name,
+    scope: "opd",
+    author: "OPD",
+    verifier: null,
+    approver: "BUPATI",
+    yearOffset: -1,
+    dueMonth: null,
+    dueDay: null,
+    dueNote: "",
+    prerequisites: [],
+    workspace: null,
+    version: 1,
+    ...patch,
+  };
+}

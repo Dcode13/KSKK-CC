@@ -1,10 +1,17 @@
 import { getSupabase } from "./client";
 import {
+  defaultSettings,
   type Activity,
   type AppState,
   type Evidence,
+  type EvidenceTarget,
+  type KskkDecision,
+  type KskkReport,
   type Organization,
   type Profile,
+  type Stage,
+  type StageDocument,
+  type StageUnlock,
 } from "./types";
 
 const PAGE_SIZE = 500;
@@ -93,6 +100,11 @@ export async function loadState(): Promise<AppState> {
     sections,
     evidence,
     reads,
+    stages,
+    stageDocuments,
+    stageUnlocks,
+    reports,
+    decisions,
   ] = await Promise.all([
     all<Activity>("activities"),
     all<AppState["milestones"][number]>("milestones"),
@@ -105,35 +117,58 @@ export async function loadState(): Promise<AppState> {
     all<AppState["sections"][number]>("section_rows"),
     all<Evidence>("evidence"),
     all<{ notification_id: string }>("notification_reads", "notification_id"),
+    all<Stage>("stages", "sort"),
+    all<StageDocument>("stage_documents"),
+    all<StageUnlock>("stage_unlocks"),
+    all<KskkReport>("kskk_reports"),
+    all<KskkDecision>("kskk_decisions"),
   ]);
   if (!settings[0])
     throw new Error(
       "Pengaturan database belum tersedia. Jalankan migrasi Supabase.",
     );
+  const files = (key: keyof Evidence, id: string) =>
+    evidence.filter((e) => e[key] === id);
   const withEvidence = activities.map((a) => ({
     ...a,
-    evidence: evidence.filter((e) => e.activityId === a.id),
+    evidence: files("activityId", a.id),
   }));
   return {
     activities: withEvidence,
     milestones,
     warnings,
     procurement,
-    lhp: lhp.map((l) => ({
-      ...l,
-      evidence: evidence.filter((e) => e.lhpId === l.id),
-    })),
-    notifications: notifications.map((n) => ({
-      ...n,
-      read: reads.some((r) => r.notification_id === n.id),
-    })),
-    settings: settings[0],
+    lhp: lhp.map((l) => ({ ...l, evidence: files("lhpId", l.id) })),
+    notifications: notifications
+      .map((n) => ({
+        ...n,
+        read: reads.some((r) => r.notification_id === n.id),
+      }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    settings: { ...defaultSettings, ...settings[0] },
     opd: organizationScores(
       opd,
       withEvidence.filter((a) => a.year === settings[0].year),
     ),
     sections,
+    stages,
+    stageDocuments: stageDocuments.map((d) => ({
+      ...d,
+      evidence: files("documentId", d.id),
+    })),
+    stageUnlocks,
+    reports: reports.map((r) => ({ ...r, evidence: files("reportId", r.id) })),
+    decisions: decisions.map((d) => ({
+      ...d,
+      evidence: files("decisionId", d.id),
+    })),
   };
+}
+/** Evaluasi EWS harian (sekali per hari WITA); Tim Pengendali dapat memaksa ulang. */
+export async function runDailyEws(force = false) {
+  const { data, error } = await getSupabase().rpc("kskk_run_ews", { force });
+  if (error) throw error;
+  return Number(data ?? 0);
 }
 type RecordData = { id: string; version?: number; [key: string]: unknown };
 type Change = {
@@ -153,16 +188,20 @@ function writable(row: RecordData) {
 }
 export function stateChanges(before: AppState, after: AppState): Change[] {
   const changes: Change[] = [];
-  for (const key of [
-    "activities",
-    "milestones",
-    "warnings",
-    "procurement",
-    "lhp",
-    "sections",
-    "settings",
+  for (const [key, table] of [
+    ["activities", "activities"],
+    ["milestones", "milestones"],
+    ["warnings", "warnings"],
+    ["procurement", "procurement"],
+    ["lhp", "lhp"],
+    ["sections", "section_rows"],
+    ["settings", "settings"],
+    ["stages", "stages"],
+    ["stageDocuments", "stage_documents"],
+    ["stageUnlocks", "stage_unlocks"],
+    ["reports", "kskk_reports"],
+    ["decisions", "kskk_decisions"],
   ] as const) {
-    const table = key === "sections" ? "section_rows" : key;
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
     ) as RecordData[];
@@ -213,10 +252,20 @@ const allowedTypes = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ];
-export async function uploadEvidence(
-  file: File,
-  target: { activityId: string } | { lhpId: string },
-) {
+const evidenceFolders: Record<string, string> = {
+  activityId: "activities",
+  lhpId: "lhp",
+  documentId: "documents",
+  reportId: "reports",
+  decisionId: "decisions",
+};
+export function evidencePath(target: EvidenceTarget, id: string) {
+  const [key, parent] = Object.entries(target)[0] as [string, string];
+  // Matches the evidence_path constraint: only LHP numbers contain slashes.
+  const folder = key === "lhpId" ? parent.replaceAll("/", "_") : parent;
+  return `${evidenceFolders[key]}/${folder}/${id}`;
+}
+export async function uploadEvidence(file: File, target: EvidenceTarget) {
   if (
     !allowedTypes.includes(file.type) ||
     file.size === 0 ||
@@ -226,10 +275,7 @@ export async function uploadEvidence(
       "Gunakan PDF, JPG, PNG, DOCX, atau XLSX dengan ukuran 1 byte–10 MB.",
     );
   const id = crypto.randomUUID();
-  const path =
-    "activityId" in target
-      ? `activities/${target.activityId}/${id}`
-      : `lhp/${target.lhpId.replaceAll("/", "_")}/${id}`;
+  const path = evidencePath(target, id);
   const db = getSupabase();
   const { error: metadataError } = await db
     .from("evidence")

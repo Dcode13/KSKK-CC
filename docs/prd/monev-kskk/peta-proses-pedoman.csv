@@ -1,0 +1,38 @@
+﻿pedoman_section,process_name,dimension_no,pdf_pages,printed_pages,table_pdf_pages,step_count,steps_mapped_to_excel,unmapped_step_numbers
+2.1,RPJMD,1,10-12,7-9,11;12,7,6,5
+2.2,Renstra PD,1,13-16,10-13,15;16,8,7,3
+2.3,RKPD,1,17-19,14-16,18;19,7,7,
+2.4,RKPD Perubahan,1,20-21,17-18,21,6,3,2;4;6
+2.5,Renja PD,1,22-23,19-20,23,6,4,2;5
+2.6,Renja PD Perubahan,1,24-25,21-22,25,5,2,1;2;4
+2.7,Integrasi Pokir DPRD,1,26-27,23-24,27,5,4,5
+2.8,Musdes dan RKPDes,1,28-29,25-26,29,2,2,
+2.9,Data Sektoral,1,30-32,27-29,31;32,7,6,2
+3.1,SSH Reguler,2,34-36,31-33,35;36,7,6,4
+3.2,SSH Perubahan,2,37-39,34-36,38;39,6,4,2;4
+3.3,KUA-PPAS dan APBD,2,40-42,37-39,41;42,7,7,
+3.4,APBD Perubahan,2,43-45,40-42,44;45,7,5,3;7
+3.5,APBDes,2,46-48,43-45,47;48,5,4,2
+4.1,Administrasi Pelaksana Kegiatan,3,50-51,47-48,51,4,4,
+4.2,Persiapan Pengadaan dan RUP,3,52-54,49-51,54,5,4,3
+4.3,Pemilihan Penyedia,3,55-56,52-53,56,1,1,
+4.4,Kontrak PBJ,3,57-59,54-56,59,3,3,
+4.5,Pelaksanaan dan Pengendalian PBJ,3,60-63,57-60,62;63,7,4,3;5;6
+4.6,Monitoring dan Evaluasi Kegiatan,3,64-67,61-64,66;67,6,6,
+4.7,Serah Terima,3,68-70,65-67,70,3,3,
+4.8,Bantuan dan Hibah,3,71-74,68-71,73;74,5,4,3
+5.1,Transparansi Pelayanan,4,76-79,73-76,78;79,5,5,
+5.2,Penyederhanaan dan Anti-Pungli,4,80-82,77-79,82,4,4,
+5.3,Akuntabilitas Pelayanan,4,83-86,80-83,85;86,5,5,
+6.1,Reformasi dan Analisis Jabatan,5,88-90,85-87,89;90,4,4,
+6.2,Manajemen ASN Berbasis Merit,5,91-93,88-90,92;93,6,5,1
+7.1,Penataan BMD,6,95-98,92-95,97;98,6,6,
+8.1,Optimalisasi PAD,7,101-105,98-102,103;104;105,13,13,
+9.1,Pendampingan APIP dalam PBJ,8,108-111,105-108,110;111,7,6,4
+9.2,Tindak Lanjut LHP,8,112-114,109-111,114,4,4,
+10.1,Pelaporan dan Evaluasi KSKK,9,117-118,114-115,118,4,4,
+10.2,LKPJ,9,119-121,116-118,120;121,9,6,2;3;7
+10.3,LKPD,9,122-124,119-121,123;124,10,6,3;6;8;9
+10.4,LAKIP,9,125-126,122-123,126,5,5,
+10.5,LPPD,9,127-129,124-126,128;129,5,5,
+10.6,Pertanggungjawaban APBDes,9,130-133,127-130,132;133,5,4,2

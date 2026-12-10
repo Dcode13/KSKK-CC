@@ -15,6 +15,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useStore, money, percent, score, date } from "./store";
+import { ActionSummary } from "./workflow";
 export function TrendChart() {
   const { state } = useStore();
   const months = state.opd.map((o) => o.short.replace("Dinas ", ""));
@@ -153,14 +154,14 @@ export function Dashboard() {
       icon: TrendingUp,
     },
     {
-      title: "Kepatuhan Waktu",
+      title: "Capaian Syarat Kecepatan",
       value: percent(timeCompliance),
       note: "Kegiatan belum terlambat atau selesai",
       color: "purple",
       icon: Clock,
     },
     {
-      title: "Kepatuhan Evidence",
+      title: "Capaian Syarat Ketepatan",
       value: percent(documents),
       note: "Kegiatan dengan berkas pendukung",
       color: "teal",
@@ -190,6 +191,17 @@ export function Dashboard() {
     caution = ranking.filter((o) => o.value >= 60 && o.value < 75).length;
   const green = (good / (ranking.length || 1)) * 100,
     yellow = ((good + caution) / (ranking.length || 1)) * 100;
+  const critical = state.warnings
+    .filter((w) => !w.resolved && ["Critical", "Overdue"].includes(w.status))
+    .sort((a, b) =>
+      a.status === b.status
+        ? a.deadline.localeCompare(b.deadline)
+        : a.status === "Overdue"
+          ? -1
+          : 1,
+    );
+  const activityName = (id: string) =>
+    state.activities.find((a) => a.id === id)?.name ?? id;
   const agenda = [...activities]
     .filter((a) => a.physical < 100)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
@@ -285,6 +297,37 @@ export function Dashboard() {
           </article>
         ))}
       </section>
+      <section className="dashboard-v2-grid dashboard-v2-grid-actions">
+        <ActionSummary />
+        <article className="dashboard-v2-card">
+          <div className="dashboard-v2-card-head between">
+            <h3>
+              <ShieldAlert size={18} />
+              Warning Critical & Overdue
+            </h3>
+            <Link href="/early-warning" className="dashboard-v2-linkbtn">
+              Early Warning Center →
+            </Link>
+          </div>
+          <div className="dashboard-v2-agenda">
+            {critical.slice(0, 5).map((w) => (
+              <Link
+                className="dashboard-v2-agenda-item"
+                key={w.id}
+                href={`/early-warning?q=${encodeURIComponent(w.id)}`}
+              >
+                <strong>{w.status}</strong>
+                <span>
+                  {activityName(w.activityId)} · {w.type}
+                </span>
+              </Link>
+            ))}
+            {!critical.length && (
+              <p className="muted">Tidak ada warning Critical atau Overdue.</p>
+            )}
+          </div>
+        </article>
+      </section>
       <section className="dashboard-v2-grid dashboard-v2-grid-top">
         <article className="dashboard-v2-card">
           <div className="dashboard-v2-card-head">
@@ -360,9 +403,10 @@ export function Dashboard() {
                   (a) =>
                     a.physical < 100 &&
                     a.deadline >= today &&
-                    (Date.parse(a.deadline) - Date.parse(today)) / 86400000 < 7,
+                    (Date.parse(a.deadline) - Date.parse(today)) / 86400000 <=
+                      state.settings.warningDays,
                 ).length,
-                "Kegiatan dengan deadline < 7 hari",
+                `Kegiatan dengan deadline ≤ ${state.settings.warningDays} hari`,
               ],
               [
                 activities.filter((a) => a.deadline < today && a.physical < 100)

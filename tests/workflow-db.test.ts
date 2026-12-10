@@ -1,0 +1,493 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createDatabase } from "./support/database";
+import { organizationScores } from "../src/lib/supabase/repository";
+import type { Activity, Organization } from "../src/lib/supabase/types";
+
+const users = {
+  admin: ["Admin KSKK", null],
+  bupati: ["Pimpinan Daerah", null],
+  tim: ["Tim Pengendali KSKK", null],
+  bappeda: ["Bappeda", null],
+  bpkad: ["BPKAD/TAPD", null],
+  apip: ["Inspektorat/APIP", null],
+  kepala: ["Kepala OPD", "pupr"],
+  operator: ["Operator OPD", "pupr"],
+  other: ["Operator OPD", "pendidikan"],
+} as const;
+type User = keyof typeof users;
+const ids = Object.fromEntries(
+  Object.keys(users).map((name, i) => [
+    name,
+    `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
+  ]),
+) as Record<User, string>;
+
+test("workflow: gates, document flow, reports, decisions, and EWS", async (t) => {
+  const db = await createDatabase();
+  try {
+    for (const [name, [role, opd]] of Object.entries(users)) {
+      const id = ids[name as User];
+      await db.query("insert into auth.users(id,email) values ($1,$2)", [
+        id,
+        `${name}@example.test`,
+      ]);
+      await db.query(
+        'update public.profiles set name=$1,role=$2,"opdId"=$3,active=true where id=$4',
+        [name, role, opd, id],
+      );
+    }
+    const row = async (sql: string, params: unknown[] = []) =>
+      (await db.query<Record<string, unknown>>(sql, params)).rows[0];
+    const count = async (sql: string, params: unknown[] = []) =>
+      Number((await row(`select count(*)::int as n from (${sql}) x`, params)).n);
+    const as = (user: User) =>
+      db.query("select set_config('request.jwt.claim.sub',$1,true)", [
+        ids[user],
+      ]);
+    const rpc = (changes: unknown[]) =>
+      db.query("select public.kskk_apply_changes($1::jsonb)", [
+        JSON.stringify(changes),
+      ]);
+    const insert = (table: string, record: Record<string, unknown>) =>
+      rpc([{ table, operation: "insert", id: record.id, record }]);
+    const update = async (
+      table: string,
+      id: string,
+      record: Record<string, unknown>,
+    ) => {
+      const { version } = await row(
+        `select version from public.${table} where id=$1`,
+        [id],
+      );
+      return rpc([
+        {
+          table,
+          operation: "update",
+          id,
+          version,
+          record: { id, ...record },
+        },
+      ]);
+    };
+    const attach = (column: string, parent: string, folder: string) =>
+      db.query(
+        `insert into public.evidence(id,"${column}",name,path,size,mime) values ($1,$2,'dokumen.pdf',$3,100,'application/pdf')`,
+        [`file-${parent}`, parent, `${folder}/${parent}/file-${parent}`],
+      );
+    const reject = async (action: () => Promise<unknown>, code?: string) => {
+      await db.exec("savepoint expected_error");
+      await assert.rejects(action, (e: unknown) => {
+        if (code && (e as { code: string }).code !== code)
+          throw new Error(
+            `Expected ${code}, received ${(e as { code: string }).code}: ${(e as Error).message}`,
+          );
+        return true;
+      });
+      await db.exec("rollback to expected_error; release expected_error");
+    };
+    // Superuser setup bypasses workflow guards, as seeds and migrations do.
+    const decided = (stage: string, year: string, opd: string | null) =>
+      db.query(
+        `insert into public.stage_documents(id,"stageId",year,"opdId",title,status) values ($1,$2,$3,$4,$2,'Ditetapkan')`,
+        [`${stage}-${year}-${opd ?? "daerah"}`, stage, year, opd],
+      );
+    const check = (name: string, action: () => Promise<void>) =>
+      t.test(name, async () => {
+        await db.exec("begin");
+        try {
+          await action();
+        } finally {
+          await db.exec("reset role; rollback");
+        }
+      });
+    const authenticated = () => db.exec("set local role authenticated");
+
+    await check("the Renja workspace opens only after the SE Bupati is issued", async () => {
+      await authenticated();
+      await as("operator");
+      const renjaTeam = {
+        id: "sk-pupr",
+        stageId: "sk-tim-renja-pd",
+        year: "2027",
+        opdId: "pupr",
+        title: "SK Tim Renja PUPR",
+      };
+      await reject(() => insert("stage_documents", renjaTeam), "P0001");
+      await reject(
+        () =>
+          insert("stage_documents", {
+            id: "se",
+            stageId: "se-renja",
+            year: "2027",
+            title: "SE",
+          }),
+        "42501",
+      );
+      await as("bupati");
+      await insert("stage_documents", {
+        id: "se",
+        stageId: "se-renja",
+        year: "2027",
+        title: "SE Bupati Renja 2027",
+      });
+      await reject(() => update("stage_documents", "se", { status: "Ditetapkan" }), "23514");
+      await attach("documentId", "se", "documents");
+      await update("stage_documents", "se", {
+        status: "Ditetapkan",
+        decreeNumber: "800/01/SE/2026",
+      });
+      assert.equal(
+        (await row("select status from public.stage_documents where id='se'")).status,
+        "Ditetapkan",
+      );
+      await as("operator");
+      await insert("stage_documents", renjaTeam);
+      assert.equal(
+        (await row("select status from public.stage_documents where id='sk-pupr'")).status,
+        "Draf",
+      );
+    });
+
+    await check("Renja PD moves through verification, revision, and approval", async () => {
+      await decided("rancangan-renja-pd", "2027", "pupr");
+      await decided("perbup-rkpd", "2027", null);
+      await authenticated();
+      await as("operator");
+      await insert("stage_documents", {
+        id: "renja",
+        stageId: "renja-pd",
+        year: "2027",
+        opdId: "pupr",
+        title: "Renja PUPR 2027",
+        approvedBy: ids.bupati,
+        status: "Draf",
+      });
+      assert.equal(
+        (await row(`select "approvedBy" from public.stage_documents where id='renja'`)).approvedBy,
+        null,
+      );
+      await reject(() => update("stage_documents", "renja", { status: "Diajukan" }), "23514");
+      await attach("documentId", "renja", "documents");
+      await update("stage_documents", "renja", { status: "Diajukan" });
+      await reject(() => update("stage_documents", "renja", { title: "Changed" }), "42501");
+      await reject(() => update("stage_documents", "renja", { status: "Diverifikasi" }), "42501");
+      await as("bupati");
+      await reject(() => update("stage_documents", "renja", { status: "Ditetapkan" }), "23514");
+      await as("bappeda");
+      await reject(() => update("stage_documents", "renja", { status: "Revisi" }), "23514");
+      await update("stage_documents", "renja", {
+        status: "Revisi",
+        reviewNote: "Program prioritas belum selaras dengan RKPD.",
+      });
+      await as("operator");
+      await update("stage_documents", "renja", { title: "Renja PUPR 2027 (revisi)" });
+      await update("stage_documents", "renja", { status: "Diajukan" });
+      await as("bappeda");
+      await update("stage_documents", "renja", { status: "Diverifikasi" });
+      await as("other");
+      assert.equal(await count("select * from public.stage_documents where id='renja'"), 0);
+      await as("bupati");
+      await update("stage_documents", "renja", {
+        status: "Ditetapkan",
+        decreeNumber: "Kepbup 050/12/2026",
+      });
+      const done = await row("select * from public.stage_documents where id='renja'");
+      assert.equal(done.status, "Ditetapkan");
+      assert.equal(done.decreeNumber, "Kepbup 050/12/2026");
+      assert.equal(done.approvedBy, ids.bupati);
+      const history = done.history as { to: string; name: string }[];
+      assert.deepEqual(
+        history.map((h) => h.to),
+        ["Draf", "Diajukan", "Revisi", "Diajukan", "Diverifikasi", "Ditetapkan"],
+      );
+      assert.equal(history[2].name, "bappeda");
+      assert.ok(
+        await count(
+          "select * from public.notifications where route = '/alur-kerja?doc=renja' and title = 'DITETAPKAN'",
+        ),
+      );
+      await as("operator");
+      await reject(() => update("stage_documents", "renja", { title: "Late edit" }), "42501");
+      const deleted = await db.query("delete from public.evidence where id='file-renja' returning id");
+      assert.equal(deleted.rows.length, 0);
+      // ROK for TA 2027 opens once the Renja PD is approved.
+      await insert("activities", {
+        id: "act-2027",
+        code: "ROK-2027-001",
+        opdId: "pupr",
+        program: "Program",
+        name: "Kegiatan 2027",
+        budget: 1,
+        start: "2027-01-01",
+        deadline: "2027-12-31",
+        year: "2027",
+      });
+      await as("other");
+      await reject(
+        () =>
+          insert("activities", {
+            id: "act-2027-b",
+            code: "ROK-2027-002",
+            opdId: "pendidikan",
+            program: "Program",
+            name: "Kegiatan 2027",
+            budget: 1,
+            start: "2027-01-01",
+            deadline: "2027-12-31",
+            year: "2027",
+          }),
+        "P0001",
+      );
+    });
+
+    await check("Tim Pengendali can force-open a gate with a recorded reason", async () => {
+      await authenticated();
+      const unlock = {
+        id: "unlock-1",
+        stageId: "usulan-ssh",
+        year: "2027",
+        opdId: "pupr",
+        reason: "SK Tim SSH ditetapkan di luar sistem.",
+      };
+      await as("operator");
+      await reject(() => insert("stage_unlocks", unlock), "42501");
+      await as("tim");
+      await insert("stage_unlocks", unlock);
+      assert.equal(
+        (await row("select created_by from public.stage_unlocks where id='unlock-1'")).created_by,
+        ids.tim,
+      );
+      await reject(
+        () => rpc([{ table: "stage_unlocks", operation: "delete", id: "unlock-1", version: 1 }]),
+        "42501",
+      );
+      await as("operator");
+      await insert("stage_documents", {
+        id: "ssh",
+        stageId: "usulan-ssh",
+        year: "2027",
+        opdId: "pupr",
+        title: "Usulan SSH PUPR",
+      });
+      await as("other");
+      await reject(
+        () =>
+          insert("stage_documents", {
+            id: "ssh-2",
+            stageId: "usulan-ssh",
+            year: "2027",
+            opdId: "pendidikan",
+            title: "Usulan SSH",
+          }),
+        "P0001",
+      );
+    });
+
+    await check("kabupaten-wide stages wait for every OPD's prerequisite", async () => {
+      const gate = async () =>
+        (await row("select private.stage_gate_open('lkpd','2026',null) as open")).open;
+      assert.equal(await gate(), false);
+      const opds = (await db.query<{ id: string }>("select id from public.opd")).rows;
+      for (const { id } of opds.slice(1)) await decided("lk-opd", "2026", id);
+      assert.equal(await gate(), false);
+      await decided("lk-opd", "2026", opds[0].id);
+      assert.equal(await gate(), true);
+    });
+
+    await check("only Tim Pengendali changes stage deadlines", async () => {
+      await authenticated();
+      await as("tim");
+      await update("stages", "renja-pd", { dueDay: 31 });
+      await reject(() => update("stages", "renja-pd", { name: "Changed" }), "42501");
+      await as("operator");
+      await reject(() => update("stages", "renja-pd", { dueDay: 1 }), "40001");
+      await as("tim");
+      await update("settings", "global", { weights: [40, 20, 20, 20], ewsThresholds: [3, 8, 15] });
+      await as("bupati");
+      await reject(() => update("settings", "global", { weights: [25, 25, 25, 25] }), "40001");
+    });
+
+    await check("Bappeda and BPKAD read every OPD but do not change activities", async () => {
+      await authenticated();
+      await as("bappeda");
+      assert.equal(await count("select * from public.activities"), 156);
+      await reject(() => update("activities", "act-1", { note: "x" }), "40001");
+      assert.equal(await count("select * from public.kskk_decisions"), 0);
+    });
+
+    await check("Laporan KSKK PD is computed from system data and evaluated by Tim", async () => {
+      await authenticated();
+      await as("operator");
+      await insert("kskk_reports", {
+        id: "report",
+        opdId: "pupr",
+        period: "2026-11",
+        note: "Kendala cuaca.",
+        value: 99,
+      });
+      let report = await row(`select *, "dueDate"::text as due from public.kskk_reports where id='report'`);
+      assert.equal(report.value, null);
+      assert.equal(report.due, "2026-12-10");
+      await reject(() => update("kskk_reports", "report", { status: "Dikirim" }), "42501");
+      await as("kepala");
+      await update("kskk_reports", "report", { status: "Dikirim", value: 99 });
+      report = await row("select * from public.kskk_reports where id='report'");
+      const live = await row("select * from private.kskk_indicators('pupr','2026')");
+      assert.equal(Number(report.budget), Number(Number(live.budget).toFixed(2)));
+      assert.equal(Number(report.activities), Number(live.total));
+      const expected =
+        (Number(report.budget) + Number(report.physical) + Number(report.speed) + Number(report.accuracy)) / 4;
+      assert.ok(Math.abs(Number(report.value) - expected) < 0.02);
+      await as("operator");
+      await reject(() => update("kskk_reports", "report", { note: "Edit" }), "42501");
+      await as("tim");
+      await reject(() => update("kskk_reports", "report", { status: "Draf" }), "23514");
+      await reject(() => update("kskk_reports", "report", { status: "Dievaluasi" }), "23514");
+      await update("kskk_reports", "report", {
+        status: "Dievaluasi",
+        category: "Perlu Perhatian",
+        recommendation: "Percepat realisasi fisik.",
+      });
+      await reject(() => update("kskk_reports", "report", { recommendation: "x" }), "42501");
+      assert.ok(
+        await count("select * from public.notifications where route like '/evaluasi?tab=laporan%'"),
+      );
+    });
+
+    await check("SQL report indicators match the dashboard scoring", async () => {
+      const activities = (
+        await db.query<Activity>(`select a.*, coalesce((select jsonb_agg(e) from public.evidence e where e."activityId" = a.id), '[]') as evidence from public.activities a where year = '2026'`)
+      ).rows.map((a) => ({
+        ...a,
+        budget: Number(a.budget),
+        physical: Number(a.physical),
+        financial: Number(a.financial),
+        // PostgREST returns dates as YYYY-MM-DD strings; PGlite returns Date objects.
+        deadline: (a.deadline as unknown as Date).toISOString().slice(0, 10),
+      }));
+      const orgs = (await db.query<Organization>("select * from public.opd")).rows;
+      for (const org of organizationScores(orgs, activities)) {
+        const sql = await row("select * from private.kskk_indicators($1,'2026')", [org.id]);
+        const values = [sql.budget, sql.physical, sql.speed, sql.accuracy].map((v) => Number(v ?? 0));
+        values.forEach((v, i) => assert.ok(Math.abs(v - org.scores[i]) < 1e-6, `${org.id} aspek ${i}`));
+      }
+    });
+
+    await check("rewards and sanctions need a Keputusan Bupati", async () => {
+      await authenticated();
+      const proposal = {
+        id: "award",
+        kind: "Penghargaan",
+        period: "2026-11",
+        opdId: "pupr",
+        basis: "Nilai KSKK tertinggi periode November.",
+      };
+      await as("kepala");
+      await reject(() => insert("kskk_decisions", proposal), "42501");
+      await as("tim");
+      await insert("kskk_decisions", proposal);
+      await reject(
+        () => update("kskk_decisions", "award", { status: "Ditetapkan", decreeNumber: "1" }),
+        "42501",
+      );
+      await as("bupati");
+      await reject(() => update("kskk_decisions", "award", { status: "Ditetapkan" }), "23514");
+      await reject(
+        () => update("kskk_decisions", "award", { status: "Ditetapkan", decreeNumber: "Kepbup 1" }),
+        "23514",
+      );
+      await attach("decisionId", "award", "decisions");
+      await reject(
+        () =>
+          update("kskk_decisions", "award", {
+            status: "Ditetapkan",
+            decreeNumber: "Kepbup 1",
+            basis: "Changed",
+          }),
+        "42501",
+      );
+      await update("kskk_decisions", "award", { status: "Ditetapkan", decreeNumber: "Kepbup 1" });
+      assert.equal(
+        (await row("select status from public.kskk_decisions where id='award'")).status,
+        "Ditetapkan",
+      );
+      await reject(() => update("kskk_decisions", "award", { decreeNumber: "Kepbup 2" }), "42501");
+      await as("other");
+      assert.equal(await count("select * from public.kskk_decisions"), 0);
+      await as("operator");
+      assert.equal(await count("select * from public.kskk_decisions"), 1);
+    });
+
+    await check("OPD records corrective actions; only Tim closes warnings", async () => {
+      await authenticated();
+      await as("operator");
+      await update("warnings", "EW-2026-001", { action: "Menambah tenaga kerja." });
+      await reject(() => update("warnings", "EW-2026-001", { resolved: true }), "42501");
+      await reject(() => update("warnings", "EW-2026-001", { status: "Warning" }), "42501");
+      await as("tim");
+      const open = (await row(
+        `select w.id from public.warnings w join public.activities a on a.id = w."activityId" where not w.resolved and w.action = '' limit 1`,
+      )).id as string;
+      await reject(() => update("warnings", open, { resolved: true }), "23514");
+      await update("warnings", "EW-2026-001", { resolved: true });
+      const closed = await row("select history from public.warnings where id='EW-2026-001'");
+      assert.match(JSON.stringify(closed.history), /Ditutup setelah tindakan korektif diverifikasi oleh tim/);
+    });
+
+    await check("the EWS engine derives status and escalates warnings", async () => {
+      await authenticated();
+      await as("operator");
+      await update("activities", "act-1", {
+        target: 70,
+        physical: 40,
+        financialTarget: 65,
+        financial: 49,
+        deadline: "2030-06-30",
+      });
+      assert.equal((await row("select status from public.activities where id='act-1'")).status, "Critical");
+      const open = async () =>
+        Object.fromEntries(
+          (
+            await db.query<{ type: string; status: string }>(
+              `select type, status from public.warnings where "activityId"='act-1' and not resolved`,
+            )
+          ).rows.map((w) => [w.type, w.status]),
+        );
+      assert.deepEqual(await open(), {
+        "Deviasi fisik": "Critical",
+        "Deviasi keuangan": "At Risk",
+        "Evidence tidak lengkap": "Warning",
+      });
+      await update("activities", "act-1", { physical: 75, financial: 70 });
+      assert.equal((await row("select status from public.activities where id='act-1'")).status, "Warning");
+      assert.equal((await open())["Deviasi fisik"], "Critical");
+      await attach("activityId", "act-1", "activities");
+      assert.equal((await row("select status from public.activities where id='act-1'")).status, "On Track");
+      await update("activities", "act-1", { deadline: "2026-01-31" });
+      assert.equal((await row("select status from public.activities where id='act-1'")).status, "Overdue");
+      assert.equal((await open())["Deadline kritis"], "Overdue");
+      await reject(() => db.query("select public.kskk_run_ews(true)"), "42501");
+      const first = Number((await row("select public.kskk_run_ews() as n")).n);
+      assert.ok(first > 100);
+      assert.equal(Number((await row("select public.kskk_run_ews() as n")).n), 0);
+      await as("tim");
+      assert.equal(Number((await row("select public.kskk_run_ews(true) as n")).n), first);
+    });
+
+    await check("pg_cron runs the daily EWS without a user session; users cannot call it directly", async () => {
+      // Sesi pemilik tanpa JWT, sama seperti job pg_cron yang dijadwalkan dari SQL Editor.
+      const total = Number((await row("select private.kskk_ews_daily() as n")).n);
+      assert.ok(total > 100);
+      assert.equal(await count("select 1 from public.ews_runs"), 1);
+      assert.equal(Number((await row("select private.kskk_ews_daily() as n")).n), 0);
+      assert.ok((await count(`select 1 from public.warnings where type = 'Evidence tidak lengkap'`)) > 0);
+      await authenticated();
+      await as("tim");
+      await reject(() => db.query("select private.kskk_ews_daily(true)"), "42501");
+      assert.equal(Number((await row("select public.kskk_run_ews() as n")).n), 0);
+    });
+  } finally {
+    await db.close();
+  }
+});
