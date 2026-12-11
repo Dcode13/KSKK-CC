@@ -11,6 +11,7 @@ export const roles = [
   "Inspektorat/APIP",
   "Bappeda",
   "BPKAD/TAPD",
+  "Tim Penyusun Renja",
 ] as const;
 export type Role = (typeof roles)[number];
 export type Versioned = {
@@ -41,6 +42,7 @@ export type EvidenceTarget =
 export type StageRole =
   | "BUPATI"
   | "TIM"
+  | "TIM_RENJA"
   | "SEKDA"
   | "BAPPEDA"
   | "BPKAD"

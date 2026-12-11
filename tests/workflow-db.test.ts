@@ -15,6 +15,7 @@ const users = {
   operator: ["Operator OPD", "pupr"],
   other: ["Operator OPD", "pendidikan"],
   sekda: ["Sekretaris Daerah", null],
+  penyusun: ["Tim Penyusun Renja", "pupr"],
 } as const;
 type User = keyof typeof users;
 const ids = Object.fromEntries(
@@ -162,6 +163,78 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await as("operator");
       await insert("stage_documents", renjaTeam);
       assert.equal((await row("select status from public.stage_documents where id='sk-pupr'")).status, "Draf");
+    });
+
+    await check("each PD's operator is its Tim Penyusun Renja: it drafts the Rancangan Awal, and only its Kepala PD sets it", async () => {
+      await decided("se-renja", "2027", null);
+      await decided("sop-rkpd-renja", "2027", null);
+      await authenticated();
+      const awal = {
+        id: "awal",
+        stageId: "rancangan-renja-pd",
+        year: "2027",
+        opdId: "pupr",
+        title: "Rancangan Awal Renja PUPR 2027",
+      };
+      // Tim baru dapat menyusun setelah SK Tim Penyusun ditetapkan Kepala PD.
+      await as("penyusun");
+      await reject(() => insert("stage_documents", awal), "P0001");
+      // SK Tim tetap disusun perangkat daerah, bukan tim yang dibentuknya.
+      await reject(
+        () => insert("stage_documents", { id: "sk", stageId: "sk-tim-renja-pd", year: "2027", opdId: "pupr", title: "SK Tim" }),
+        "42501",
+      );
+      await as("operator");
+      await insert("stage_documents", { id: "sk", stageId: "sk-tim-renja-pd", year: "2027", opdId: "pupr", title: "SK Tim" });
+      await attach("documentId", "sk", "documents");
+      await update("stage_documents", "sk", { status: "Diajukan" });
+      await as("kepala");
+      await update("stage_documents", "sk", { status: "Ditetapkan", decreeNumber: "SK 050/03/2027" });
+
+      // Rancangan Awal disusun Tim Penyusun Renja: operator PD-nya, dibantu akun anggota tambahan.
+      // Kepala PD menetapkan, bukan menyusun; operator dan anggota PD lain ditolak.
+      await as("kepala");
+      await reject(() => insert("stage_documents", { ...awal, id: "awal-kepala" }), "42501");
+      await as("other");
+      await reject(() => insert("stage_documents", { ...awal, id: "awal-lain" }), "42501");
+      await as("penyusun");
+      await reject(() => insert("stage_documents", { ...awal, id: "awal-lain", opdId: "pendidikan" }), "42501");
+      await as("operator");
+      await insert("stage_documents", awal);
+      await reject(() => update("stage_documents", "awal", { status: "Diajukan" }), "23514");
+      await as("penyusun");
+      await update("stage_documents", "awal", { title: "Rancangan Awal Renja PUPR 2027 (lengkap)" });
+      await attach("documentId", "awal", "documents");
+      await as("operator");
+      await update("stage_documents", "awal", { status: "Diajukan" });
+      await reject(() => update("stage_documents", "awal", { status: "Ditetapkan" }), "42501");
+      await as("kepala");
+      await update("stage_documents", "awal", { status: "Ditetapkan", decreeNumber: "Rancangan Awal 2027" });
+      const history = (await row("select history from public.stage_documents where id='awal'")).history as {
+        to: string;
+        role: string;
+      }[];
+      assert.deepEqual(
+        history.map((h) => [h.to, h.role]),
+        [
+          ["Draf", "Operator OPD"],
+          ["Diajukan", "Operator OPD"],
+          ["Ditetapkan", "Kepala OPD"],
+        ],
+      );
+
+      // Akun tim hanya membaca PD-nya sendiri dan tidak mengubah data operasional.
+      await as("penyusun");
+      assert.equal(await count(`select * from public.activities where "opdId" <> 'pupr'`), 0);
+      assert.ok(await count(`select * from public.activities where "opdId" = 'pupr'`));
+      assert.equal(await count(`select * from public.stage_documents where "opdId" = 'pupr'`), 2);
+      const [activity] = (await db.query<{ id: string }>(`select id from public.activities where "opdId" = 'pupr' limit 1`)).rows;
+      await reject(() => update("activities", activity.id, { physical: 99 }), "40001");
+      await reject(
+        () => insert("kskk_reports", { id: "lap", opdId: "pupr", period: "2027-01" }),
+        "42501",
+      );
+      await reject(() => insert("stage_documents", { id: "akhir", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }), "42501");
     });
 
     await check("Bappeda verifies the Rancangan Akhir, then the Bupati issues the Renja PD", async () => {

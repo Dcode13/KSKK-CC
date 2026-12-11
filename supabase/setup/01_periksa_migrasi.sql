@@ -3,6 +3,7 @@
 --   1. supabase/migrations/202612100003_workflow_roles.sql
 --   2. supabase/migrations/202612100004_workflow.sql
 --   3. migrasi 202612110001 s.d. 202612110003 (role Sekda dan alur Renja sesuai pedoman)
+--   4. migrasi 202612110006 s.d. 202612110008 (Tim Penyusun Renja PD: operator PD dan anggota tambahan)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -13,6 +14,12 @@ select
           where t.typname = 'kskk_role' and e.enumlabel = 'BPKAD/TAPD')             as role_bpkad,
   exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
           where t.typname = 'kskk_role' and e.enumlabel = 'Sekretaris Daerah')      as role_sekda,
+  exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+          where t.typname = 'kskk_role' and e.enumlabel = 'Tim Penyusun Renja')     as role_tim_penyusun,
+  exists (select 1 from public.stages
+          where id = 'rancangan-renja-pd' and author = 'TIM_RENJA')                 as rancangan_awal_oleh_tim,
+  (select prosrc from pg_proc where oid = 'private.has_stage_role(text,text)'::regprocedure)
+    like '%TIM_RENJA'' and p.role in (''Operator OPD''%'                          as operator_tim_penyusun,
   (select count(*) from public.stages) >= 34                                        as tahapan_lengkap,
   (select count(*) from public.stages where id in ('se-renja', 'sop-rkpd-renja', 'sk-tim-renja-pd',
      'rancangan-renja-pd', 'rancangan-akhir-renja-pd', 'renja-pd'))  = 6             as alur_renja_6_langkah,

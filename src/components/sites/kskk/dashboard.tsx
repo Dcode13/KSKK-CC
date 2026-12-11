@@ -135,6 +135,14 @@ function RoleLayout({ role }: { role: string }) {
           </Row>
         </>
       );
+    case "Tim Penyusun Renja":
+      // Tim hanya menyusun dokumen Renja PD-nya: tugas dan progres Renja.
+      return (
+        <Row>
+          <ActionSummary />
+          <RenjaProgress />
+        </Row>
+      );
     case "Operator OPD":
       return (
         <>

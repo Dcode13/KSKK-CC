@@ -2,14 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   categoryFor,
+  crossOpd,
   cycleFor,
   documentActions,
   documentFileError,
   gateFor,
   hasStageRole,
   inbox,
+  involvedIn,
   pdfOnly,
   previousPeriod,
+  readsOnly,
   renjaSteps,
   renjaYear,
   reportDueDate,
@@ -325,5 +328,67 @@ test("every Renja step takes its document as a PDF", () => {
   assert.match(
     documentFileError(new File([], "kosong.pdf", { type: "application/pdf" }), true) ?? "",
     /10 MB/,
+  );
+});
+
+test("each PD's operator is its Tim Penyusun Renja; extra team accounts draft the Rancangan Awal only", () => {
+  const team = profile("Tim Penyusun Renja", "pupr");
+  const operator = profile("Operator OPD", "pupr");
+  const kepala = profile("Kepala OPD", "pupr");
+  const awal = stage({
+    id: "rancangan-renja-pd",
+    author: "TIM_RENJA",
+    approver: "KEPALA_OPD",
+    dueMonth: 3,
+    dueDay: 1,
+    prerequisites: ["sk-tim-renja-pd"],
+  });
+  const sk = stage({ id: "sk-tim-renja-pd", dueMonth: 2, dueDay: 15 });
+  assert.equal(hasStageRole(team, "TIM_RENJA", "pupr"), true);
+  assert.equal(hasStageRole(team, "TIM_RENJA", "dikbud"), false);
+  assert.equal(hasStageRole(team, "OPD", "pupr"), false);
+  // Operator PD adalah Tim Penyusun PD-nya sendiri; Kepala PD membentuk dan menetapkan, bukan menyusun.
+  assert.equal(hasStageRole(operator, "TIM_RENJA", "pupr"), true);
+  assert.equal(hasStageRole(operator, "TIM_RENJA", "dikbud"), false);
+  assert.equal(hasStageRole(kepala, "TIM_RENJA", "pupr"), false);
+  assert.equal(crossOpd(team), false);
+  assert.equal(readsOnly(team), true);
+  assert.equal(involvedIn(team, awal), true);
+  assert.equal(involvedIn(team, sk), false);
+  // Kepala PD menetapkan, tetapi bukan penyusun.
+  assert.equal(involvedIn(kepala, awal), true);
+  assert.equal(involvedIn(operator, awal), true);
+
+  const draft = doc({ id: "awal", stageId: "rancangan-renja-pd", year: "2028" });
+  const actions = (d: StageDocument, p: Profile) => documentActions(awal, d, p).map((a) => a.to);
+  assert.deepEqual(actions(draft, team), ["Diajukan"]);
+  assert.deepEqual(actions(draft, operator), ["Diajukan"]);
+  assert.deepEqual(actions(draft, profile("Operator OPD", "dikbud")), []);
+  assert.deepEqual(actions(draft, kepala), []);
+  assert.deepEqual(actions(draft, profile("Tim Penyusun Renja", "dikbud")), []);
+  const submitted = { ...draft, status: "Diajukan" as const };
+  assert.deepEqual(actions(submitted, team), []);
+  assert.deepEqual(actions(submitted, operator), []);
+  assert.deepEqual(actions(submitted, kepala), ["Ditetapkan", "Revisi"]);
+
+  // Kotak masuk: Rancangan Awal muncul setelah SK Tim PD-nya ditetapkan; tidak ada tagihan Laporan KSKK PD.
+  const s = (decided: boolean) =>
+    state({
+      stages: [...stages, sk, awal],
+      settings: { ...emptyState().settings, year: "2027" },
+      stageDocuments: decided
+        ? [doc({ id: "sk", stageId: "sk-tim-renja-pd", year: "2028", status: "Ditetapkan" })]
+        : [],
+    });
+  const keys = (decided: boolean, p: Profile) => inbox(s(decided), p, "2027-02-20").map((i) => i.key);
+  assert.deepEqual(keys(false, team), []);
+  assert.deepEqual(keys(true, team), ["stage-rancangan-renja-pd-2028-pupr"]);
+  assert.deepEqual(keys(true, profile("Tim Penyusun Renja", "dikbud")), []);
+  assert.ok(keys(true, operator).includes("stage-rancangan-renja-pd-2028-pupr"));
+  assert.ok(keys(true, operator).includes("report-2027-01"));
+  assert.ok(!keys(true, kepala).includes("stage-rancangan-renja-pd-2028-pupr"));
+  assert.equal(
+    inbox(s(true), team, "2027-02-20")[0].href,
+    "/perencanaan?section=dokumen-perencanaan&year=2028&stage=rancangan-renja-pd&opd=pupr",
   );
 });

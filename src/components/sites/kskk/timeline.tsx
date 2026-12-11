@@ -115,12 +115,15 @@ export function WorkTimeline() {
         link={{ href: planningDocumentsHref, label: "Dokumen Perencanaan" }}
         steps={planning}
       />
-      <Track
-        title={`Timeline Penganggaran · TA ${year}`}
-        note={`SSH, KUA-PPAS, RKA, APBD, dan DPA yang dikerjakan pada ${work} · ${unit}.`}
-        link={{ href: calendarHref, label: "Kalender KSKK" }}
-        steps={budgeting}
-      />
+      {/* Tim Penyusun Renja hanya bekerja pada alur Renja PD-nya. */}
+      {session?.role !== "Tim Penyusun Renja" && (
+        <Track
+          title={`Timeline Penganggaran · TA ${year}`}
+          note={`SSH, KUA-PPAS, RKA, APBD, dan DPA yang dikerjakan pada ${work} · ${unit}.`}
+          link={{ href: calendarHref, label: "Kalender KSKK" }}
+          steps={budgeting}
+        />
+      )}
     </>
   );
 }

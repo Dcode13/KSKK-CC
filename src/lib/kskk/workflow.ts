@@ -24,10 +24,11 @@ const roleLabels: Record<Role, string> = {
   "Admin KSKK": "Administrator Sistem",
   "Tim Pengendali KSKK": "Tim Pengendali KSKK",
   "Kepala OPD": "Kepala Perangkat Daerah",
-  "Operator OPD": "Operator Perangkat Daerah",
+  "Operator OPD": "Operator PD / Tim Penyusun Renja",
   "Inspektorat/APIP": "Inspektorat (APIP)",
   Bappeda: "Bappeda",
   "BPKAD/TAPD": "BPKAD / TAPD",
+  "Tim Penyusun Renja": "Tim Penyusun Renja PD",
 };
 export const roleLabel = (role: string) =>
   roleLabels[role as Role] ?? role;
@@ -36,6 +37,7 @@ export const stageRoleLabels: Record<StageRole, string> = {
   BUPATI: "Bupati",
   SEKDA: "Sekda",
   TIM: "Tim Pengendali",
+  TIM_RENJA: "Tim Penyusun Renja",
   BAPPEDA: "Bappeda",
   BPKAD: "BPKAD/TAPD",
   APIP: "Inspektorat",
@@ -247,16 +249,25 @@ export function documentFileError(file: File | null | undefined, pdf: boolean) {
 /** Renja disusun pada tahun N-1: pada tahun kerja 2027 disusun Renja TA 2028. */
 export const renjaYear = (work: string) => String(Number(work) + 1);
 
-/** Pimpinan dan verifikator lintas OPD membaca seluruh data, tetapi tidak mengubah data operasional. */
+/**
+ * Role yang tidak mengubah data operasional: pimpinan dan verifikator lintas OPD membaca seluruh data;
+ * Tim Penyusun Renja membaca PD-nya dan hanya menyusun dokumen Renja.
+ */
 export const readsOnly = (profile: Profile | null) =>
   !!profile &&
-  ["Pimpinan Daerah", "Sekretaris Daerah", "Bappeda", "BPKAD/TAPD"].includes(
-    profile.role,
-  );
+  [
+    "Pimpinan Daerah",
+    "Sekretaris Daerah",
+    "Bappeda",
+    "BPKAD/TAPD",
+    "Tim Penyusun Renja",
+  ].includes(profile.role);
 
+/** Role yang terikat pada satu perangkat daerah dan hanya membaca data PD-nya. */
+const opdRoles: readonly Role[] = ["Kepala OPD", "Operator OPD", "Tim Penyusun Renja"];
 /** Role lintas OPD dapat membaca seluruh perangkat daerah. */
 export const crossOpd = (profile: Profile | null) =>
-  !!profile && !["Kepala OPD", "Operator OPD"].includes(profile.role);
+  !!profile && !opdRoles.includes(profile.role);
 
 /** Cermin private.has_stage_role. Administrator sistem dapat bertindak untuk semua peran. */
 export function hasStageRole(
@@ -274,6 +285,13 @@ export function hasStageRole(
       return profile.role === "Sekretaris Daerah";
     case "TIM":
       return profile.role === "Tim Pengendali KSKK";
+    case "TIM_RENJA":
+      // Operator PD adalah Tim Penyusun Renja PD-nya; akun Tim Penyusun untuk anggota tambahan.
+      return (
+        ["Operator OPD", "Tim Penyusun Renja"].includes(profile.role) &&
+        !!opdId &&
+        profile.opdId === opdId
+      );
     case "BAPPEDA":
       return profile.role === "Bappeda";
     case "BPKAD":
@@ -687,7 +705,8 @@ export function inbox(
       }
   }
   const period = previousPeriod(today);
-  if (profile.opdId && !crossOpd(profile)) {
+  // Laporan KSKK PD disusun Kepala/Operator OPD; Tim Penyusun Renja tidak ditagih.
+  if (profile.opdId && hasStageRole(profile, "OPD", profile.opdId, true)) {
     const report = state.reports.find(
       (r) => r.opdId === profile.opdId && r.period === period,
     );

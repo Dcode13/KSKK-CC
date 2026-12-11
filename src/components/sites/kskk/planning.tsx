@@ -29,7 +29,7 @@ type Row = { no: number; step: RenjaStep; stage: Stage; slots: Slot[] };
 /**
  * Dokumen Perencanaan: tabel "Rencana Kerja Perangkat Daerah" pedoman KSKK. Setiap penanggung jawab
  * mengunggah dokumen langkahnya di sini (Bupati: SE dan Keputusan Renja, Sekda: SOP, PD: SK Tim dan
- * rancangan). Langkah terbuka setelah dokumen langkah sebelumnya ditetapkan; database menegakkan
+ * Rancangan Akhir, Tim Penyusun Renja: Rancangan Awal). Langkah terbuka setelah dokumen langkah sebelumnya ditetapkan; database menegakkan
  * gerbang yang sama, sehingga SOP tidak dapat disusun sebelum SE Bupati terbit.
  */
 export function PlanningDocuments() {

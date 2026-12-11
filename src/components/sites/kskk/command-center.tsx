@@ -77,6 +77,11 @@ const roleGroups: Record<string, NavLink[]> = {
     { label: "ROK & Tonggak Capaian", href: "/perencanaan" },
   ],
 };
+/** Tim Penyusun Renja hanya bekerja pada alur Renja PD-nya. */
+const teamMenu = ["dashboard", "alur-kerja", "kalender", "perencanaan"];
+const teamGroups: Record<string, NavLink[]> = {
+  perencanaan: [{ label: "Dokumen Perencanaan", href: planningDocumentsHref }],
+};
 export function CommandCenter({ module }: { module: string }) {
   return <Center module={module} />;
 }
@@ -202,6 +207,7 @@ function Shell({
   const pending = inbox(state, session).length;
   const current = section ? `/${module}?section=${section}` : `/${module}`;
   const openWarnings = state.warnings.filter((w) => !w.resolved).length;
+  const team = session.role === "Tim Penyusun Renja";
   const navGroup = (
     key: string,
     label: string,
@@ -309,26 +315,29 @@ function Shell({
                   g.key === "early-warning" && <em>{openWarnings}</em>,
                 );
               })
-            : Object.entries(labels).map(([path, label]) => {
-                const Icon =
-                  icons[navigation.find((n) => n.path === path)?.icon || ""] ||
-                  Building2;
-                if (roleGroups[path])
-                  return navGroup(path, label, Icon, roleGroups[path]);
-                return (
-                  <Link
-                    key={path}
-                    href={"/" + path}
-                    className={`nav-item ${path === module ? "active" : ""}`}
-                    onClick={() => setMobile(false)}
-                  >
-                    <Icon size={19} />
-                    <span>{label}</span>
-                    {path === "early-warning" && <em>{openWarnings}</em>}
-                    {path === "alur-kerja" && pending > 0 && <em>{pending}</em>}
-                  </Link>
-                );
-              })}
+            : Object.entries(labels)
+                .filter(([path]) => !team || teamMenu.includes(path))
+                .map(([path, label]) => {
+                  const Icon =
+                    icons[navigation.find((n) => n.path === path)?.icon || ""] ||
+                    Building2;
+                  const groups = team ? teamGroups : roleGroups;
+                  if (groups[path])
+                    return navGroup(path, label, Icon, groups[path]);
+                  return (
+                    <Link
+                      key={path}
+                      href={"/" + path}
+                      className={`nav-item ${path === module ? "active" : ""}`}
+                      onClick={() => setMobile(false)}
+                    >
+                      <Icon size={19} />
+                      <span>{label}</span>
+                      {path === "early-warning" && <em>{openWarnings}</em>}
+                      {path === "alur-kerja" && pending > 0 && <em>{pending}</em>}
+                    </Link>
+                  );
+                })}
         </nav>
         <div className="sidebar-bottom">
           <div className="demo-note">

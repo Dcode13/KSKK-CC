@@ -581,7 +581,7 @@ export function Agenda() {
 
 /**
  * Daftar langkah tahapan untuk satu siklus tahun anggaran. Role lintas OPD melihat rekap seluruh PD;
- * Kepala/Operator OPD melihat status PD-nya sendiri beserta tautan ke langkah yang sedang berjalan.
+ * akun perangkat daerah (Kepala, Operator, Tim Penyusun) melihat status PD-nya sendiri beserta tautan ke langkah yang sedang berjalan.
  */
 function StageTrack({
   icon,

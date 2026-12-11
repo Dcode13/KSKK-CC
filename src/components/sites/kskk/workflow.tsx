@@ -75,7 +75,9 @@ const responsibilities: Record<string, string> = {
   "Kepala OPD":
     "Menetapkan dokumen internal PD, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
   "Operator OPD":
-    "Menyusun dokumen tahapan, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
+    "Sebagai Tim Penyusun Renja PD, menyusun dan mengajukan Rancangan Awal Renja PD kepada Kepala PD. Juga menyusun dokumen tahapan lain, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
+  "Tim Penyusun Renja":
+    "Anggota tambahan Tim Penyusun Renja PD: menyusun Rancangan Awal Renja PD berpedoman pada Renstra PD setelah SK Tim Penyusun ditetapkan, lalu mengajukannya kepada Kepala PD untuk ditetapkan.",
 };
 export const steps = ["Draf", "Diajukan", "Diverifikasi", "Ditetapkan"];
 export const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
