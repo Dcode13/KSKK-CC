@@ -157,7 +157,7 @@ export function stageDocument(id: string, stageId: string, opdId: string | null,
   };
 }
 
-/** Tahapan Renja PD sesuai pedoman (langkah 2–6) setelah migrasi 202612110010. */
+/** Tahapan Renja PD sesuai pedoman (langkah 2–6) setelah migrasi 202612110011. */
 export const renjaStages = [
   stage("se-renja", 20, "SE Bupati Penyusunan Renja PD", {
     scope: "daerah", author: "BUPATI", dueMonth: 2, dueDay: 1,
@@ -172,7 +172,7 @@ export const renjaStages = [
     author: "TIM_RENJA", dueMonth: 3, dueDay: 1, prerequisites: ["sk-tim-renja-pd"],
   }),
   stage("rancangan-akhir-renja-pd", 85, "Forum Konsultasi Publik & Musrenbang", {
-    author: "KEPALA_OPD", approver: "BAPPEDA", dueMonth: 5, dueDay: 15, prerequisites: ["rancangan-renja-pd"],
+    author: "KEPALA_OPD", verifier: "BAPPEDA", approver: "BUPATI", dueMonth: 5, dueDay: 15, prerequisites: ["rancangan-renja-pd"],
   }),
   stage("renja-pd", 100, "Penetapan Renja PD", {
     author: "BAPPEDA", approver: "BUPATI", dueMonth: 7, dueDay: 30, prerequisites: ["rancangan-akhir-renja-pd"],

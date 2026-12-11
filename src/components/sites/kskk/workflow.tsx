@@ -32,6 +32,7 @@ import {
   canAttachDocument,
   canEditDocument,
   crossOpd,
+  decidedElsewhere,
   documentActions,
   documentFileError,
   hasStageRole,
@@ -928,6 +929,10 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
     ? state.stageDocuments.find((d) => d.id === doc.sourceId)
     : undefined;
   const sourceStage = source && state.stages.find((s) => s.id === source.stageId);
+  // Rancangan Akhir yang diverifikasi Bappeda diputuskan Bupati pada Penetapan Renja PD.
+  const forwarded = state.stageDocuments.find((d) => d.sourceId === doc.id);
+  const forwardedStage =
+    forwarded && state.stages.find((s) => s.id === forwarded.stageId);
   const actions = documentActions(stage, doc, session);
   const save = (patch: Partial<StageDocument>, message: string) =>
     setState((s) => ({
@@ -954,6 +959,35 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           <span className="muted">Nomor penetapan: {doc.decreeNumber}</span>
         )}
       </div>
+      {decidedElsewhere(stage, doc) && (
+        <div className="info-banner">
+          <div>
+            <strong>
+              {doc.sourceId
+                ? "Menunggu perbaikan Rancangan Akhir"
+                : "Diajukan kepada Bupati"}
+            </strong>
+            <p>
+              {doc.sourceId
+                ? "Bupati mengembalikan dokumen ini. Kepala PD memperbaiki Rancangan Akhir; setelah diverifikasi ulang Bappeda, dokumen ini diajukan kembali kepada Bupati secara otomatis."
+                : "Rancangan Akhir telah diverifikasi Bappeda. Bupati menetapkannya melalui Keputusan Bupati pada langkah Penetapan Renja PD, atau mengembalikannya kepada Kepala PD."}
+            </p>
+            {doc.sourceId
+              ? source &&
+                sourceStage && (
+                  <Link href={`/alur-kerja?doc=${source.id}`}>
+                    Buka {sourceStage.name}
+                  </Link>
+                )
+              : forwarded &&
+                forwardedStage && (
+                  <Link href={`/alur-kerja?doc=${forwarded.id}`}>
+                    Buka {forwardedStage.name}
+                  </Link>
+                )}
+          </div>
+        </div>
+      )}
       {doc.reviewNote && (
         <div className="info-banner">
           <div>

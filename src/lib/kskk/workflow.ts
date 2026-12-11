@@ -236,6 +236,9 @@ export const involvedIn = (profile: Profile | null, stage: Stage) =>
 export const pdfOnly = (stage: Pick<Stage, "id">) =>
   renjaSteps.some((step) => step.id === stage.id);
 
+/** Rancangan Akhir Renja PD: diverifikasi Bappeda, lalu ditetapkan Bupati melalui Penetapan Renja PD. */
+const forwardedStage = "rancangan-akhir-renja-pd";
+
 /** Nama dokumen yang diunggah: kolom Output/Hasil pedoman untuk langkah Renja (mis. SK Tim Penyusun Renja PD). */
 export const documentName = (stage: Pick<Stage, "id" | "name">) =>
   renjaSteps.find((step) => step.id === stage.id)?.output ?? stage.name;
@@ -403,9 +406,13 @@ export function slotFor(
       : "Terkunci"
     : (document?.status ?? (gate.open ? "Belum dimulai" : "Terkunci"));
   const deadline = stageDeadline(stage, year);
-  const finished = document?.approvedAt
-    ? document.approvedAt.slice(0, 10)
-    : null;
+  // Rancangan Akhir selesai di tingkat PD saat diverifikasi Bappeda; penetapannya mengikuti tenggat
+  // Penetapan Renja PD.
+  const forwarded =
+    stage.id === forwardedStage &&
+    (document?.status === "Diverifikasi" || document?.status === "Ditetapkan");
+  const finished =
+    ((forwarded && document?.verifiedAt) || document?.approvedAt)?.slice(0, 10) ?? null;
   const late = !!deadline && (finished ? finished > deadline : deadline < today);
   return {
     stage,
@@ -456,6 +463,8 @@ export function slotsFor(
 
 /** Peran yang sedang ditunggu dokumen ini. */
 export function pendingRole(stage: Stage, doc?: StageDocument): StageRole | null {
+  // Penetapan Renja PD yang dikembalikan Bupati menunggu perbaikan Rancangan Akhir oleh Kepala PD.
+  if (doc?.sourceId && doc.status === "Revisi") return "KEPALA_OPD";
   if (!doc || doc.status === "Draf" || doc.status === "Revisi")
     return stage.author;
   if (doc.status === "Diajukan") return stage.verifier ?? stage.approver;
@@ -480,20 +489,37 @@ const approve: Transition = {
   decree: true,
   tone: "primary",
 };
-/**
- * Penetapan Rancangan Akhir oleh Bappeda adalah verifikasi yang sekaligus mengajukan Penetapan Renja PD
- * kepada Bupati (private.submit_renja_to_bupati); Bupati menetapkannya dengan nomor Keputusan Bupati.
- */
-const forwardToBupati: Transition = {
-  to: "Ditetapkan",
-  label: "Verifikasi & ajukan ke Bupati",
-  confirm:
-    "Rancangan Akhir dinyatakan selaras dengan RKPD dan diajukan kepada Bupati untuk ditetapkan melalui Keputusan Bupati, beserta berkasnya. Langkah ini tidak dapat dibatalkan.",
-  done: "Rancangan Akhir diverifikasi dan diajukan kepada Bupati.",
+const verify: Transition = {
+  to: "Diverifikasi",
+  label: "Verifikasi",
+  note: "optional",
   tone: "primary",
 };
-export const approveTransition = (stage: Pick<Stage, "id">) =>
-  stage.id === "rancangan-akhir-renja-pd" ? forwardToBupati : approve;
+/**
+ * Verifikasi Bappeda atas Rancangan Akhir sekaligus mengajukan Penetapan Renja PD kepada Bupati
+ * (private.submit_renja_to_bupati). Bappeda tidak menetapkan; Bupati menetapkan keduanya dengan
+ * nomor Keputusan Bupati (private.decide_rancangan_akhir).
+ */
+const forwardToBupati: Transition = {
+  ...verify,
+  label: "Verifikasi & ajukan ke Bupati",
+  confirm:
+    "Rancangan Akhir dinyatakan selaras dengan RKPD dan diajukan kepada Bupati beserta berkasnya. Penetapannya dilakukan Bupati melalui Keputusan Bupati pada langkah Penetapan Renja PD.",
+  done: "Rancangan Akhir diverifikasi dan diajukan kepada Bupati.",
+};
+export const verifyTransition = (stage: Pick<Stage, "id">) =>
+  stage.id === forwardedStage ? forwardToBupati : verify;
+/**
+ * Dokumen yang tidak ditindaklanjuti langsung (cermin private.guard_renja_penetapan): Rancangan Akhir
+ * terverifikasi diputuskan Bupati pada Penetapan Renja PD, dan Penetapan Renja PD yang dikembalikan
+ * menunggu perbaikan Rancangan Akhir.
+ */
+export const decidedElsewhere = (
+  stage: Pick<Stage, "id">,
+  doc: Pick<StageDocument, "status" | "sourceId">,
+) =>
+  (stage.id === forwardedStage && doc.status === "Diverifikasi") ||
+  (!!doc.sourceId && doc.status === "Revisi");
 /** Cermin private.guard_stage_document: perpindahan status yang boleh dilakukan pengguna. */
 export function documentActions(
   stage: Stage,
@@ -501,7 +527,7 @@ export function documentActions(
   profile: Profile | null,
 ): Transition[] {
   const can = (code: StageRole) => hasStageRole(profile, code, doc.opdId);
-  const approve = approveTransition(stage);
+  if (decidedElsewhere(stage, doc)) return [];
   const revise: Transition = {
     to: "Revisi",
     label: "Kembalikan untuk revisi",
@@ -525,17 +551,7 @@ export function documentActions(
     }
     case "Diajukan":
       if (stage.verifier)
-        return can(stage.verifier)
-          ? [
-              {
-                to: "Diverifikasi",
-                label: "Verifikasi",
-                note: "optional",
-                tone: "primary",
-              },
-              revise,
-            ]
-          : [];
+        return can(stage.verifier) ? [verifyTransition(stage), revise] : [];
       return can(stage.approver) ? [approve, revise] : [];
     case "Diverifikasi":
       return can(stage.approver) ? [approve, revise] : [];
@@ -685,7 +701,7 @@ export function inbox(
   for (const doc of state.stageDocuments) {
     const stage = state.stages.find((s) => s.id === doc.stageId);
     const role = stage && pendingRole(stage, doc);
-    if (!stage || !role) continue;
+    if (!stage || !role || decidedElsewhere(stage, doc)) continue;
     const reviewing = doc.status === "Diajukan" || doc.status === "Diverifikasi";
     if (!(admin ? reviewing : hasStageRole(profile, role, doc.opdId, true)))
       continue;
@@ -695,8 +711,10 @@ export function inbox(
       title: stage.name,
       subtitle: `${unit(doc.opdId)} · TA ${doc.year} · ${doc.status}`,
       action:
-        doc.status === "Diverifikasi" || (doc.status === "Diajukan" && !stage.verifier)
-          ? approveTransition(stage).label
+        doc.status === "Diajukan"
+          ? stage.verifier
+            ? verifyTransition(stage).label
+            : approve.label
           : actionText[doc.status],
       deadline: stageDeadline(stage, doc.year),
       href: `/alur-kerja?doc=${doc.id}`,

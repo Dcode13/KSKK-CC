@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
 import { mockSupabase, renjaStages, signIn, stageDocument, tables } from "./support/supabase-mock";
 
-// Langkah 5–6 Renja PD: Bappeda memverifikasi Rancangan Akhir dari Kepala PD lalu mengajukannya;
-// Bupati hanya membuka berkasnya dan menetapkan dengan nomor Keputusan Bupati.
+// Langkah 5–6 Renja PD: Bappeda hanya memverifikasi Rancangan Akhir dari Kepala PD dan mengajukannya;
+// Bupati membuka berkasnya dan menetapkan dengan nomor Keputusan Bupati.
 const file = {
   id: "file-akhir",
   name: "rancangan-akhir.pdf",
@@ -33,7 +33,7 @@ const open = async (page: Page, id: string) => {
   return page.getByRole("dialog");
 };
 
-test("Bappeda verifies the Kepala PD's Rancangan Akhir and submits it to the Bupati", async ({ page }) => {
+test("Bappeda only verifies the Kepala PD's Rancangan Akhir and submits it to the Bupati", async ({ page }) => {
   const data = tables({
     opd: organizations.filter((o) => o.id === "pupr"),
     stages: renjaStages,
@@ -49,18 +49,28 @@ test("Bappeda verifies the Kepala PD's Rancangan Akhir and submits it to the Bup
 
   const dialog = await open(page, "akhir-pupr");
   await expect(dialog).toContainText("rancangan-akhir.pdf");
+  await expect(dialog.getByRole("button", { name: "Tetapkan" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
   await expect(dialog).toContainText(
-    "Rancangan Akhir dinyatakan selaras dengan RKPD dan diajukan kepada Bupati",
+    "Penetapannya dilakukan Bupati melalui Keputusan Bupati pada langkah Penetapan Renja PD.",
   );
+  await expect(dialog.getByLabel("Nomor dokumen penetapan (SK/Perbup/Kepbup)")).toHaveCount(0);
+  await dialog.getByLabel("Catatan verifikasi (opsional)", { exact: true }).fill("Selaras dengan RKPD.");
   await dialog.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
   await expect(page.locator(".toast")).toContainText(
     "Rancangan Akhir diverifikasi dan diajukan kepada Bupati.",
   );
   // Basis data membuat Penetapan Renja PD (status Diajukan) lewat private.submit_renja_to_bupati.
   expect(saved).toMatchObject([
-    { table: "stage_documents", id: "akhir-pupr", operation: "update", record: { status: "Ditetapkan" } },
+    {
+      table: "stage_documents",
+      id: "akhir-pupr",
+      operation: "update",
+      record: { status: "Diverifikasi", reviewNote: "Selaras dengan RKPD.", decreeNumber: "" },
+    },
   ]);
+  await expect(dialog).toContainText("Diajukan kepada Bupati");
+  await expect(dialog).toContainText("Menunggu Bupati");
   expect(errors).toEqual([]);
 });
 
@@ -69,7 +79,7 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
     opd: organizations.filter((o) => o.id === "pupr"),
     stages: renjaStages,
     stage_documents: documents(
-      { status: "Ditetapkan" },
+      { status: "Diverifikasi" },
       stageDocument("renja-pupr", "renja-pd", "pupr", {
         title: "Keputusan Bupati tentang Renja PD PUPR TA 2027",
         note: "Rancangan Akhir yang diverifikasi Bappeda: Rancangan Akhir Renja PD Dinas PUPR TA 2027",
@@ -92,7 +102,14 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
     page.locator(".inbox-item", { hasText: "Penetapan Renja PD" }),
   ).toContainText("Tetapkan");
 
-  const dialog = await open(page, "renja-pupr");
+  // Rancangan Akhir terverifikasi tidak ditetapkan langsung, tetapi lewat Penetapan Renja PD.
+  const akhir = await open(page, "akhir-pupr");
+  await expect(akhir).toContainText("Diajukan kepada Bupati");
+  await expect(akhir.getByRole("button", { name: "Tetapkan" })).toHaveCount(0);
+  await akhir.getByRole("link", { name: "Buka Penetapan Renja PD" }).click();
+  await expect(page).toHaveURL(/\/alur-kerja\?doc=renja-pupr$/);
+
+  const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Berkas Rancangan Akhir Renja PD" })).toBeVisible();
   await expect(dialog).toContainText("rancangan-akhir.pdf");
   // Bupati tidak mengunggah: tidak ada area unggah maupun berkas tambahan.

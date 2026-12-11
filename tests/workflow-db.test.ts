@@ -243,7 +243,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => insert("stage_documents", { id: "akhir", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }), "42501");
     });
 
-    await check("Bappeda verifies the Kepala PD's Rancangan Akhir and submits it; the Bupati opens it and issues the Renja PD", async () => {
+    await check("Bappeda only verifies the Kepala PD's Rancangan Akhir and submits it; the Bupati opens it and sets it as the Renja PD", async () => {
       await decided("rancangan-renja-pd", "2027", "pupr");
       await authenticated();
       const akhir = {
@@ -270,8 +270,9 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await attach("documentId", "akhir", "documents");
       await update("stage_documents", "akhir", { status: "Diajukan" });
       await reject(() => update("stage_documents", "akhir", { title: "Changed" }), "42501");
-      // Kepala PD tidak lagi menetapkan Rancangan Akhir; Bappeda yang memverifikasi.
-      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "42501");
+      // Kepala PD tidak menetapkan Rancangan Akhir: Bappeda memverifikasi lebih dahulu.
+      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "23514");
+      await reject(() => update("stage_documents", "akhir", { status: "Diverifikasi" }), "42501");
       await as("bappeda");
       await reject(() => update("stage_documents", "akhir", { status: "Revisi" }), "23514");
       await update("stage_documents", "akhir", {
@@ -285,17 +286,26 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await update("stage_documents", "akhir", { status: "Diajukan" });
       await as("other");
       assert.equal(await count("select * from public.stage_documents where id='akhir'"), 0);
+      // Bappeda memverifikasi Rancangan Akhir, tidak menetapkannya.
       await as("bappeda");
-      await update("stage_documents", "akhir", { status: "Ditetapkan" });
+      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "23514");
+      await update("stage_documents", "akhir", { status: "Diverifikasi", reviewNote: "Selaras dengan RKPD 2027." });
       const history = (await row("select history from public.stage_documents where id='akhir'")).history as {
         to: string;
         name: string;
       }[];
       assert.deepEqual(
         history.map((h) => h.to),
-        ["Draf", "Diajukan", "Revisi", "Diajukan", "Ditetapkan"],
+        ["Draf", "Diajukan", "Revisi", "Diajukan", "Diverifikasi"],
       );
       assert.equal(history[2].name, "bappeda");
+      // Setelah diverifikasi, Rancangan Akhir hanya diputuskan Bupati melalui Penetapan Renja PD.
+      await reject(
+        () => update("stage_documents", "akhir", { status: "Revisi", reviewNote: "Tarik kembali." }),
+        "42501",
+      );
+      await as("bupati");
+      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "42501");
 
       // Verifikasi Bappeda mengajukan Penetapan Renja PD kepada Bupati dengan berkas Rancangan Akhir.
       const submitted = await row(
@@ -315,24 +325,60 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         1,
       );
       // Bupati membuka berkas Rancangan Akhir, tetapi tidak mengunggah berkas.
-      await as("bupati");
       assert.equal(await count(`select * from public.evidence where "documentId" = 'akhir'`), 1);
       await reject(() => attach("documentId", renja, "documents"), "42501");
       await reject(() => update("stage_documents", renja, { status: "Revisi" }), "23514");
+      // Dikembalikan Bupati: Rancangan Akhir kembali ke Kepala PD dengan catatan Bupati.
       await update("stage_documents", renja, { status: "Revisi", reviewNote: "Nomenklatur program perlu disesuaikan." });
-      // Bappeda memperbaiki dan mengajukan ulang; berkas asal tetap terbawa dan tidak dapat diganti pengguna.
+      const returned = await row(`select status, "reviewNote", history from public.stage_documents where id='akhir'`);
+      assert.equal(returned.status, "Revisi");
+      assert.equal(returned.reviewNote, "Nomenklatur program perlu disesuaikan.");
+      const back = (returned.history as { to: string; role: string; note: string }[]).at(-1)!;
+      assert.deepEqual([back.to, back.role], ["Revisi", "Pimpinan Daerah"]);
+      assert.match(back.note, /^Dikembalikan Bupati: Nomenklatur/);
+      // Bappeda tidak mengajukan ulang sendiri, dan tidak dapat mengganti berkas asal.
       await as("bappeda");
       await update("stage_documents", renja, { title: "Keputusan Bupati tentang Renja PD PUPR 2027 (perbaikan)", sourceId: null });
       assert.equal((await row(`select "sourceId" from public.stage_documents where id=$1`, [renja])).sourceId, "akhir");
-      await update("stage_documents", renja, { status: "Diajukan" });
+      await reject(() => update("stage_documents", renja, { status: "Diajukan" }), "42501");
+      // Kepala PD memperbaiki; verifikasi ulang Bappeda mengajukannya kembali kepada Bupati.
+      await as("kepala");
+      await update("stage_documents", "akhir", { title: "Rancangan Akhir Renja PUPR 2027 (perbaikan Bupati)" });
+      await update("stage_documents", "akhir", { status: "Diajukan" });
+      await as("bappeda");
+      await update("stage_documents", "akhir", { status: "Diverifikasi" });
+      const resubmitted = await row("select status, history from public.stage_documents where id=$1", [renja]);
+      assert.equal(resubmitted.status, "Diajukan");
+      assert.deepEqual(
+        (resubmitted.history as { to: string; role: string }[]).map((h) => [h.to, h.role]),
+        [
+          ["Diajukan", "Bappeda"],
+          ["Revisi", "Pimpinan Daerah"],
+          ["Diajukan", "Bappeda"],
+        ],
+      );
       await as("kepala");
       await reject(() => update("stage_documents", renja, { status: "Ditetapkan" }), "42501");
+      await as("bappeda");
+      await reject(() => update("stage_documents", renja, { status: "Ditetapkan" }), "42501");
+      // Bupati menetapkan; Rancangan Akhir ikut ditetapkan Bupati dengan nomor yang sama.
       await as("bupati");
       await update("stage_documents", renja, { status: "Ditetapkan", decreeNumber: "Kepbup 050/12/2026" });
       const done = await row("select * from public.stage_documents where id=$1", [renja]);
       assert.equal(done.status, "Ditetapkan");
       assert.equal(done.decreeNumber, "Kepbup 050/12/2026");
       assert.equal(done.approvedBy, ids.bupati);
+      const source = await row("select * from public.stage_documents where id='akhir'");
+      assert.deepEqual(
+        [source.status, source.decreeNumber, source.approvedBy, source.verifiedBy],
+        ["Ditetapkan", "Kepbup 050/12/2026", ids.bupati, ids.bappeda],
+      );
+      const decree = (source.history as { to: string; role: string; note: string }[]).at(-1)!;
+      assert.deepEqual([decree.to, decree.role], ["Ditetapkan", "Pimpinan Daerah"]);
+      assert.match(decree.note, /Nomor Kepbup 050\/12\/2026$/);
+      assert.ok(
+        await count(`select * from public.notifications where route = '/alur-kerja?doc=akhir' and title = 'DITETAPKAN'`),
+      );
       assert.ok(
         await count(`select * from public.notifications where route = $1 and title = 'DITETAPKAN'`, [`/alur-kerja?doc=${renja}`]),
       );
