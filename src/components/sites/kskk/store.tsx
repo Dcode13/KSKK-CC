@@ -37,6 +37,15 @@ export const date = (s: string) =>
   });
 export const score = (o: Organization, weights = [25, 25, 25, 25]) =>
   o.scores.reduce((sum, v, i) => sum + (v * weights[i]) / 100, 0);
+/**
+ * Pembaruan otomatis: perubahan dari akun lain tampil tanpa memuat ulang halaman. Supabase Realtime
+ * memicu pemuatan segera; saat Realtime terputus, data dimuat berkala, dan selalu dimuat saat tab
+ * kembali aktif. Pemuatan berjalan di latar belakang dan mengantre di belakang penyimpanan.
+ */
+const realtimeDelay = 800; // menghimpun perubahan beberapa tabel dari satu penyimpanan
+const pollWhileOffline = 30_000;
+const pollWhileLive = 120_000; // pengaman bila ada pesan Realtime yang terlewat
+const wakeAfter = 5_000;
 const StoreContext = createContext<{
   state: AppState;
   setState: (update: SetStateAction<AppState>) => Promise<boolean>;
@@ -62,7 +71,9 @@ export function Store({ children }: { children: ReactNode }) {
   const stateRef = useRef(state),
     userId = useRef<string | null>(null),
     generation = useRef(0),
-    queue = useRef<Promise<unknown>>(Promise.resolve());
+    queue = useRef<Promise<unknown>>(Promise.resolve()),
+    lastSync = useRef(0),
+    live = useRef(false);
   const configured = isSupabaseConfigured();
   const hydrate = useCallback(async (id: string | null) => {
     const request = ++generation.current;
@@ -84,6 +95,7 @@ export function Store({ children }: { children: ReactNode }) {
         setSession(profile);
         stateRef.current = data;
         renderState(data);
+        lastSync.current = Date.now();
       }
     } catch (e) {
       if (request === generation.current) setError(errorMessage(e));
@@ -115,6 +127,72 @@ export function Store({ children }: { children: ReactNode }) {
       ++requestGeneration.current;
     };
   }, [configured, hydrate]);
+  /** Memuat data terbaru di latar belakang; gangguan sesaat dicoba lagi pada pemicu berikutnya. */
+  const sync = useCallback(() => {
+    const actor = userId.current,
+      request = generation.current;
+    if (!actor) return;
+    queue.current = queue.current.then(async () => {
+      const current = () =>
+        actor === userId.current && request === generation.current;
+      if (!current()) return;
+      try {
+        const data = await loadState();
+        if (!current()) return;
+        lastSync.current = Date.now();
+        if (JSON.stringify(data) === JSON.stringify(stateRef.current)) return;
+        stateRef.current = data;
+        renderState(data);
+      } catch {
+        // Jaringan atau sesi terganggu sesaat.
+      }
+    });
+  }, []);
+  const signedIn = session?.id;
+  useEffect(() => {
+    if (!configured || !signedIn) return;
+    const supabase = getSupabase();
+    const visible = () => document.visibilityState === "visible";
+    const stale = (ms: number) => Date.now() - lastSync.current > ms;
+    let timer: ReturnType<typeof setTimeout> | undefined,
+      missed = false;
+    const soon = () => {
+      // Tab tersembunyi: cukup dicatat, lalu dimuat saat tab kembali aktif.
+      if (!visible()) return void (missed = true);
+      clearTimeout(timer);
+      timer = setTimeout(sync, realtimeDelay);
+    };
+    const channel = supabase
+      .channel("kskk-data")
+      .on("postgres_changes", { event: "*", schema: "public" }, soon)
+      .subscribe((status) => {
+        const connected = status === "SUBSCRIBED";
+        // Tersambung kembali: kejar perubahan selama terputus.
+        if (connected && !live.current && stale(wakeAfter)) soon();
+        live.current = connected;
+      });
+    const poll = setInterval(() => {
+      if (visible() && stale(live.current ? pollWhileLive : pollWhileOffline))
+        sync();
+    }, 10_000);
+    const wake = () => {
+      if (!visible() || !(missed || stale(wakeAfter))) return;
+      missed = false;
+      sync();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+      live.current = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [configured, signedIn, sync]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 6000);
@@ -136,6 +214,7 @@ export function Store({ children }: { children: ReactNode }) {
         if (actor !== userId.current) return false;
         stateRef.current = data;
         renderState(data);
+        lastSync.current = Date.now();
         if (success) setToast(success);
         return true;
       } catch (e) {

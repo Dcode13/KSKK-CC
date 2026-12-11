@@ -53,6 +53,7 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
    - `supabase/migrations/202612110009_renja_pengunggah.sql` (SK Tim dan Rancangan Akhir diunggah Kepala PD)
    - `supabase/migrations/202612110010_renja_diajukan_bappeda.sql` (Bappeda memverifikasi Rancangan Akhir dan mengajukannya kepada Bupati; Bupati membuka berkasnya dan menetapkan Renja PD tanpa mengunggah)
    - `supabase/migrations/202612110011_renja_ditetapkan_bupati.sql` (Bappeda hanya memverifikasi Rancangan Akhir; Rancangan Akhir dan Renja PD ditetapkan Bupati dengan Keputusan Bupati yang sama, dan dokumen yang dikembalikan Bupati kembali ke Kepala PD)
+   - `supabase/migrations/202612110012_pembaruan_otomatis.sql` (mendaftarkan tabel aplikasi ke Supabase Realtime untuk pembaruan otomatis)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -184,7 +185,13 @@ Bucket privat `kskk-evidence` menerima PDF, JPG, PNG, DOCX, XLSX berukuran maksi
 
 Dashboard dan scorecard dihitung dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna. Anggaran menggunakan rata-rata tertimbang pagu; fisik menggunakan rata-rata per kegiatan; Capaian Syarat Kecepatan menghitung kegiatan selesai atau belum melewati deadline; Capaian Syarat Ketepatan menghitung kegiatan yang memiliki berkas. Rumus ini dipakai sampai definisi resmi ditetapkan Tim Pengendali dan bukan merupakan verifikasi isi dokumen. Grafik menampilkan realisasi terkini per OPD; tren memakai nilai Laporan KSKK PD yang telah dikirim.
 
-Submenu menyimpan data umum secara terpisah dari tabel kegiatan/PBJ/LHP. Baris pada submenu seperti manajemen pengguna tidak mengubah akun Auth atau hak akses `profiles`. Laporan CSV mengikuti data dan filter; ekspor PDF tetap menggunakan dialog cetak browser. Data diperbarui setelah penyimpanan dan melalui tombol **Muat ulang**; langganan realtime lintas pengguna belum diaktifkan.
+Submenu menyimpan data umum secara terpisah dari tabel kegiatan/PBJ/LHP. Baris pada submenu seperti manajemen pengguna tidak mengubah akun Auth atau hak akses `profiles`. Laporan CSV mengikuti data dan filter; ekspor PDF tetap menggunakan dialog cetak browser. Data diperbarui otomatis tanpa memuat ulang halaman:
+
+- **Supabase Realtime:** perubahan dari akun lain memicu pemuatan ulang data sekitar satu detik kemudian. Realtime menerapkan RLS, dan isi pesannya tidak dipakai; data tetap dibaca ulang lewat REST dengan RLS biasa.
+- **Cadangan berkala:** saat Realtime terputus, data dimuat setiap 30 detik; saat tersambung, setiap 2 menit sebagai pengaman.
+- **Tab aktif kembali:** data dimuat saat tab atau jendela kembali aktif, atau saat koneksi internet pulih.
+
+Pemuatan otomatis berjalan di latar belakang tanpa layar memuat, menunggu penyimpanan yang sedang berjalan, dan hanya menggambar ulang halaman bila datanya berubah. Tombol **Muat ulang** tetap tersedia. Pembaruan otomatis memerlukan migrasi `202612110012`; tanpanya aplikasi memakai cadangan berkala.
 
 ## Pengembangan lokal
 
@@ -219,7 +226,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, penyimpanan submenu, kalender tahapan, penerusan tautan kalender lama, pembuatan draf SE Bupati dari Dokumen Perencanaan, status langkah SE pada timeline Alur Kerja, unggahan Rancangan Awal oleh Tim Penyusun Renja, pengajuan Rancangan Akhir oleh Bappeda kepada Bupati, serta pembukaan berkas dan penetapan Renja PD oleh Bupati. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
+Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, penyimpanan submenu, kalender tahapan, penerusan tautan kalender lama, pembuatan draf SE Bupati dari Dokumen Perencanaan, status langkah SE pada timeline Alur Kerja, unggahan Rancangan Awal oleh Tim Penyusun Renja, pengajuan Rancangan Akhir oleh Bappeda kepada Bupati, serta pembukaan berkas dan penetapan Renja PD oleh Bupati, dan pembaruan otomatis tanpa memuat ulang halaman. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
 
 Pengujian lokal tersebut tidak menjalankan layanan HTTP Supabase Auth/Storage. Login, upload, dan unduhan end-to-end ke proyek hosted perlu diperiksa setelah URL/key proyek diisi dan migrasi diterapkan.
 
