@@ -60,7 +60,7 @@ import type {
 
 const responsibilities: Record<string, string> = {
   "Pimpinan Daerah":
-    "Menerbitkan SE Penyusunan Renja, mengunggah dan menetapkan Keputusan Bupati tentang Renja PD tiap perangkat daerah, menetapkan dokumen daerah (Perbup, Kepbup), serta memutuskan penghargaan dan sanksi.",
+    "Menerbitkan SE Penyusunan Renja; membuka Rancangan Akhir Renja PD yang diajukan Bappeda dan menetapkannya melalui Keputusan Bupati; menetapkan dokumen daerah (Perbup, Kepbup); serta memutuskan penghargaan dan sanksi.",
   "Sekretaris Daerah":
     "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
   "Admin KSKK":
@@ -68,7 +68,7 @@ const responsibilities: Record<string, string> = {
   "Tim Pengendali KSKK":
     "Mengatur jadwal, bobot, dan Parameter EWS; mengevaluasi Laporan KSKK PD; menutup peringatan; mengusulkan penghargaan dan sanksi.",
   Bappeda:
-    "Memverifikasi keselarasan Renja PD dengan RKPD; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
+    "Memverifikasi Rancangan Akhir Renja PD terhadap RKPD lalu mengajukannya kepada Bupati untuk ditetapkan; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
   "BPKAD/TAPD":
     "Memimpin SSH, KUA-PPAS, pembahasan RKA, DPA, rekonsiliasi, dan konsolidasi LKPD.",
   "Inspektorat/APIP":
@@ -919,9 +919,15 @@ function StartDocument({
 }
 
 function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
-  const { session, setState, notify, saving } = useStore();
+  const { state, session, setState, notify, saving } = useStore();
   const [pending, setPending] = useState<Transition | null>(null);
   const editable = canEditDocument(stage, doc, session);
+  const attachable = canAttachDocument(stage, doc, session);
+  // Penetapan Renja PD membawa berkas Rancangan Akhir yang diverifikasi Bappeda.
+  const source = doc.sourceId
+    ? state.stageDocuments.find((d) => d.id === doc.sourceId)
+    : undefined;
+  const sourceStage = source && state.stages.find((s) => s.id === source.stageId);
   const actions = documentActions(stage, doc, session);
   const save = (patch: Partial<StageDocument>, message: string) =>
     setState((s) => ({
@@ -1013,20 +1019,42 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           {doc.note && <p>{doc.note}</p>}
         </div>
       )}
-      <h3 className="detail-spacing">Berkas dokumen</h3>
-      <EvidenceFiles
-        files={doc.evidence}
-        target={{ documentId: doc.id }}
-        editable={canAttachDocument(stage, doc, session)}
-        pdf={pdfOnly(stage)}
-        label={pdfOnly(stage) ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}
-        empty="Belum ada berkas dokumen."
-        hint={
-          pdfOnly(stage)
-            ? "Draf, dokumen final, atau naskah bertanda tangan · PDF · maks. 10 MB"
-            : "Draf, dokumen final, atau SK/Perbup/Kepbup · PDF, JPG, PNG, DOCX, XLSX · maks. 10 MB"
-        }
-      />
+      {source && (
+        <>
+          <h3 className="detail-spacing">
+            Berkas {sourceStage ? documentName(sourceStage) : source.title}
+          </h3>
+          <p className="muted">
+            Diunggah Kepala PD dan diverifikasi Bappeda: {source.title}
+          </p>
+          <EvidenceFiles
+            files={source.evidence}
+            target={{ documentId: source.id }}
+            editable={false}
+            empty="Berkas tidak dapat dibaca."
+          />
+        </>
+      )}
+      {(attachable || doc.evidence.length > 0 || !source) && (
+        <>
+          <h3 className="detail-spacing">
+            {source ? "Berkas tambahan" : "Berkas dokumen"}
+          </h3>
+          <EvidenceFiles
+            files={doc.evidence}
+            target={{ documentId: doc.id }}
+            editable={attachable}
+            pdf={pdfOnly(stage)}
+            label={pdfOnly(stage) ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}
+            empty="Belum ada berkas dokumen."
+            hint={
+              pdfOnly(stage)
+                ? "Draf, dokumen final, atau naskah bertanda tangan · PDF · maks. 10 MB"
+                : "Draf, dokumen final, atau SK/Perbup/Kepbup · PDF, JPG, PNG, DOCX, XLSX · maks. 10 MB"
+            }
+          />
+        </>
+      )}
       {actions.length > 0 && !pending && (
         <div className="form-actions">
           {actions.map((a) => (
@@ -1035,7 +1063,7 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
               className={`btn ${a.tone === "primary" ? "primary" : ""}`}
               disabled={saving}
               onClick={() =>
-                a.note || a.decree
+                a.note || a.decree || a.confirm
                   ? setPending(a)
                   : void save({ status: a.to }, `Dokumen ${a.to.toLowerCase()}.`)
               }
@@ -1057,21 +1085,24 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
                 reviewNote: String(f.get("note") ?? ""),
                 decreeNumber: String(f.get("decree") ?? ""),
               },
-              `Dokumen ${pending.to.toLowerCase()}.`,
+              pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`,
             );
             if (ok) setPending(null);
           }}
         >
           <h3>{pending.label}</h3>
+          {pending.confirm && <p className="helper">{pending.confirm}</p>}
           {pending.decree && (
             <>
               <Field label="Nomor dokumen penetapan (SK/Perbup/Kepbup)">
                 <input name="decree" maxLength={200} />
               </Field>
               <p className="helper">
-                Pastikan dokumen penetapan sudah diunggah. Dokumen yang
-                ditetapkan terkunci dan hanya dapat diubah melalui tahapan
-                Perubahan.
+                {attachable
+                  ? "Pastikan dokumen penetapan sudah diunggah."
+                  : "Buka dan periksa berkas di atas sebelum menetapkan."}{" "}
+                Dokumen yang ditetapkan terkunci dan hanya dapat diubah melalui
+                tahapan Perubahan.
               </p>
             </>
           )}

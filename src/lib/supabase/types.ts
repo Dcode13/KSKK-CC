@@ -98,6 +98,8 @@ export type StageDocument = Versioned & {
   submittedAt?: string | null;
   verifiedAt?: string | null;
   approvedAt?: string | null;
+  /** Dokumen asal yang berkasnya dibawa (Rancangan Akhir untuk Penetapan Renja PD); diisi database. */
+  sourceId?: string | null;
   history: HistoryEntry[];
   evidence: Evidence[];
 };

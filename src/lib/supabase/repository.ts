@@ -318,6 +318,25 @@ export async function removeEvidence(evidence: Evidence) {
   if (metadataError || !data)
     throw metadataError || new Error("Metadata evidence tidak dapat dihapus.");
 }
+/**
+ * Membuka berkas di tab baru (PDF tampil di peramban). Tab dibuka saat diklik agar tidak diblokir
+ * peramban, lalu diarahkan ke tautan bertanda tangan yang berlaku 60 detik.
+ */
+export async function openEvidence(evidence: Evidence) {
+  const tab = window.open("", "_blank");
+  try {
+    const { data, error } = await getSupabase()
+      .storage.from("kskk-evidence")
+      .createSignedUrl(evidence.path, 60);
+    if (error) throw error;
+    if (!tab) return void window.location.assign(data.signedUrl);
+    tab.opener = null;
+    tab.location.href = data.signedUrl;
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
 export async function downloadEvidence(evidence: Evidence) {
   const { data, error } = await getSupabase()
     .storage.from("kskk-evidence")

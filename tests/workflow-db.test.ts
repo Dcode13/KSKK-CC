@@ -243,38 +243,35 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => insert("stage_documents", { id: "akhir", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }), "42501");
     });
 
-    await check("the Kepala PD uploads the Rancangan Akhir for Bappeda to verify, then the Bupati issues the Renja PD", async () => {
+    await check("Bappeda verifies the Kepala PD's Rancangan Akhir and submits it; the Bupati opens it and issues the Renja PD", async () => {
       await decided("rancangan-renja-pd", "2027", "pupr");
       await authenticated();
-      const renja = { id: "renja", stageId: "renja-pd", year: "2027", opdId: "pupr", title: "Keputusan Bupati tentang Renja PD PUPR 2027" };
-      // Rancangan Akhir hasil Forum Konsultasi Publik & Musrenbang diunggah Kepala PD, bukan operator.
-      await as("operator");
-      await reject(
-        () => insert("stage_documents", { id: "akhir-op", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }),
-        "42501",
-      );
-      await as("bupati");
-      await reject(() => insert("stage_documents", renja), "P0001");
-      await as("kepala");
-      await insert("stage_documents", {
+      const akhir = {
         id: "akhir",
         stageId: "rancangan-akhir-renja-pd",
         year: "2027",
         opdId: "pupr",
         title: "Rancangan Akhir Renja PUPR 2027",
-        approvedBy: ids.kepala,
-        status: "Draf",
-      });
-      assert.equal(
-        (await row(`select "approvedBy" from public.stage_documents where id='akhir'`)).approvedBy,
-        null,
+      };
+      // Rancangan Akhir hasil Forum Konsultasi Publik & Musrenbang diunggah Kepala PD, bukan operator.
+      await as("operator");
+      await reject(() => insert("stage_documents", { ...akhir, id: "akhir-op" }), "42501");
+      // Penetapan Renja PD belum terbuka sebelum Rancangan Akhir terverifikasi.
+      await as("bappeda");
+      await reject(
+        () => insert("stage_documents", { id: "renja-manual", stageId: "renja-pd", year: "2027", opdId: "pupr", title: "Renja" }),
+        "P0001",
       );
+      await as("kepala");
+      await insert("stage_documents", { ...akhir, approvedBy: ids.kepala, sourceId: "renja-manual", status: "Draf" });
+      const fresh = await row(`select "approvedBy", "sourceId" from public.stage_documents where id='akhir'`);
+      assert.deepEqual([fresh.approvedBy, fresh.sourceId], [null, null]);
       await reject(() => update("stage_documents", "akhir", { status: "Diajukan" }), "23514");
       await attach("documentId", "akhir", "documents");
       await update("stage_documents", "akhir", { status: "Diajukan" });
       await reject(() => update("stage_documents", "akhir", { title: "Changed" }), "42501");
-      await reject(() => update("stage_documents", "akhir", { status: "Diverifikasi" }), "42501");
-      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "23514");
+      // Kepala PD tidak lagi menetapkan Rancangan Akhir; Bappeda yang memverifikasi.
+      await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "42501");
       await as("bappeda");
       await reject(() => update("stage_documents", "akhir", { status: "Revisi" }), "23514");
       await update("stage_documents", "akhir", {
@@ -286,47 +283,62 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await as("kepala");
       await update("stage_documents", "akhir", { title: "Rancangan Akhir Renja PUPR 2027 (revisi)" });
       await update("stage_documents", "akhir", { status: "Diajukan" });
-      await as("bappeda");
-      await update("stage_documents", "akhir", { status: "Diverifikasi" });
       await as("other");
       assert.equal(await count("select * from public.stage_documents where id='akhir'"), 0);
-      await as("kepala");
-      await update("stage_documents", "akhir", { status: "Ditetapkan", decreeNumber: "BA Musrenbang 050/2026" });
+      await as("bappeda");
+      await update("stage_documents", "akhir", { status: "Ditetapkan" });
       const history = (await row("select history from public.stage_documents where id='akhir'")).history as {
         to: string;
         name: string;
       }[];
       assert.deepEqual(
         history.map((h) => h.to),
-        ["Draf", "Diajukan", "Revisi", "Diajukan", "Diverifikasi", "Ditetapkan"],
+        ["Draf", "Diajukan", "Revisi", "Diajukan", "Ditetapkan"],
       );
       assert.equal(history[2].name, "bappeda");
 
-      // Langkah 6: Bupati mengunggah dan menetapkan Keputusan Bupati tentang Renja PD, tanpa verifikasi ulang.
-      for (const user of ["operator", "kepala", "bappeda"] as const) {
-        await as(user);
-        await reject(() => insert("stage_documents", renja), "42501");
-      }
+      // Verifikasi Bappeda mengajukan Penetapan Renja PD kepada Bupati dengan berkas Rancangan Akhir.
+      const submitted = await row(
+        `select * from public.stage_documents where "stageId"='renja-pd' and year='2027' and "opdId"='pupr'`,
+      );
+      const renja = String(submitted.id);
+      assert.equal(submitted.status, "Diajukan");
+      assert.equal(submitted.sourceId, "akhir");
+      assert.equal(submitted.submittedBy, ids.bappeda);
+      assert.equal(submitted.title, "Keputusan Bupati tentang Renja PD Dinas PUPR TA 2027");
+      assert.deepEqual(
+        (submitted.history as { to: string; role: string }[]).map((h) => [h.to, h.role]),
+        [["Diajukan", "Bappeda"]],
+      );
+      assert.equal(
+        await count(`select * from public.notifications where route = $1 and title = 'DIAJUKAN'`, [`/alur-kerja?doc=${renja}`]),
+        1,
+      );
+      // Bupati membuka berkas Rancangan Akhir, tetapi tidak mengunggah berkas.
       await as("bupati");
-      await insert("stage_documents", renja);
-      await reject(() => update("stage_documents", "renja", { status: "Ditetapkan" }), "23514");
-      await attach("documentId", "renja", "documents");
+      assert.equal(await count(`select * from public.evidence where "documentId" = 'akhir'`), 1);
+      await reject(() => attach("documentId", renja, "documents"), "42501");
+      await reject(() => update("stage_documents", renja, { status: "Revisi" }), "23514");
+      await update("stage_documents", renja, { status: "Revisi", reviewNote: "Nomenklatur program perlu disesuaikan." });
+      // Bappeda memperbaiki dan mengajukan ulang; berkas asal tetap terbawa dan tidak dapat diganti pengguna.
       await as("bappeda");
-      await reject(() => update("stage_documents", "renja", { status: "Diverifikasi" }), "23514");
+      await update("stage_documents", renja, { title: "Keputusan Bupati tentang Renja PD PUPR 2027 (perbaikan)", sourceId: null });
+      assert.equal((await row(`select "sourceId" from public.stage_documents where id=$1`, [renja])).sourceId, "akhir");
+      await update("stage_documents", renja, { status: "Diajukan" });
+      await as("kepala");
+      await reject(() => update("stage_documents", renja, { status: "Ditetapkan" }), "42501");
       await as("bupati");
-      await update("stage_documents", "renja", { status: "Ditetapkan", decreeNumber: "Kepbup 050/12/2026" });
-      const done = await row("select * from public.stage_documents where id='renja'");
+      await update("stage_documents", renja, { status: "Ditetapkan", decreeNumber: "Kepbup 050/12/2026" });
+      const done = await row("select * from public.stage_documents where id=$1", [renja]);
       assert.equal(done.status, "Ditetapkan");
       assert.equal(done.decreeNumber, "Kepbup 050/12/2026");
       assert.equal(done.approvedBy, ids.bupati);
       assert.ok(
-        await count(
-          "select * from public.notifications where route = '/alur-kerja?doc=renja' and title = 'DITETAPKAN'",
-        ),
+        await count(`select * from public.notifications where route = $1 and title = 'DITETAPKAN'`, [`/alur-kerja?doc=${renja}`]),
       );
       await as("operator");
-      await reject(() => update("stage_documents", "renja", { title: "Late edit" }), "42501");
-      const deleted = await db.query("delete from public.evidence where id='file-renja' returning id");
+      await reject(() => update("stage_documents", renja, { title: "Late edit" }), "42501");
+      const deleted = await db.query("delete from public.evidence where id='file-akhir' returning id");
       assert.equal(deleted.rows.length, 0);
       // ROK for TA 2027 opens once the Renja PD is approved.
       await insert("activities", {

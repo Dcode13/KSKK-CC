@@ -468,8 +468,32 @@ export type Transition = {
   label: string;
   note?: "required" | "optional";
   decree?: boolean;
+  /** Penjelasan yang dikonfirmasi pengguna sebelum perpindahan status. */
+  confirm?: string;
+  /** Pesan setelah tersimpan; bawaan "Dokumen <status>.". */
+  done?: string;
   tone: "primary" | "danger";
 };
+const approve: Transition = {
+  to: "Ditetapkan",
+  label: "Tetapkan",
+  decree: true,
+  tone: "primary",
+};
+/**
+ * Penetapan Rancangan Akhir oleh Bappeda adalah verifikasi yang sekaligus mengajukan Penetapan Renja PD
+ * kepada Bupati (private.submit_renja_to_bupati); Bupati menetapkannya dengan nomor Keputusan Bupati.
+ */
+const forwardToBupati: Transition = {
+  to: "Ditetapkan",
+  label: "Verifikasi & ajukan ke Bupati",
+  confirm:
+    "Rancangan Akhir dinyatakan selaras dengan RKPD dan diajukan kepada Bupati untuk ditetapkan melalui Keputusan Bupati, beserta berkasnya. Langkah ini tidak dapat dibatalkan.",
+  done: "Rancangan Akhir diverifikasi dan diajukan kepada Bupati.",
+  tone: "primary",
+};
+export const approveTransition = (stage: Pick<Stage, "id">) =>
+  stage.id === "rancangan-akhir-renja-pd" ? forwardToBupati : approve;
 /** Cermin private.guard_stage_document: perpindahan status yang boleh dilakukan pengguna. */
 export function documentActions(
   stage: Stage,
@@ -477,12 +501,7 @@ export function documentActions(
   profile: Profile | null,
 ): Transition[] {
   const can = (code: StageRole) => hasStageRole(profile, code, doc.opdId);
-  const approve: Transition = {
-    to: "Ditetapkan",
-    label: "Tetapkan",
-    decree: true,
-    tone: "primary",
-  };
+  const approve = approveTransition(stage);
   const revise: Transition = {
     to: "Revisi",
     label: "Kembalikan untuk revisi",
@@ -531,14 +550,17 @@ export const canEditDocument = (
 ) =>
   (doc.status === "Draf" || doc.status === "Revisi") &&
   hasStageRole(profile, stage.author, doc.opdId);
-/** Cermin private.can_access_attachment untuk dokumen tahapan. */
+/**
+ * Cermin private.can_access_attachment untuk dokumen tahapan. Bupati yang hanya menetapkan tidak
+ * mengunggah: ia membuka berkas yang diajukan lalu menetapkan.
+ */
 export const canAttachDocument = (
   stage: Stage,
   doc: StageDocument,
   profile: Profile | null,
 ) =>
   doc.status !== "Ditetapkan" &&
-  [stage.author, stage.approver, stage.verifier].some(
+  [stage.author, stage.approver === "BUPATI" ? null : stage.approver, stage.verifier].some(
     (code) => !!code && hasStageRole(profile, code, doc.opdId),
   );
 
@@ -673,8 +695,8 @@ export function inbox(
       title: stage.name,
       subtitle: `${unit(doc.opdId)} · TA ${doc.year} · ${doc.status}`,
       action:
-        doc.status === "Diajukan" && !stage.verifier
-          ? "Tetapkan"
+        doc.status === "Diverifikasi" || (doc.status === "Diajukan" && !stage.verifier)
+          ? approveTransition(stage).label
           : actionText[doc.status],
       deadline: stageDeadline(stage, doc.year),
       href: `/alur-kerja?doc=${doc.id}`,

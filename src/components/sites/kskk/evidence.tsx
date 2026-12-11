@@ -5,6 +5,7 @@ import {
   uploadEvidence,
   removeEvidence,
   downloadEvidence,
+  openEvidence,
   errorMessage,
 } from "@/lib/supabase/repository";
 import type { Evidence, EvidenceTarget } from "@/lib/supabase/types";
@@ -69,6 +70,19 @@ export function EvidenceFiles({
           <FileText size={17} />
           {file.name}
           <small>{date(file.date)}</small>
+          <button
+            className="text-btn"
+            type="button"
+            onClick={async () => {
+              try {
+                await openEvidence(file);
+              } catch (e) {
+                notify(errorMessage(e));
+              }
+            }}
+          >
+            Buka
+          </button>
           <button
             className="text-btn"
             type="button"

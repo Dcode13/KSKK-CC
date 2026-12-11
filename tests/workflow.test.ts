@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  canAttachDocument,
   categoryFor,
   crossOpd,
   cycleFor,
@@ -394,23 +395,47 @@ test("each PD's operator is its Tim Penyusun Renja; extra team accounts draft th
   );
 });
 
-test("each Renja step's uploader follows the work split: Kepala PD, operator, Kepala PD, Bupati", () => {
+test("Renja uploads: Kepala PD the SK Tim, operator the Rancangan Awal, Kepala PD the Rancangan Akhir; Bappeda submits to the Bupati", () => {
   const sk = stage({ id: "sk-tim-renja-pd", author: "KEPALA_OPD", approver: "KEPALA_OPD" });
-  const akhir = stage({ id: "rancangan-akhir-renja-pd", author: "KEPALA_OPD", verifier: "BAPPEDA", approver: "KEPALA_OPD" });
-  const renja = stage({ id: "renja-pd", author: "BUPATI", approver: "BUPATI" });
+  const akhir = stage({ id: "rancangan-akhir-renja-pd", author: "KEPALA_OPD", approver: "BAPPEDA", dueMonth: 5, dueDay: 15 });
+  const renja = stage({ id: "renja-pd", author: "BAPPEDA", approver: "BUPATI", dueMonth: 7, dueDay: 30 });
   const kepala = profile("Kepala OPD", "pupr"), operator = profile("Operator OPD", "pupr");
-  const actions = (st: Stage, p: Profile) =>
-    documentActions(st, doc({ id: "d", stageId: st.id }), p).map((a) => a.to);
+  const bappeda = profile("Bappeda"), bupati = profile("Pimpinan Daerah");
+  const at = (st: Stage, status: StageDocument["status"] = "Draf", sourceId: string | null = null) =>
+    doc({ id: st.id, stageId: st.id, status, sourceId });
+  const actions = (st: Stage, p: Profile, status?: StageDocument["status"]) =>
+    documentActions(st, at(st, status), p).map((a) => a.label);
   // SK Tim: Kepala PD mengunggah lalu langsung menetapkan; operator tidak terlibat.
-  assert.deepEqual(actions(sk, kepala), ["Diajukan", "Ditetapkan"]);
+  assert.deepEqual(actions(sk, kepala), ["Ajukan", "Tetapkan"]);
   assert.deepEqual(actions(sk, operator), []);
   assert.equal(involvedIn(operator, sk), false);
-  // Rancangan Akhir: Kepala PD mengunggah dan mengajukan untuk diverifikasi Bappeda.
-  assert.deepEqual(actions(akhir, kepala), ["Diajukan"]);
-  assert.deepEqual(actions(akhir, operator), []);
-  // Keputusan Bupati tentang Renja PD: Bupati mengunggah dan menetapkan.
-  assert.deepEqual(actions(renja, profile("Pimpinan Daerah")), ["Diajukan", "Ditetapkan"]);
-  assert.deepEqual(actions(renja, kepala), []);
+  // Rancangan Akhir: Kepala PD mengajukan; Bappeda memverifikasi sekaligus mengajukan ke Bupati.
+  assert.deepEqual(actions(akhir, kepala), ["Ajukan"]);
+  assert.deepEqual(actions(akhir, kepala, "Diajukan"), []);
+  assert.deepEqual(actions(akhir, bappeda, "Diajukan"), ["Verifikasi & ajukan ke Bupati", "Kembalikan untuk revisi"]);
+  const forward = documentActions(akhir, at(akhir, "Diajukan"), bappeda)[0];
+  assert.deepEqual([forward.to, forward.decree ?? false], ["Ditetapkan", false]);
+  assert.match(forward.confirm ?? "", /diajukan kepada Bupati/);
+  // Dokumen lama yang sudah berstatus Diverifikasi tetap dapat diteruskan Bappeda.
+  assert.deepEqual(actions(akhir, bappeda, "Diverifikasi"), ["Verifikasi & ajukan ke Bupati", "Kembalikan untuk revisi"]);
+  // Penetapan Renja PD: Bupati membuka berkas dan menetapkan dengan nomor Keputusan Bupati, tanpa mengunggah.
+  const submitted = at(renja, "Diajukan", "rancangan-akhir-renja-pd");
+  assert.deepEqual(actions(renja, bupati, "Diajukan"), ["Tetapkan", "Kembalikan untuk revisi"]);
+  assert.equal(documentActions(renja, submitted, bupati)[0].decree, true);
+  assert.equal(canAttachDocument(renja, submitted, bupati), false);
+  assert.equal(canAttachDocument(renja, submitted, bappeda), true);
+  assert.deepEqual(actions(renja, kepala, "Diajukan"), []);
+  // Bupati tetap mengunggah dokumen yang disusunnya sendiri (SE).
+  assert.equal(canAttachDocument(stages[0], doc({ id: "se", stageId: "se-renja", opdId: null }), bupati), true);
+  // Kotak masuk: Bappeda diminta memverifikasi dan mengajukan, Bupati menetapkan.
+  const s = state({
+    stages: [...stages.filter((st) => st.id !== "renja-pd"), akhir, renja],
+    stageDocuments: [{ ...at(akhir, "Diajukan"), id: "akhir" }, { ...submitted, id: "renja", opdId: "dikbud" }],
+  });
+  const items = (p: Profile) =>
+    inbox(s, p, "2027-05-01").filter((i) => i.kind === "dokumen").map((i) => [i.key, i.action]);
+  assert.deepEqual(items(bappeda), [["doc-akhir", "Verifikasi & ajukan ke Bupati"]]);
+  assert.deepEqual(items(bupati), [["doc-renja", "Tetapkan"]]);
   // Judul dan label unggahan memakai kolom Output/Hasil pedoman.
   assert.deepEqual(
     [sk, akhir, renja].map((st) => documentName(st)),
