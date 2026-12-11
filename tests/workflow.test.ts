@@ -15,6 +15,11 @@ import {
   reportDueDate,
   slotFor,
   stageDeadline,
+  stageHref,
+  stageTiming,
+  stageWindow,
+  stepTone,
+  windowLabel,
   workSlots,
 } from "../src/lib/kskk/workflow";
 import {
@@ -204,6 +209,105 @@ test("work years map each stage to its TA cycle", () => {
   assert.deepEqual(
     workSlots(state(), "2027", ["pupr"]).map((slot) => `${slot.stage.id}:${slot.year}`),
     ["se-renja:2028", "renja-pd:2028", "lk-opd:2026", "lkpd:2026", "rok:2027"],
+  );
+});
+
+test("Renja steps open in Dokumen Perencanaan, other stages in the KSKK calendar", () => {
+  assert.equal(stageHref("se-renja"), "/perencanaan?section=dokumen-perencanaan");
+  assert.equal(
+    stageHref("sop-rkpd-renja", { year: "2028", opdId: null }),
+    "/perencanaan?section=dokumen-perencanaan&year=2028&stage=sop-rkpd-renja",
+  );
+  assert.equal(
+    stageHref("renja-pd", { year: "2028", opdId: "pupr" }),
+    "/perencanaan?section=dokumen-perencanaan&year=2028&stage=renja-pd&opd=pupr",
+  );
+  assert.equal(stageHref("lkpd"), "/kalender");
+  assert.equal(
+    stageHref("lk-opd", { year: "2026", opdId: "pupr" }),
+    "/kalender?year=2026&stage=lk-opd&opd=pupr",
+  );
+  // Bupati menerbitkan SE dari Dokumen Perencanaan.
+  const s = state({ settings: { ...emptyState().settings, year: "2027" } });
+  const se = inbox(s, profile("Pimpinan Daerah"), "2027-01-15").find(
+    (i) => i.key === "stage-se-renja-2028-null",
+  );
+  assert.equal(se?.href, "/perencanaan?section=dokumen-perencanaan&year=2028&stage=se-renja");
+});
+
+test("waktu pelaksanaan reads like the pedoman table", () => {
+  const at = (s: Partial<Stage>) => ({ dueMonth: null, dueDay: null, yearOffset: -1, ...s });
+  assert.equal(stageTiming(at({ dueMonth: 2, dueDay: 1 })), "Paling lambat 1 Februari N-1");
+  assert.equal(
+    stageTiming(at({ dueMonth: 5, dueDay: 15 }), "Musrenbang RKPD"),
+    "Bersamaan dengan Musrenbang RKPD (maks. 15 Mei N-1)",
+  );
+  assert.equal(stageTiming(at({ dueMonth: 3, dueDay: 31, yearOffset: 1 })), "Paling lambat 31 Maret N+1");
+  assert.equal(stageTiming(at({})), "Sesuai jadwal");
+  assert.deepEqual(
+    renjaSteps.map((s) => [s.title, s.pic]),
+    [
+      ["SE Bupati Penyusunan Renja", "Bupati"],
+      ["Penetapan SOP Penyusunan Renja PD", "Sekretaris Daerah"],
+      ["Pembentukan Tim Penyusun Renja PD", "Kepala PD"],
+      ["Penyusunan Rancangan Awal Renja PD", "Tim Penyusun Renja PD"],
+      ["Forum Konsultasi Publik & Musrenbang", "Bappeda / Kepala PD"],
+      ["Penetapan Renja PD", "Bupati"],
+    ],
+  );
+});
+
+test("Sekda cannot start the Renja SOP until the Bupati's SE is issued", () => {
+  const sop = stage({
+    id: "sop-rkpd-renja",
+    scope: "daerah",
+    author: "SEKDA",
+    approver: "SEKDA",
+    prerequisites: ["se-renja"],
+  });
+  const s = (status?: StageDocument["status"]) =>
+    state({
+      stages: [...stages, sop],
+      stageDocuments: status
+        ? [doc({ id: "se", stageId: "se-renja", year: "2028", opdId: null, status })]
+        : [],
+    });
+  assert.equal(slotFor(s(), sop, "2028", null).status, "Terkunci");
+  assert.equal(slotFor(s("Draf"), sop, "2028", null).status, "Terkunci");
+  assert.equal(slotFor(s("Ditetapkan"), sop, "2028", null).status, "Belum dimulai");
+});
+
+test("timeline windows run from the last prerequisite deadline to the stage deadline", () => {
+  const se = stages[0];
+  const sop = stage({ id: "sop", scope: "daerah", dueMonth: 2, dueDay: 10, prerequisites: ["se-renja"] });
+  const kua = stage({ id: "kua", dueMonth: 7, dueDay: 1, prerequisites: ["perbup"] });
+  const perbup = stage({ id: "perbup", dueMonth: 6, dueDay: 10 });
+  const all = [...stages, sop, kua, perbup];
+  assert.deepEqual(stageWindow(all, se, "2028"), { start: null, end: "2027-02-01" });
+  assert.deepEqual(stageWindow(all, sop, "2028"), { start: "2027-02-02", end: "2027-02-10" });
+  assert.equal(windowLabel(stageWindow(all, se, "2028")), "Paling lambat 1 Feb 2027");
+  assert.equal(windowLabel(stageWindow(all, sop, "2028")), "2 – 10 Feb 2027");
+  assert.equal(windowLabel(stageWindow(all, kua, "2028")), "11 Jun – 1 Jul 2027");
+  assert.equal(windowLabel({ start: "2026-12-20", end: "2027-01-05" }), "20 Des 2026 – 5 Jan 2027");
+  assert.equal(windowLabel(stageWindow(all, stages[3], "2026")), "Sesuai jadwal");
+});
+
+test("timeline steps: done, late, in progress, ready, or waiting", () => {
+  const renja = stages[1];
+  const tone = (docs: StageDocument[], today: string, opds = ["pupr", "dikbud"]) =>
+    stepTone(opds.map((o) => slotFor(state({ stageDocuments: docs }), renja, "2028", o, today)));
+  const se = doc({ id: "se", stageId: "se-renja", year: "2028", opdId: null, status: "Ditetapkan" });
+  const renjaDoc = (opdId: string, status: StageDocument["status"]) =>
+    doc({ id: "r-" + opdId, stageId: "renja-pd", year: "2028", opdId, status });
+  assert.equal(tone([], "2027-03-01"), "locked");
+  assert.equal(tone([se], "2027-03-01"), "open");
+  assert.equal(tone([se, renjaDoc("pupr", "Ditetapkan")], "2027-03-01"), "progress");
+  assert.equal(tone([se, renjaDoc("pupr", "Diajukan")], "2027-08-01"), "late");
+  // Terkunci tidak ditandai terlambat: keterlambatannya milik langkah sebelumnya.
+  assert.equal(tone([], "2027-08-01"), "locked");
+  assert.equal(
+    tone([se, renjaDoc("pupr", "Ditetapkan"), renjaDoc("dikbud", "Ditetapkan")], "2027-08-01"),
+    "done",
   );
 });
 

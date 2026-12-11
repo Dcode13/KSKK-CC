@@ -26,12 +26,14 @@ import { Progress, Status } from "./shared";
 import {
   crossOpd,
   periodLabel,
+  planningDocumentsHref,
   previousPeriod,
   renjaSteps,
   renjaYear,
   reportDueDate,
   roleLabel,
   slotFor,
+  stageHref,
   stageRoleLabels,
   todayWita,
 } from "@/lib/kskk/workflow";
@@ -637,10 +639,12 @@ function StageTrack({
               : locked
                 ? "locked"
                 : "open";
-          // Satu dokumen: buka langsung (year = siklus TA); rekap seluruh PD: buka kalender.
-          const href = single
-            ? `/alur-kerja?tab=kalender&year=${year}&stage=${r.stage.id}${slot.opdId ? "&opd=" + slot.opdId : ""}`
-            : "/alur-kerja?tab=kalender";
+          // Satu dokumen: buka langsung (year = siklus TA); rekap seluruh PD: buka daftarnya.
+          // Langkah Renja menuju Dokumen Perencanaan, tahapan lain menuju Kalender KSKK.
+          const href = stageHref(
+            r.stage.id,
+            single ? { year, opdId: slot.opdId } : undefined,
+          );
           return (
             <li key={r.stage.id} className={`stage-track-step ${tone}`}>
               <span className="stage-track-no" aria-hidden="true">
@@ -740,7 +744,7 @@ export function RenjaMatrix() {
     <Card
       icon={ScrollText}
       title={`Progres Renja per Perangkat Daerah · TA ${year}`}
-      link={{ href: "/alur-kerja?tab=kalender", label: "Kalender KSKK" }}
+      link={{ href: planningDocumentsHref, label: "Dokumen Perencanaan" }}
     >
       <div className="dashboard-v2-table-wrap">
         <table className="dashboard-v2-table stage-matrix">
@@ -793,7 +797,7 @@ function MatrixCell({
   return (
     <td>
       <Link
-        href={`/alur-kerja?tab=kalender&year=${year}&stage=${stage.id}&opd=${opdId}`}
+        href={stageHref(stage.id, { year, opdId })}
         title={`${stage.name}${late ? " · terlambat" : ""}`}
       >
         <Status value={slot.status} />

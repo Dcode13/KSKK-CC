@@ -12,6 +12,12 @@
     "icon": "workflow"
   },
   {
+    "key": "kalender",
+    "path": "kalender",
+    "label": "Kalender KSKK",
+    "icon": "calendar"
+  },
+  {
     "key": "evaluasi",
     "path": "evaluasi",
     "label": "Evaluasi & Penghargaan",

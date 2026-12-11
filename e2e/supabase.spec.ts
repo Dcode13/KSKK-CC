@@ -251,7 +251,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   expect(uploaded).toBe(true);
   expect(tables.evidence).toHaveLength(1);
 
-  await page.goto("/perencanaan?section=dokumen-perencanaan");
+  await page.goto("/perencanaan?section=rpjmd-rkpd");
   await page
     .getByRole("button", { name: "Tambah / Perbarui", exact: true })
     .click();
@@ -269,16 +269,27 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   ).toBeVisible();
 
   // Tahun kerja 2026 (TA aktif contoh): Renja disusun untuk TA 2027.
-  await page.goto("/alur-kerja?tab=kalender");
+  await page.goto("/kalender");
   await expect(page.getByLabel("Tahun Kerja", { exact: true })).toHaveValue("2026");
   const renja = page.getByRole("row", { name: /^2\.5 Bab II Penetapan Renja PD/ });
   await expect(renja).toContainText(/terkunci/i);
   await expect(renja).toContainText("Siklus TA 2027");
   await expect(renja).toContainText("30 Jul 2026");
-  await page
-    .getByRole("row", { name: /^2\.5 Bab II SE Bupati/ })
-    .getByRole("button", { name: "Detail" })
-    .click();
+  // Tautan lama ke tab kalender diteruskan ke menu Kalender KSKK.
+  await page.goto("/alur-kerja?tab=kalender");
+  await expect(page).toHaveURL(/\/kalender$/);
+  await expect(page.getByLabel("Tahun Kerja", { exact: true })).toHaveValue("2026");
+
+  // SE Bupati diunggah dari Dokumen Perencanaan (menu Perencanaan & Penganggaran).
+  await page.goto("/perencanaan?section=dokumen-perencanaan");
+  const se = page.getByRole("row", { name: /^1 SE Bupati Penyusunan Renja/ });
+  await expect(se).toContainText("Paling lambat 1 Februari N-1");
+  await expect(se).toContainText("1 Feb 2026");
+  await expect(se).toContainText("SE Bupati Penyusunan Renja");
+  await expect(
+    page.getByRole("row", { name: /^6 Penetapan Renja PD/ }),
+  ).toContainText(/terkunci/i);
+  await se.getByRole("button", { name: "Unggah dokumen" }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Draf SE");
   const pdfInput = dialog.getByLabel("Dokumen PDF", { exact: true });
@@ -305,6 +316,17 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     expect.objectContaining({ documentId, name: "se-bupati.pdf" }),
   );
   await expect(dialog.getByText("se-bupati.pdf")).toBeVisible();
+
+  // Timeline Alur Kerja: draf SE melewati tenggat 1 Feb 2026 dan mengarah ke Dokumen Perencanaan.
+  await page.goto("/alur-kerja");
+  const seStep = page.getByRole("link", { name: /SE Bupati Penyusunan Renja/ });
+  await expect(seStep).toContainText("Draf");
+  await expect(seStep).toContainText("Paling lambat 1 Feb 2026");
+  await expect(seStep.getByRole("img", { name: "Terlambat" })).toBeVisible();
+  await expect(seStep).toHaveAttribute(
+    "href",
+    "/perencanaan?section=dokumen-perencanaan&year=2027&stage=se-renja",
+  );
   expect(browserErrors).toEqual([]);
 });
 

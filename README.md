@@ -114,7 +114,9 @@ Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaa
 
 ## Alur kerja KSKK
 
-Menu **Alur Kerja KSKK** berisi kotak masuk per role dan kalender tahapan pedoman (perencanaan, penganggaran, pelaksanaan, pelaporan). Tenggat dihitung dari siklus tahun anggaran: N-1 untuk perencanaan dan penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan.
+Menu **Alur Kerja KSKK** berisi timeline pengerjaan dan kotak masuk per role. Timeline menampilkan langkah Renja PD (perencanaan) dan penganggaran tahun kerja aktif sebagai kartu berurutan: ikon, lencana status (selesai, sedang berjalan, siap dikerjakan, terlambat, menunggu langkah sebelumnya), jendela waktu dari tenggat prasyarat hingga tenggat langkah, dan penanda "Tugas Anda". Langkah aktif bertanda "Selengkapnya"; setiap kartu membuka dokumennya di Dokumen Perencanaan (Renja) atau Kalender KSKK (penganggaran). Role lintas OPD melihat rekap seluruh PD, Kepala/Operator OPD melihat PD-nya sendiri. Menu **Kalender KSKK** (`/kalender`) terpisah dan memuat timeline tahapan pedoman (perencanaan, penganggaran, pelaksanaan, pelaporan); tautan lama `/alur-kerja?tab=kalender` diteruskan ke sana. Tenggat dihitung dari siklus tahun anggaran: N-1 untuk perencanaan dan penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan.
+
+Setiap role memiliki menu **Perencanaan & Penganggaran** dengan submenu **Dokumen Perencanaan** (`/perencanaan?section=dokumen-perencanaan`) dan ROK & Tonggak Capaian. Dokumen Perencanaan menampilkan tabel "Rencana Kerja Perangkat Daerah" pedoman (No., Tahapan Pelaksanaan, Uraian Kegiatan, Waktu Pelaksanaan, Output/Hasil, Penanggung Jawab, Keterangan) beserta status dan tombol unggah PDF bagi penanggung jawab tiap langkah: Bupati mengunggah SE, Sekda SOP, perangkat daerah SK Tim dan rancangan, Bupati menetapkan Renja PD. Baris yang menjadi tanggung jawab akun ditandai "Tugas Anda". Kotak masuk, dashboard Renja, dan matriks Renja per PD membuka langkah Renja di halaman ini; tahapan lain dibuka dari Kalender KSKK.
 
 Kalender, kotak masuk, daftar tenggat, dan dashboard memakai **tahun kerja**, yaitu tahun saat pekerjaan dilakukan, dan hanya menampilkan tahun anggaran aktif di Pengaturan. Dashboard tahapan Renja PD, RKPD, dan penganggaran menampilkan TA berikutnya yang disusun pada tahun kerja tersebut; Evaluasi menampilkan periode tahun anggaran aktif. Pada tahun kerja 2027 seluruh tenggat jatuh di 2027: perencanaan dan penganggaran untuk TA 2028 (SE Bupati 1 Feb 2027 sampai Penetapan Renja PD 30 Jul 2027), pelaksanaan TA 2027, dan pelaporan TA 2026. Setiap baris kalender mencantumkan siklus TA-nya, dan judul dokumen memakai TA siklus tersebut.
 
@@ -197,7 +199,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, penyimpanan submenu, kalender tahapan, dan pembuatan draf dokumen tahapan. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
+Pengujian browser memeriksa login gagal/berhasil, penyimpanan ROK dan pemuatan ulang, respons penolakan database, update progres, upload evidence, penyimpanan submenu, kalender tahapan, penerusan tautan kalender lama, pembuatan draf SE Bupati dari Dokumen Perencanaan, dan status langkah SE pada timeline Alur Kerja. Respons HTTP Supabase disimulasikan khusus untuk pengujian; tidak ada proyek hosted yang diubah.
 
 Pengujian lokal tersebut tidak menjalankan layanan HTTP Supabase Auth/Storage. Login, upload, dan unduhan end-to-end ke proyek hosted perlu diperiksa setelah URL/key proyek diisi dan migrasi diterapkan.
 

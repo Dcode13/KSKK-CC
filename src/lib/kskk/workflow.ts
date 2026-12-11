@@ -50,15 +50,185 @@ export const phases = [
   { id: "pelaporan", label: "Pelaporan", chapter: "Bab X" },
 ] as const;
 
+export type RenjaStep = {
+  id: string;
+  short: string;
+  /** Kolom tabel pedoman: Tahapan Pelaksanaan, Uraian Kegiatan, Output/Hasil, Penanggung Jawab, Keterangan. */
+  title: string;
+  activity: string;
+  output: string;
+  pic: string;
+  note?: string;
+  /** Langkah yang waktunya mengikuti agenda lain ("Bersamaan dengan …"). */
+  alongside?: string;
+};
 /** Tabel "Rencana Kerja Perangkat Daerah" pada pedoman KSKK: enam langkah dan penanggung jawabnya. */
-export const renjaSteps = [
-  { id: "se-renja", short: "SE Bupati", pic: "Bupati" },
-  { id: "sop-rkpd-renja", short: "SOP", pic: "Sekretaris Daerah" },
-  { id: "sk-tim-renja-pd", short: "Tim Penyusun", pic: "Kepala PD" },
-  { id: "rancangan-renja-pd", short: "Rancangan Awal", pic: "Tim Penyusun Renja PD" },
-  { id: "rancangan-akhir-renja-pd", short: "Rancangan Akhir", pic: "Bappeda / Kepala PD" },
-  { id: "renja-pd", short: "Penetapan Renja", pic: "Bupati" },
-] as const;
+export const renjaSteps: readonly RenjaStep[] = [
+  {
+    id: "se-renja",
+    short: "SE Bupati",
+    title: "SE Bupati Penyusunan Renja",
+    activity:
+      "Bupati menerbitkan SE kepada seluruh PD tentang penyusunan Renja untuk tahun berikutnya",
+    output: "SE Bupati Penyusunan Renja",
+    pic: "Bupati",
+  },
+  {
+    id: "sop-rkpd-renja",
+    short: "SOP",
+    title: "Penetapan SOP Penyusunan Renja PD",
+    activity: "Sekda menetapkan SOP penyusunan Renja PD yang sistematis dan terstandar",
+    output: "SOP Penyusunan Renja PD",
+    pic: "Sekretaris Daerah",
+    note: "Jika belum ada penetapan sebelumnya",
+  },
+  {
+    id: "sk-tim-renja-pd",
+    short: "Tim Penyusun",
+    title: "Pembentukan Tim Penyusun Renja PD",
+    activity: "Kepala PD membentuk tim penyusun Renja PD",
+    output: "SK Tim Penyusun Renja PD",
+    pic: "Kepala PD",
+  },
+  {
+    id: "rancangan-renja-pd",
+    short: "Rancangan Awal",
+    title: "Penyusunan Rancangan Awal Renja PD",
+    activity:
+      "Memuat kebijakan, program, kegiatan, sub kegiatan, target kinerja, pendanaan, lokasi. Berpedoman pada Renstra PD",
+    output: "Rancangan Awal Renja PD",
+    pic: "Tim Penyusun Renja PD",
+  },
+  {
+    id: "rancangan-akhir-renja-pd",
+    short: "Rancangan Akhir",
+    title: "Forum Konsultasi Publik & Musrenbang",
+    activity:
+      "Pembahasan Rancangan Awal Renja bersama Forum Konsultasi Publik dan Musrenbang RKPD",
+    output: "Rancangan Akhir Renja PD",
+    pic: "Bappeda / Kepala PD",
+    alongside: "Musrenbang RKPD",
+  },
+  {
+    id: "renja-pd",
+    short: "Penetapan Renja",
+    title: "Penetapan Renja PD",
+    activity: "Rancangan Akhir Renja ditetapkan melalui Keputusan Bupati",
+    output: "Keputusan Bupati tentang Renja PD",
+    pic: "Bupati",
+  },
+];
+
+/** Halaman unggah dokumen Renja untuk seluruh role (menu Perencanaan & Penganggaran). */
+export const planningDocumentsHref = "/perencanaan?section=dokumen-perencanaan";
+export const calendarHref = "/kalender";
+
+/**
+ * Tautan ke satu tahapan: langkah Renja dikerjakan di Dokumen Perencanaan, tahapan lain dari
+ * Kalender KSKK. Dengan `open`, halaman tujuan langsung membuka dokumen tahapan tersebut.
+ */
+export function stageHref(
+  stageId: string,
+  open?: { year: string; opdId: string | null },
+) {
+  const renja = renjaSteps.some((step) => step.id === stageId);
+  const query = new URLSearchParams(renja ? { section: "dokumen-perencanaan" } : {});
+  if (open) {
+    query.set("year", open.year);
+    query.set("stage", stageId);
+    if (open.opdId) query.set("opd", open.opdId);
+  }
+  const path = renja ? "/perencanaan" : calendarHref;
+  const search = query.toString();
+  return search ? `${path}?${search}` : path;
+}
+
+const yearLabel = (offset: number) =>
+  offset === 0 ? "N" : offset > 0 ? `N+${offset}` : `N${offset}`;
+/** Waktu pelaksanaan bergaya tabel pedoman ("Paling lambat 1 Februari N-1") dari tenggat yang berlaku. */
+export function stageTiming(
+  stage: Pick<Stage, "dueMonth" | "dueDay" | "yearOffset">,
+  alongside?: string,
+) {
+  if (stage.dueMonth == null || stage.dueDay == null) return "Sesuai jadwal";
+  const at = `${stage.dueDay} ${monthNames[stage.dueMonth - 1]} ${yearLabel(stage.yearOffset)}`;
+  return alongside
+    ? `Bersamaan dengan ${alongside} (maks. ${at})`
+    : `Paling lambat ${at}`;
+}
+
+const addDay = (day: string) =>
+  new Date(Date.parse(day) + 86400000).toISOString().slice(0, 10);
+/**
+ * Jendela pengerjaan terjadwal untuk timeline: sejak tenggat prasyarat terakhir lewat hingga
+ * tenggat tahapan. Tahapan tanpa prasyarat bertanggal hanya memiliki batas akhir.
+ */
+export function stageWindow(
+  stages: Stage[],
+  stage: Stage,
+  year: string,
+): { start: string | null; end: string | null } {
+  const end = stageDeadline(stage, year);
+  if (!end) return { start: null, end: null };
+  const before = stage.prerequisites
+    .map((id) => stages.find((s) => s.id === id))
+    .map((s) => (s ? stageDeadline(s, year) : null))
+    .filter((day): day is string => !!day && day < end)
+    .sort()
+    .at(-1);
+  return { start: before ? addDay(before) : null, end };
+}
+
+const shortMonths = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const parts = (day: string) => ({
+  d: Number(day.slice(8, 10)),
+  m: shortMonths[Number(day.slice(5, 7)) - 1],
+  y: day.slice(0, 4),
+});
+/** "2 – 10 Feb 2027", "11 Jun – 1 Jul 2027", atau "Paling lambat 1 Feb 2027". */
+export function windowLabel({ start, end }: { start: string | null; end: string | null }) {
+  if (!end) return "Sesuai jadwal";
+  const b = parts(end);
+  if (!start) return `Paling lambat ${b.d} ${b.m} ${b.y}`;
+  const a = parts(start);
+  if (a.y !== b.y) return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`;
+  if (a.m !== b.m) return `${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`;
+  return `${a.d} – ${b.d} ${b.m} ${b.y}`;
+}
+
+export type StepTone = "done" | "late" | "progress" | "open" | "locked";
+/**
+ * Status satu langkah timeline dari slot-slotnya (satu untuk tahapan se-kabupaten, satu per PD):
+ * selesai bila seluruhnya ditetapkan; terlambat bila ada yang lewat tenggat dan sudah terbuka;
+ * berjalan bila ada dokumen yang sedang diproses; siap bila sudah terbuka; selain itu menunggu.
+ */
+export function stepTone(slots: Slot[]): StepTone {
+  if (slots.length && slots.every((s) => s.status === "Ditetapkan")) return "done";
+  if (slots.some((s) => s.late && !["Ditetapkan", "Terkunci"].includes(s.status)))
+    return "late";
+  if (
+    slots.some((s) =>
+      ["Draf", "Diajukan", "Diverifikasi", "Revisi", "Ditetapkan"].includes(s.status),
+    )
+  )
+    return "progress";
+  if (slots.some((s) => s.status === "Belum dimulai" || s.status === "Terbuka"))
+    return "open";
+  return "locked";
+}
+
+/** Akun ini penyusun, verifikator, atau penetap tahapan (administrator tidak ditandai). */
+export const involvedIn = (profile: Profile | null, stage: Stage) =>
+  [stage.author, stage.verifier, stage.approver].some(
+    (code) =>
+      !!code &&
+      hasStageRole(
+        profile,
+        code,
+        stage.scope === "daerah" ? null : (profile?.opdId ?? null),
+        true,
+      ),
+  );
 
 /** Dokumen alur Renja (SE, SOP, SK Tim, rancangan, Keputusan Bupati) diunggah sebagai PDF. */
 export const pdfOnly = (stage: Pick<Stage, "id">) =>
@@ -512,7 +682,7 @@ export function inbox(
           subtitle: `${unit(slot.opdId)} · TA ${cycle} · tahapan terbuka`,
           action: "Mulai draf",
           deadline: slot.deadline,
-          href: `/alur-kerja?tab=kalender&year=${cycle}&stage=${slot.stage.id}${slot.opdId ? "&opd=" + slot.opdId : ""}`,
+          href: stageHref(slot.stage.id, { year: cycle, opdId: slot.opdId }),
         });
       }
   }

@@ -36,7 +36,8 @@ import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
-import { inbox, roleLabel } from "@/lib/kskk/workflow";
+import { PlanningDocuments } from "./planning";
+import { inbox, planningDocumentsHref, roleLabel } from "@/lib/kskk/workflow";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
 const icons: Record<string, typeof LayoutDashboard> = {
   es: LayoutDashboard,
@@ -50,13 +51,15 @@ const icons: Record<string, typeof LayoutDashboard> = {
   ShieldCheck: ShieldCheck,
   eS: Settings,
   workflow: Workflow,
+  calendar: CalendarDays,
   award: Award,
 };
 const labels: Record<string, string> = {
   dashboard: "Dasbor",
   "alur-kerja": "Alur Kerja KSKK",
+  kalender: "Kalender KSKK",
   evaluasi: "Evaluasi & Penghargaan",
-  perencanaan: "Perencanaan & ROK",
+  perencanaan: "Perencanaan & Penganggaran",
   monitoring: "Pemantauan Kegiatan",
   "early-warning": "Peringatan Dini",
   pengadaan: "Pengadaan / PBJ",
@@ -65,6 +68,14 @@ const labels: Record<string, string> = {
   scorecard: "Kartu Skor KSKK",
   laporan: "Laporan",
   pengaturan: "Pengaturan",
+};
+type NavLink = { label: string; href: string };
+/** Submenu pada navigasi role selain administrator. */
+const roleGroups: Record<string, NavLink[]> = {
+  perencanaan: [
+    { label: "Dokumen Perencanaan", href: planningDocumentsHref },
+    { label: "ROK & Tonggak Capaian", href: "/perencanaan" },
+  ],
 };
 export function CommandCenter({ module }: { module: string }) {
   return <Center module={module} />;
@@ -108,7 +119,9 @@ function Center({ module }: { module: string }) {
     );
   return (
     <Shell module={module} section={section}>
-      {section ? (
+      {module === "perencanaan" && section === "dokumen-perencanaan" ? (
+        <PlanningDocuments />
+      ) : section ? (
         <AdminSection
           key={module + section}
           module={module}
@@ -187,6 +200,53 @@ function Shell({
     .slice(0, 9);
   const initials = session.name.slice(0, 2).toUpperCase();
   const pending = inbox(state, session).length;
+  const current = section ? `/${module}?section=${section}` : `/${module}`;
+  const openWarnings = state.warnings.filter((w) => !w.resolved).length;
+  const navGroup = (
+    key: string,
+    label: string,
+    Icon: typeof LayoutDashboard,
+    children: NavLink[],
+    badge?: ReactNode,
+  ) => {
+    const active = children.some((c) => c.href === current);
+    const expanded = groups[key] ?? active;
+    return (
+      <div key={key} className={`nav-group ${active ? "group-active" : ""}`}>
+        <button
+          className={`nav-item nav-parent ${active ? "active" : ""}`}
+          title={label}
+          aria-expanded={expanded}
+          onClick={() => {
+            setGroups({ ...groups, [key]: !expanded });
+            if (collapsed) setCollapsed(false);
+          }}
+        >
+          <Icon size={19} />
+          <span>{label}</span>
+          {badge}
+          <span className={`nav-chevron ${expanded ? "nav-chevron-open" : ""}`}>
+            <ChevronRight size={14} />
+          </span>
+        </button>
+        {expanded && (
+          <div className="nav-submenu">
+            {children.map((c) => (
+              <Link
+                key={c.href}
+                href={c.href}
+                className={`nav-subitem ${c.href === current ? "active" : ""}`}
+                onClick={() => setMobile(false)}
+              >
+                <span className="submenu-dot" />
+                <span>{c.label}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <div
       className={`app-shell ${collapsed ? "collapsed" : ""} ${presentation ? "presentation" : ""}`}
@@ -225,12 +285,6 @@ function Shell({
           {session.role === "Admin KSKK"
             ? navigation.map((g) => {
                 const Icon = icons[g.icon] || LayoutDashboard;
-                const active =
-                  !!section &&
-                  !!g.children?.some(
-                    (c) => c.href === `/${module}?section=${section}`,
-                  );
-                const expanded = groups[g.key] ?? active;
                 if (!g.children)
                   return (
                     <Link
@@ -247,55 +301,20 @@ function Shell({
                       )}
                     </Link>
                   );
-                return (
-                  <div
-                    key={g.key}
-                    className={`nav-group ${active ? "group-active" : ""}`}
-                  >
-                    <button
-                      className={`nav-item nav-parent ${active ? "active" : ""}`}
-                      title={g.label}
-                      aria-expanded={expanded}
-                      onClick={() => {
-                        setGroups({ ...groups, [g.key]: !expanded });
-                        if (collapsed) setCollapsed(false);
-                      }}
-                    >
-                      <Icon size={19} />
-                      <span>{g.label}</span>
-                      {g.key === "early-warning" && (
-                        <em>
-                          {state.warnings.filter((w) => !w.resolved).length}
-                        </em>
-                      )}
-                      <span
-                        className={`nav-chevron ${expanded ? "nav-chevron-open" : ""}`}
-                      >
-                        <ChevronRight size={14} />
-                      </span>
-                    </button>
-                    {expanded && (
-                      <div className="nav-submenu">
-                        {g.children.map((c) => (
-                          <Link
-                            key={c.href}
-                            href={c.href}
-                            className={`nav-subitem ${c.href === `/${module}?section=${section}` ? "active" : ""}`}
-                            onClick={() => setMobile(false)}
-                          >
-                            <span className="submenu-dot" />
-                            <span>{c.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                return navGroup(
+                  g.key,
+                  g.label,
+                  Icon,
+                  g.children,
+                  g.key === "early-warning" && <em>{openWarnings}</em>,
                 );
               })
             : Object.entries(labels).map(([path, label]) => {
                 const Icon =
                   icons[navigation.find((n) => n.path === path)?.icon || ""] ||
                   Building2;
+                if (roleGroups[path])
+                  return navGroup(path, label, Icon, roleGroups[path]);
                 return (
                   <Link
                     key={path}
@@ -305,11 +324,7 @@ function Shell({
                   >
                     <Icon size={19} />
                     <span>{label}</span>
-                    {path === "early-warning" && (
-                      <em>
-                        {state.warnings.filter((w) => !w.resolved).length}
-                      </em>
-                    )}
+                    {path === "early-warning" && <em>{openWarnings}</em>}
                     {path === "alur-kerja" && pending > 0 && <em>{pending}</em>}
                   </Link>
                 );

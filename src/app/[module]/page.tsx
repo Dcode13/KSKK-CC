@@ -5,6 +5,7 @@ const modules = [
   "login",
   "dashboard",
   "alur-kerja",
+  "kalender",
   "evaluasi",
   "perencanaan",
   "monitoring",

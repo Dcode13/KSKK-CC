@@ -29,10 +29,12 @@ import {
 import { organizationScores, runDailyEws } from "@/lib/supabase/repository";
 import type { Profile } from "@/lib/supabase/types";
 import {
+  calendarHref,
   crossOpd,
   gateFor,
   isController,
   periodLabel,
+  planningDocumentsHref,
   roleLabel,
   slotsFor,
   workSlots,
@@ -40,7 +42,7 @@ import {
 } from "@/lib/kskk/workflow";
 import { statusLabel, warningTypeLabel } from "@/lib/kskk/labels";
 import { EvidenceFiles } from "./evidence";
-import { WorkflowPage } from "./workflow";
+import { CalendarPage, WorkflowPage } from "./workflow";
 import { EvaluationPage, aspects } from "./evaluation";
 import {
   Field,
@@ -135,6 +137,7 @@ function useRokGate() {
 }
 export function ModulePage({ module }: { module: string }) {
   if (module === "alur-kerja") return <WorkflowPage />;
+  if (module === "kalender") return <CalendarPage />;
   if (module === "evaluasi") return <EvaluationPage />;
   if (module === "perencanaan" || module === "monitoring")
     return <Activities module={module} />;
@@ -282,9 +285,7 @@ function Activities({ module }: { module: string }) {
             <p>
               ROK dan tonggak capaian diturunkan dari Renja PD yang telah ditetapkan
               Bupati. Pantau tahapannya di{" "}
-              <Link href="/alur-kerja?tab=kalender">
-                Kalender KSKK
-              </Link>
+              <Link href={planningDocumentsHref}>Dokumen Perencanaan</Link>
               .
             </p>
           </div>
@@ -1479,7 +1480,7 @@ function StageDeadlines() {
             terlambat (60 hari terakhir) dan belum ditetapkan.
           </p>
         </div>
-        <Link className="text-btn" href="/alur-kerja?tab=kalender">
+        <Link className="text-btn" href={calendarHref}>
           Kalender KSKK
           <ChevronRight size={13} />
         </Link>

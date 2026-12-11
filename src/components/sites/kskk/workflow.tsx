@@ -1,10 +1,11 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CalendarClock,
+  CalendarDays,
   ChevronRight,
   FileCheck2,
   Inbox as InboxIcon,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
+import { WorkTimeline } from "./timeline";
 import { uploadEvidence } from "@/lib/supabase/repository";
 import {
   Field,
@@ -26,6 +28,7 @@ import {
   Table,
 } from "./shared";
 import {
+  calendarHref,
   canAttachDocument,
   canEditDocument,
   crossOpd,
@@ -38,6 +41,7 @@ import {
   pdfOnly,
   pendingRole,
   phases,
+  planningDocumentsHref,
   roleLabel,
   cycleFor,
   slotFor,
@@ -74,7 +78,7 @@ const responsibilities: Record<string, string> = {
     "Menyusun dokumen tahapan, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
 };
 export const steps = ["Draf", "Diajukan", "Diverifikasi", "Ditetapkan"];
-const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
+export const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
   if (slot.days === null) return null;
   if (slot.status === "Ditetapkan")
     return slot.late ? (
@@ -100,50 +104,50 @@ const flow = (stage: Stage) =>
     .map((r) => stageRoleLabels[r])
     .join(" → ");
 
+/**
+ * Alur Kerja KSKK: timeline pengerjaan perencanaan dan penganggaran, lalu kotak masuk per role.
+ * Kalender tahapan berada di menu tersendiri (/kalender).
+ */
 export function WorkflowPage() {
-  const { state, session } = useStore();
+  const { state } = useStore();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tab = params.get("tab") === "kalender" ? "kalender" : "kotak-masuk";
+  // Tautan lama /alur-kerja?tab=kalender diteruskan ke menu Kalender KSKK.
+  const legacy = params.get("tab") === "kalender";
+  useEffect(() => {
+    if (!legacy) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete("tab");
+    const search = next.toString();
+    router.replace(search ? `${calendarHref}?${search}` : calendarHref);
+  }, [legacy, params, router]);
   const docId = params.get("doc");
-  const items = inbox(state, session);
   const linked = docId
     ? state.stageDocuments.find((d) => d.id === docId)
     : undefined;
-  const go = (query: Record<string, string | null>) => {
-    const next = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(query))
-      if (v === null) next.delete(k);
-      else next.set(k, v);
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-  };
+  if (legacy) return null;
   return (
     <>
       <PageHeader
         eyebrow="ALUR KERJA KSKK"
-        title="Alur Kerja & Kalender Tahapan"
-        description="Tahapan pedoman terbuka berurutan. Dokumen berjalan dari Draf, Diajukan, Diverifikasi, hingga Ditetapkan, dan setiap perpindahan tercatat."
+        title="Alur Kerja KSKK"
+        description="Timeline pengerjaan perencanaan dan penganggaran. Setiap langkah terbuka setelah langkah sebelumnya ditetapkan; pilih langkah untuk membuka dokumennya di Perencanaan & Penganggaran."
+        actions={
+          <>
+            <Link className="btn" href={calendarHref}>
+              <CalendarDays size={15} />
+              Kalender KSKK
+            </Link>
+            <Link className="btn" href={planningDocumentsHref}>
+              <FileCheck2 size={15} />
+              Dokumen Perencanaan
+            </Link>
+          </>
+        }
       />
-      <div className="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={tab === "kotak-masuk"}
-          className={tab === "kotak-masuk" ? "active" : ""}
-          onClick={() => go({ tab: null })}
-        >
-          Kotak Masuk <span className="count-pill">{items.length}</span>
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "kalender"}
-          className={tab === "kalender" ? "active" : ""}
-          onClick={() => go({ tab: "kalender" })}
-        >
-          Kalender KSKK
-        </button>
-      </div>
-      {tab === "kalender" ? <Calendar /> : <InboxList />}
+      <WorkTimeline />
+      <InboxList />
       {docId && (
         <StageModal
           key={docId}
@@ -151,9 +155,36 @@ export function WorkflowPage() {
           year={linked?.year ?? ""}
           opdId={linked?.opdId ?? null}
           missing={!linked}
-          onClose={() => go({ doc: null })}
+          onClose={() => {
+            const next = new URLSearchParams(params.toString());
+            next.delete("doc");
+            const search = next.toString();
+            router.replace(search ? `${pathname}?${search}` : pathname, {
+              scroll: false,
+            });
+          }}
         />
       )}
+    </>
+  );
+}
+
+/** Kalender KSKK: timeline tahapan pedoman yang bertenggat pada tahun kerja aktif. */
+export function CalendarPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="KALENDER KSKK"
+        title="Kalender Tahapan KSKK"
+        description="Timeline pengerjaan tahapan pedoman: perencanaan dan penganggaran untuk tahun anggaran berikutnya, pelaksanaan tahun berjalan, dan pelaporan tahun sebelumnya."
+        actions={
+          <Link className="btn" href={planningDocumentsHref}>
+            <FileCheck2 size={15} />
+            Dokumen Perencanaan
+          </Link>
+        }
+      />
+      <Calendar />
     </>
   );
 }
@@ -345,6 +376,12 @@ function Calendar() {
                         : `Disiapkan pada ${work} untuk ${cycles}.`}
                   </p>
                 </div>
+                {p.id === "perencanaan" && (
+                  <Link className="text-btn" href={planningDocumentsHref}>
+                    Unggah dokumen Renja di Dokumen Perencanaan
+                    <ArrowRight size={13} />
+                  </Link>
+                )}
               </div>
               <Table
                 headers={[
@@ -510,7 +547,7 @@ function Calendar() {
   );
 }
 
-function Aggregate({ slots }: { slots: Slot[] }) {
+export function Aggregate({ slots }: { slots: Slot[] }) {
   const done = slots.filter((s) => s.status === "Ditetapkan").length;
   const late = slots.filter((s) => s.late && s.status !== "Ditetapkan").length;
   const locked = slots.filter((s) => s.status === "Terkunci").length;
@@ -540,7 +577,7 @@ function Aggregate({ slots }: { slots: Slot[] }) {
   );
 }
 
-function OverviewModal({
+export function OverviewModal({
   stage,
   year,
   onOpen,
