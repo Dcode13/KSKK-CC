@@ -28,9 +28,11 @@ const documents = (akhir: Record<string, unknown>, ...more: Record<string, unkno
   }),
   ...more,
 ];
+// Jendela dokumen bernama "<tahapan> · <unit> · TA <tahun>"; popup aksi bernama sesuai tombolnya.
+const documentDialog = (page: Page) => page.getByRole("dialog", { name: / · TA \d{4}$/ });
 const open = async (page: Page, id: string) => {
   await page.goto(`/alur-kerja?doc=${id}`);
-  return page.getByRole("dialog");
+  return documentDialog(page);
 };
 
 test("Bappeda only verifies the Kepala PD's Rancangan Akhir and submits it to the Bupati", async ({ page }) => {
@@ -51,12 +53,17 @@ test("Bappeda only verifies the Kepala PD's Rancangan Akhir and submits it to th
   await expect(dialog).toContainText("rancangan-akhir.pdf");
   await expect(dialog.getByRole("button", { name: "Tetapkan" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
-  await expect(dialog).toContainText(
+  // Aksi dikonfirmasi lewat popup di atas jendela dokumen.
+  const confirm = page.getByRole("dialog", { name: "Verifikasi & ajukan ke Bupati", exact: true });
+  await expect(confirm).toContainText(
     "Penetapannya dilakukan Bupati melalui Keputusan Bupati pada langkah Penetapan Renja PD.",
   );
-  await expect(dialog.getByLabel("Nomor dokumen penetapan (SK/Perbup/Kepbup)")).toHaveCount(0);
-  await dialog.getByLabel("Catatan verifikasi (opsional)", { exact: true }).fill("Selaras dengan RKPD.");
-  await dialog.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
+  await expect(confirm).toContainText("Rancangan Akhir Renja PD Dinas PUPR TA 2027");
+  await expect(confirm).toContainText("1 berkas terlampir");
+  await expect(confirm.getByLabel("Nomor dokumen penetapan (SK/Perbup/Kepbup)")).toHaveCount(0);
+  await confirm.getByLabel("Catatan verifikasi (opsional)", { exact: true }).fill("Selaras dengan RKPD.");
+  await confirm.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(page.locator(".toast")).toContainText(
     "Rancangan Akhir diverifikasi dan diajukan kepada Bupati.",
   );
@@ -109,8 +116,11 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
   await akhir.getByRole("link", { name: "Buka Penetapan Renja PD" }).click();
   await expect(page).toHaveURL(/\/alur-kerja\?doc=renja-pupr$/);
 
-  const dialog = page.getByRole("dialog");
+  const dialog = documentDialog(page);
   await expect(dialog.getByRole("heading", { name: "Berkas Rancangan Akhir Renja PD" })).toBeVisible();
+  // Rujukan Bab pedoman tidak ditampilkan pada jendela dokumen.
+  await expect(dialog).not.toContainText("Rujukan pedoman");
+  await expect(dialog).not.toContainText("Bab II");
   await expect(dialog).toContainText("rancangan-akhir.pdf");
   // Bupati tidak mengunggah: tidak ada area unggah maupun berkas tambahan.
   await expect(dialog.locator(".upload-area")).toHaveCount(0);
@@ -130,11 +140,14 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
 
   await expect(dialog.getByRole("button", { name: "Kembalikan untuk revisi" })).toBeVisible();
   await dialog.getByRole("button", { name: "Tetapkan", exact: true }).click();
-  await expect(dialog).toContainText("Buka dan periksa berkas di atas sebelum menetapkan.");
-  await dialog
+  const decree = page.getByRole("dialog", { name: "Tetapkan", exact: true });
+  await expect(decree).toContainText("Buka dan periksa berkas dokumen sebelum menetapkan.");
+  await expect(decree).toContainText("1 berkas terlampir");
+  await decree
     .getByLabel("Nomor dokumen penetapan (SK/Perbup/Kepbup)", { exact: true })
     .fill("Kepbup 050/12/2026");
-  await dialog.getByRole("button", { name: "Tetapkan", exact: true }).click();
+  await decree.getByRole("button", { name: "Tetapkan", exact: true }).click();
+  await expect(decree).toHaveCount(0);
   await expect(page.locator(".toast")).toContainText("Dokumen ditetapkan.");
   await expect(dialog).toContainText("Nomor penetapan: Kepbup 050/12/2026");
   expect(saved).toMatchObject([

@@ -83,6 +83,17 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
   });
   await dialog.getByRole("button", { name: "Buat draf & unggah", exact: true }).click();
   await expect(page.locator(".toast")).toContainText("rancangan-awal.pdf diunggah");
+  // Aksi dokumen dikonfirmasi lewat popup; Escape hanya menutup popup, jendela dokumen tetap terbuka.
+  await dialog.getByRole("button", { name: "Ajukan", exact: true }).click();
+  const submit = page.getByRole("dialog", { name: "Ajukan", exact: true });
+  await expect(submit).toContainText(
+    "Dokumen beserta berkasnya dikirim kepada Kepala PD untuk ditetapkan.",
+  );
+  await expect(submit).toContainText("1 berkas terlampir");
+  await page.keyboard.press("Escape");
+  await expect(submit).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(dialog).not.toContainText("Rujukan pedoman");
   expect(data.stage_documents.at(-1)).toMatchObject({
     stageId: "rancangan-renja-pd",
     year: "2027",

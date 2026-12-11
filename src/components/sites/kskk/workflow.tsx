@@ -660,9 +660,8 @@ export function StageModal({
     : "Kabupaten";
   return (
     <Modal title={`${stage.name} · ${unit} · TA ${year}`} onClose={onClose} wide>
-      <div className="admin-detail-grid">
+      <div className="admin-detail-grid three">
         {[
-          ["Rujukan pedoman", `Bab ${stage.dimension} · ${stage.reference}`],
           ["Keluaran", stage.output],
           ["Alur", flow(stage)],
           [
@@ -919,9 +918,143 @@ function StartDocument({
   );
 }
 
+/** Akibat perpindahan status, untuk dibaca sebelum dikonfirmasi. */
+function transitionEffect(
+  stage: Stage,
+  doc: StageDocument,
+  to: StageDocument["status"],
+) {
+  const next = pendingRole(stage, { ...doc, status: to });
+  const who = next ? stageRoleLabels[next] : "";
+  switch (to) {
+    case "Diajukan":
+      return `Dokumen beserta berkasnya dikirim kepada ${who} untuk ${stage.verifier ? "diverifikasi" : "ditetapkan"}. Selama diproses, dokumen tidak dapat diubah.`;
+    case "Diverifikasi":
+      return `Dokumen dinyatakan sesuai dan diteruskan kepada ${who} untuk ditetapkan.`;
+    case "Revisi":
+      return `Dokumen dikembalikan kepada ${who} untuk diperbaiki sesuai catatan Anda.`;
+    case "Ditetapkan":
+      return "Dokumen yang ditetapkan terkunci dan hanya dapat diubah melalui tahapan Perubahan.";
+    default:
+      return "";
+  }
+}
+
+/** Popup konfirmasi aksi dokumen (Ajukan, Verifikasi, Tetapkan, Kembalikan untuk revisi). */
+function TransitionDialog({
+  stage,
+  doc,
+  action,
+  attachable,
+  files,
+  onSave,
+  onClose,
+}: {
+  stage: Stage;
+  doc: StageDocument;
+  action: Transition;
+  attachable: boolean;
+  files: number;
+  onSave: (patch: Partial<StageDocument>) => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const { saving } = useStore();
+  // Cermin private.guard_stage_document: pengajuan dan penetapan memerlukan berkas.
+  const missingFile =
+    (action.to === "Diajukan" || action.to === "Ditetapkan") && files === 0;
+  return (
+    <Modal title={action.label} onClose={onClose}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const ok = await onSave({
+            status: action.to,
+            ...(action.note ? { reviewNote: String(f.get("note")) } : {}),
+            ...(action.decree ? { decreeNumber: String(f.get("decree")) } : {}),
+          });
+          if (ok) onClose();
+        }}
+      >
+        <div className="action-summary">
+          <div>
+            <span>Dokumen</span>
+            <strong>{doc.title}</strong>
+          </div>
+          <div>
+            <span>Status</span>
+            <strong>
+              <Status value={doc.status} />
+              <ArrowRight size={13} aria-label="menjadi" />
+              <Status value={action.to} />
+            </strong>
+          </div>
+          <div>
+            <span>Berkas</span>
+            <strong>{files ? `${files} berkas terlampir` : "Belum ada berkas"}</strong>
+          </div>
+        </div>
+        <p className="helper">
+          {action.confirm ?? transitionEffect(stage, doc, action.to)}
+        </p>
+        {missingFile && (
+          <div className="info-banner">
+            <div>
+              <strong>Berkas belum diunggah</strong>
+              <p>
+                Unggah berkas dokumen terlebih dahulu; dokumen tanpa berkas tidak
+                dapat {action.to === "Diajukan" ? "diajukan" : "ditetapkan"}.
+              </p>
+            </div>
+          </div>
+        )}
+        {action.decree && (
+          <>
+            <Field label="Nomor dokumen penetapan (SK/Perbup/Kepbup)">
+              <input name="decree" maxLength={200} />
+            </Field>
+            <p className="helper">
+              {attachable
+                ? "Pastikan dokumen penetapan sudah diunggah."
+                : "Buka dan periksa berkas dokumen sebelum menetapkan."}
+            </p>
+          </>
+        )}
+        {action.note && (
+          <Field
+            label={
+              action.note === "required"
+                ? "Catatan revisi (wajib)"
+                : "Catatan verifikasi (opsional)"
+            }
+          >
+            <textarea
+              name="note"
+              maxLength={4000}
+              required={action.note === "required"}
+            />
+          </Field>
+        )}
+        <div className="form-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Batal
+          </button>
+          <button
+            className={`btn ${action.tone === "danger" ? "orange" : "primary"}`}
+            disabled={saving || missingFile}
+          >
+            {action.label}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
   const { state, session, setState, notify, saving } = useStore();
   const [pending, setPending] = useState<Transition | null>(null);
+  const [removing, setRemoving] = useState(false);
   const editable = canEditDocument(stage, doc, session);
   const attachable = canAttachDocument(stage, doc, session);
   // Penetapan Renja PD membawa berkas Rancangan Akhir yang diverifikasi Bappeda.
@@ -1026,17 +1159,7 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
                     ? "Hapus berkas terlebih dahulu"
                     : "Hapus draf"
                 }
-                onClick={async () => {
-                  if (
-                    await setState((s) => ({
-                      ...s,
-                      stageDocuments: s.stageDocuments.filter(
-                        (d) => d.id !== doc.id,
-                      ),
-                    }))
-                  )
-                    notify("Draf dihapus.");
-                }}
+                onClick={() => setRemoving(true)}
               >
                 Hapus draf
               </button>
@@ -1089,18 +1212,14 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           />
         </>
       )}
-      {actions.length > 0 && !pending && (
+      {actions.length > 0 && (
         <div className="form-actions">
           {actions.map((a) => (
             <button
               key={a.to}
               className={`btn ${a.tone === "primary" ? "primary" : ""}`}
               disabled={saving}
-              onClick={() =>
-                a.note || a.decree || a.confirm
-                  ? setPending(a)
-                  : void save({ status: a.to }, `Dokumen ${a.to.toLowerCase()}.`)
-              }
+              onClick={() => setPending(a)}
             >
               {a.label}
             </button>
@@ -1108,65 +1227,53 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
         </div>
       )}
       {pending && (
-        <form
-          className="transition-form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            const ok = await save(
-              {
-                status: pending.to,
-                reviewNote: String(f.get("note") ?? ""),
-                decreeNumber: String(f.get("decree") ?? ""),
-              },
-              pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`,
-            );
-            if (ok) setPending(null);
-          }}
-        >
-          <h3>{pending.label}</h3>
-          {pending.confirm && <p className="helper">{pending.confirm}</p>}
-          {pending.decree && (
-            <>
-              <Field label="Nomor dokumen penetapan (SK/Perbup/Kepbup)">
-                <input name="decree" maxLength={200} />
-              </Field>
-              <p className="helper">
-                {attachable
-                  ? "Pastikan dokumen penetapan sudah diunggah."
-                  : "Buka dan periksa berkas di atas sebelum menetapkan."}{" "}
-                Dokumen yang ditetapkan terkunci dan hanya dapat diubah melalui
-                tahapan Perubahan.
-              </p>
-            </>
-          )}
-          {pending.note && (
-            <Field
-              label={
-                pending.note === "required"
-                  ? "Catatan revisi (wajib)"
-                  : "Catatan verifikasi (opsional)"
-              }
-            >
-              <textarea
-                name="note"
-                maxLength={4000}
-                required={pending.note === "required"}
-              />
-            </Field>
-          )}
+        <TransitionDialog
+          stage={stage}
+          doc={doc}
+          action={pending}
+          attachable={attachable}
+          files={doc.evidence.length + (source?.evidence.length ?? 0)}
+          onSave={(patch) =>
+            save(patch, pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`)
+          }
+          onClose={() => setPending(null)}
+        />
+      )}
+      {removing && (
+        <Modal title="Hapus draf" onClose={() => setRemoving(false)}>
+          <div className="action-summary">
+            <div>
+              <span>Dokumen</span>
+              <strong>{doc.title}</strong>
+            </div>
+          </div>
+          <p className="helper">
+            Draf dihapus permanen dan tahapan kembali berstatus belum dimulai.
+          </p>
           <div className="form-actions">
-            <button type="button" className="btn" onClick={() => setPending(null)}>
+            <button type="button" className="btn" onClick={() => setRemoving(false)}>
               Batal
             </button>
             <button
-              className={`btn ${pending.tone === "danger" ? "orange" : "primary"}`}
+              type="button"
+              className="btn orange"
               disabled={saving}
+              onClick={async () => {
+                if (
+                  await setState((s) => ({
+                    ...s,
+                    stageDocuments: s.stageDocuments.filter(
+                      (d) => d.id !== doc.id,
+                    ),
+                  }))
+                )
+                  notify("Draf dihapus.");
+              }}
             >
-              {pending.label}
+              Hapus draf
             </button>
           </div>
-        </form>
+        </Modal>
       )}
       <h3 className="detail-spacing">Riwayat</h3>
       <History entries={doc.history} />

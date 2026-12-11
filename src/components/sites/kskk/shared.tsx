@@ -96,6 +96,8 @@ export function Field({
     </label>
   );
 }
+/** Dialog yang terbuka, dari bawah ke atas: hanya dialog teratas menanggapi Escape dan Tab. */
+const openDialogs: HTMLElement[] = [];
 export function Modal({
   title,
   children,
@@ -113,11 +115,14 @@ export function Modal({
     closeRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
+    const dialog = ref.current!;
     const active = document.activeElement as HTMLElement | null;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    ref.current?.focus();
+    openDialogs.push(dialog);
+    dialog.focus();
     const key = (e: KeyboardEvent) => {
+      if (openDialogs.at(-1) !== dialog) return;
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab") {
         const focusable = Array.from(
@@ -138,9 +143,12 @@ export function Modal({
     };
     document.addEventListener("keydown", key);
     return () => {
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", key);
-      active?.focus();
+      // Tombol pembuka bisa hilang setelah aksi berhasil; fokus kembali ke dialog di bawahnya.
+      if (active?.isConnected) active.focus();
+      else openDialogs.at(-1)?.focus();
     };
   }, []);
   return (
