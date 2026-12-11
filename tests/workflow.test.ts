@@ -6,6 +6,7 @@ import {
   cycleFor,
   documentActions,
   documentFileError,
+  documentName,
   gateFor,
   hasStageRole,
   inbox,
@@ -391,4 +392,29 @@ test("each PD's operator is its Tim Penyusun Renja; extra team accounts draft th
     inbox(s(true), team, "2027-02-20")[0].href,
     "/perencanaan?section=dokumen-perencanaan&year=2028&stage=rancangan-renja-pd&opd=pupr",
   );
+});
+
+test("each Renja step's uploader follows the work split: Kepala PD, operator, Kepala PD, Bupati", () => {
+  const sk = stage({ id: "sk-tim-renja-pd", author: "KEPALA_OPD", approver: "KEPALA_OPD" });
+  const akhir = stage({ id: "rancangan-akhir-renja-pd", author: "KEPALA_OPD", verifier: "BAPPEDA", approver: "KEPALA_OPD" });
+  const renja = stage({ id: "renja-pd", author: "BUPATI", approver: "BUPATI" });
+  const kepala = profile("Kepala OPD", "pupr"), operator = profile("Operator OPD", "pupr");
+  const actions = (st: Stage, p: Profile) =>
+    documentActions(st, doc({ id: "d", stageId: st.id }), p).map((a) => a.to);
+  // SK Tim: Kepala PD mengunggah lalu langsung menetapkan; operator tidak terlibat.
+  assert.deepEqual(actions(sk, kepala), ["Diajukan", "Ditetapkan"]);
+  assert.deepEqual(actions(sk, operator), []);
+  assert.equal(involvedIn(operator, sk), false);
+  // Rancangan Akhir: Kepala PD mengunggah dan mengajukan untuk diverifikasi Bappeda.
+  assert.deepEqual(actions(akhir, kepala), ["Diajukan"]);
+  assert.deepEqual(actions(akhir, operator), []);
+  // Keputusan Bupati tentang Renja PD: Bupati mengunggah dan menetapkan.
+  assert.deepEqual(actions(renja, profile("Pimpinan Daerah")), ["Diajukan", "Ditetapkan"]);
+  assert.deepEqual(actions(renja, kepala), []);
+  // Judul dan label unggahan memakai kolom Output/Hasil pedoman.
+  assert.deepEqual(
+    [sk, akhir, renja].map((st) => documentName(st)),
+    ["SK Tim Penyusun Renja PD", "Rancangan Akhir Renja PD", "Keputusan Bupati tentang Renja PD"],
+  );
+  assert.equal(documentName(stages[2]), "lk-opd");
 });

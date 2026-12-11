@@ -38,6 +38,7 @@ import {
   inbox,
   isController,
   monthNames,
+  documentName,
   pdfOnly,
   pendingRole,
   phases,
@@ -59,7 +60,7 @@ import type {
 
 const responsibilities: Record<string, string> = {
   "Pimpinan Daerah":
-    "Menerbitkan SE, menetapkan dokumen (Renja, Perbup, Kepbup), serta memutuskan penghargaan dan sanksi.",
+    "Menerbitkan SE Penyusunan Renja, mengunggah dan menetapkan Keputusan Bupati tentang Renja PD tiap perangkat daerah, menetapkan dokumen daerah (Perbup, Kepbup), serta memutuskan penghargaan dan sanksi.",
   "Sekretaris Daerah":
     "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
   "Admin KSKK":
@@ -73,7 +74,7 @@ const responsibilities: Record<string, string> = {
   "Inspektorat/APIP":
     "Mereviu RKA, RUP, HPS, LAKIP, dan LPPD; mengelola temuan dan tindak lanjut LHP.",
   "Kepala OPD":
-    "Menetapkan dokumen internal PD, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
+    "Membentuk Tim Penyusun Renja PD (mengunggah dan menetapkan SK Tim), menetapkan Rancangan Awal Renja PD, mengunggah Rancangan Akhir setelah Forum Konsultasi Publik & Musrenbang, menetapkan dokumen internal PD lain, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
   "Operator OPD":
     "Sebagai Tim Penyusun Renja PD, menyusun dan mengajukan Rancangan Awal Renja PD kepada Kepala PD. Juga menyusun dokumen tahapan lain, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
   "Tim Penyusun Renja":
@@ -874,7 +875,7 @@ function StartDocument({
           name="title"
           required
           maxLength={300}
-          defaultValue={`${stage.name} ${unit === "Kabupaten" ? "" : unit + " "}TA ${year}`}
+          defaultValue={`${documentName(stage)} ${unit === "Kabupaten" ? "" : unit + " "}TA ${year}`}
         />
       </Field>
       <Field label="Catatan penyusun">
@@ -882,7 +883,9 @@ function StartDocument({
       </Field>
       <label className="upload-area document-upload">
         <Upload size={24} />
-        <strong>{file ? file.name : pdf ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}</strong>
+        <strong>
+          {file ? file.name : pdf ? `Unggah ${documentName(stage)} (PDF)` : "Unggah berkas dokumen"}
+        </strong>
         <span>
           {pdf
             ? "Naskah dokumen dalam format PDF · maksimal 10 MB"

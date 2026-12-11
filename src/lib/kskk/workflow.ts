@@ -236,6 +236,10 @@ export const involvedIn = (profile: Profile | null, stage: Stage) =>
 export const pdfOnly = (stage: Pick<Stage, "id">) =>
   renjaSteps.some((step) => step.id === stage.id);
 
+/** Nama dokumen yang diunggah: kolom Output/Hasil pedoman untuk langkah Renja (mis. SK Tim Penyusun Renja PD). */
+export const documentName = (stage: Pick<Stage, "id" | "name">) =>
+  renjaSteps.find((step) => step.id === stage.id)?.output ?? stage.name;
+
 /** Berkas dokumen tahapan yang dipilih pengguna: null bila sah, selain itu pesan kesalahannya. */
 export function documentFileError(file: File | null | undefined, pdf: boolean) {
   if (!file) return pdf ? "Pilih berkas PDF dokumen." : "Pilih berkas dokumen.";

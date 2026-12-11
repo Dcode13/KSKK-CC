@@ -134,7 +134,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         title: "SK Tim Renja PUPR",
       };
       const sop = { id: "sop", stageId: "sop-rkpd-renja", year: "2027", title: "SOP Penyusunan Renja PD" };
-      await as("operator");
+      await as("kepala");
       await reject(() => insert("stage_documents", renjaTeam), "P0001");
       await reject(() => insert("stage_documents", { id: "se", stageId: "se-renja", year: "2027", title: "SE" }), "42501");
       // Sekda belum dapat menyusun SOP sebelum SE Bupati terbit.
@@ -147,7 +147,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await update("stage_documents", "se", { status: "Ditetapkan", decreeNumber: "800/01/SE/2026" });
       assert.equal((await row("select status from public.stage_documents where id='se'")).status, "Ditetapkan");
       // SE terbit: Tim Penyusun masih menunggu SOP; SOP hanya disusun dan ditetapkan Sekda.
-      await as("operator");
+      await as("kepala");
       await reject(() => insert("stage_documents", renjaTeam), "P0001");
       await as("tim");
       await reject(() => insert("stage_documents", sop), "42501");
@@ -160,9 +160,17 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       const decided = await row("select status, history from public.stage_documents where id='sop'");
       assert.equal(decided.status, "Ditetapkan");
       assert.equal((decided.history as { role: string }[]).at(-1)?.role, "Sekretaris Daerah");
+      // SK Tim Penyusun hanya diunggah dan ditetapkan Kepala PD masing-masing, tanpa pengajuan.
       await as("operator");
+      await reject(() => insert("stage_documents", renjaTeam), "42501");
+      await as("kepala");
+      await reject(() => insert("stage_documents", { ...renjaTeam, id: "sk-lain", opdId: "pendidikan" }), "42501");
       await insert("stage_documents", renjaTeam);
       assert.equal((await row("select status from public.stage_documents where id='sk-pupr'")).status, "Draf");
+      await attach("documentId", "sk-pupr", "documents");
+      await update("stage_documents", "sk-pupr", { status: "Ditetapkan", decreeNumber: "SK 050/03/2027" });
+      const sk = await row(`select status, "approvedBy" from public.stage_documents where id='sk-pupr'`);
+      assert.deepEqual([sk.status, sk.approvedBy], ["Ditetapkan", ids.kepala]);
     });
 
     await check("each PD's operator is its Tim Penyusun Renja: it drafts the Rancangan Awal, and only its Kepala PD sets it", async () => {
@@ -184,11 +192,9 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         () => insert("stage_documents", { id: "sk", stageId: "sk-tim-renja-pd", year: "2027", opdId: "pupr", title: "SK Tim" }),
         "42501",
       );
-      await as("operator");
+      await as("kepala");
       await insert("stage_documents", { id: "sk", stageId: "sk-tim-renja-pd", year: "2027", opdId: "pupr", title: "SK Tim" });
       await attach("documentId", "sk", "documents");
-      await update("stage_documents", "sk", { status: "Diajukan" });
-      await as("kepala");
       await update("stage_documents", "sk", { status: "Ditetapkan", decreeNumber: "SK 050/03/2027" });
 
       // Rancangan Awal disusun Tim Penyusun Renja: operator PD-nya, dibantu akun anggota tambahan.
@@ -237,12 +243,19 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => insert("stage_documents", { id: "akhir", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }), "42501");
     });
 
-    await check("Bappeda verifies the Rancangan Akhir, then the Bupati issues the Renja PD", async () => {
+    await check("the Kepala PD uploads the Rancangan Akhir for Bappeda to verify, then the Bupati issues the Renja PD", async () => {
       await decided("rancangan-renja-pd", "2027", "pupr");
       await authenticated();
+      const renja = { id: "renja", stageId: "renja-pd", year: "2027", opdId: "pupr", title: "Keputusan Bupati tentang Renja PD PUPR 2027" };
+      // Rancangan Akhir hasil Forum Konsultasi Publik & Musrenbang diunggah Kepala PD, bukan operator.
       await as("operator");
-      const renja = { id: "renja", stageId: "renja-pd", year: "2027", opdId: "pupr", title: "Renja PUPR 2027" };
+      await reject(
+        () => insert("stage_documents", { id: "akhir-op", stageId: "rancangan-akhir-renja-pd", year: "2027", opdId: "pupr", title: "Rancangan Akhir" }),
+        "42501",
+      );
+      await as("bupati");
       await reject(() => insert("stage_documents", renja), "P0001");
+      await as("kepala");
       await insert("stage_documents", {
         id: "akhir",
         stageId: "rancangan-akhir-renja-pd",
@@ -261,7 +274,6 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await update("stage_documents", "akhir", { status: "Diajukan" });
       await reject(() => update("stage_documents", "akhir", { title: "Changed" }), "42501");
       await reject(() => update("stage_documents", "akhir", { status: "Diverifikasi" }), "42501");
-      await as("kepala");
       await reject(() => update("stage_documents", "akhir", { status: "Ditetapkan" }), "23514");
       await as("bappeda");
       await reject(() => update("stage_documents", "akhir", { status: "Revisi" }), "23514");
@@ -270,6 +282,8 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         reviewNote: "Program prioritas belum selaras dengan RKPD.",
       });
       await as("operator");
+      await reject(() => update("stage_documents", "akhir", { title: "Changed" }), "42501");
+      await as("kepala");
       await update("stage_documents", "akhir", { title: "Rancangan Akhir Renja PUPR 2027 (revisi)" });
       await update("stage_documents", "akhir", { status: "Diajukan" });
       await as("bappeda");
@@ -288,11 +302,15 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       );
       assert.equal(history[2].name, "bappeda");
 
-      // Langkah 6: Rancangan Akhir ditetapkan Bupati melalui Keputusan Bupati, tanpa verifikasi ulang.
-      await as("operator");
+      // Langkah 6: Bupati mengunggah dan menetapkan Keputusan Bupati tentang Renja PD, tanpa verifikasi ulang.
+      for (const user of ["operator", "kepala", "bappeda"] as const) {
+        await as(user);
+        await reject(() => insert("stage_documents", renja), "42501");
+      }
+      await as("bupati");
       await insert("stage_documents", renja);
+      await reject(() => update("stage_documents", "renja", { status: "Ditetapkan" }), "23514");
       await attach("documentId", "renja", "documents");
-      await update("stage_documents", "renja", { status: "Diajukan" });
       await as("bappeda");
       await reject(() => update("stage_documents", "renja", { status: "Diverifikasi" }), "23514");
       await as("bupati");

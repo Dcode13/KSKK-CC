@@ -66,19 +66,19 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
         scope: "daerah", author: "SEKDA", approver: "SEKDA", dueMonth: 2, dueDay: 10, prerequisites: ["se-renja"],
       }),
       stage("sk-tim-renja-pd", 40, "Pembentukan Tim Penyusun Renja PD", {
-        dueMonth: 2, dueDay: 15, prerequisites: ["sop-rkpd-renja"],
+        author: "KEPALA_OPD", dueMonth: 2, dueDay: 15, prerequisites: ["sop-rkpd-renja"],
       }),
       stage("rancangan-renja-pd", 50, "Penyusunan Rancangan Awal Renja PD", {
         author: "TIM_RENJA", dueMonth: 3, dueDay: 1, prerequisites: ["sk-tim-renja-pd"],
       }),
       stage("rancangan-akhir-renja-pd", 85, "Forum Konsultasi Publik & Musrenbang", {
-        verifier: "BAPPEDA", dueMonth: 5, dueDay: 15, prerequisites: ["rancangan-renja-pd"],
+        author: "KEPALA_OPD", verifier: "BAPPEDA", dueMonth: 5, dueDay: 15, prerequisites: ["rancangan-renja-pd"],
       }),
       stage("sk-tim-ssh", 120, "SK Tim Penyusun SSH", {
         phase: "penganggaran", scope: "daerah", author: "BPKAD", approver: "BUPATI", dueMonth: 2, dueDay: 1,
       }),
       stage("renja-pd", 100, "Penetapan Renja PD", {
-        approver: "BUPATI", dueMonth: 7, dueDay: 30, prerequisites: ["rancangan-akhir-renja-pd"],
+        author: "BUPATI", approver: "BUPATI", dueMonth: 7, dueDay: 30, prerequisites: ["rancangan-akhir-renja-pd"],
       }),
     ],
     stage_documents: [
@@ -157,10 +157,9 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
 
   // Dokumen Perencanaan: langkah 4 menjadi tugas Tim Penyusun.
   await page.goto("/perencanaan?section=dokumen-perencanaan");
+  // SK Tim (3) dan Rancangan Akhir (5) diunggah Kepala PD, Keputusan Bupati (6) oleh Bupati.
   await expect(page.locator(".workflow-role")).toContainText(
-    account.focused
-      ? "Tanggung jawab Anda: 4. Penyusunan Rancangan Awal Renja PD."
-      : "4. Penyusunan Rancangan Awal Renja PD",
+    "Tanggung jawab Anda: 4. Penyusunan Rancangan Awal Renja PD.",
   );
   await expect(page.getByLabel("Perangkat Daerah", { exact: true })).toBeDisabled();
   const team = page.getByRole("row", { name: /^3 Pembentukan Tim Penyusun Renja PD/ });
@@ -170,6 +169,10 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
   await expect(awal).toContainText("Tugas Anda");
   await awal.getByRole("button", { name: "Unggah dokumen" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Judul dokumen", { exact: true })).toHaveValue(
+    "Rancangan Awal Renja PD Dinas PUPR TA 2027",
+  );
+  await expect(dialog).toContainText("Unggah Rancangan Awal Renja PD (PDF)");
   await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Rancangan awal dari Renstra PD");
   await dialog.getByLabel("Dokumen PDF", { exact: true }).setInputFiles({
     name: "rancangan-awal.pdf",

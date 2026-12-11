@@ -50,6 +50,7 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
    - `supabase/migrations/202612110006_tim_penyusun_role.sql` (menambah role Tim Penyusun Renja; harus selesai sebelum file berikutnya)
    - `supabase/migrations/202612110007_tim_penyusun_renja.sql` (Rancangan Awal Renja PD disusun Tim Penyusun Renja, ditetapkan Kepala PD)
    - `supabase/migrations/202612110008_operator_tim_penyusun.sql` (Operator OPD menjadi Tim Penyusun Renja PD-nya)
+   - `supabase/migrations/202612110009_renja_pengunggah.sql` (SK Tim dan Rancangan Akhir diunggah Kepala PD, Keputusan Bupati tentang Renja PD diunggah Bupati)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -90,7 +91,7 @@ where id = (select id from auth.users where email = 'operator@instansi.go.id');
 
 ### Tim Penyusun Renja per perangkat daerah
 
-Akun **Operator OPD** adalah Tim Penyusun Renja PD-nya, sehingga tidak perlu akun baru: setelah Kepala PD menetapkan SK Tim Penyusun (langkah 3), operator menyusun dan mengajukan Rancangan Awal Renja PD (langkah 4), lalu Kepala PD menetapkannya. Kepala PD tidak menyusun langkah ini.
+Akun **Operator OPD** adalah Tim Penyusun Renja PD-nya, sehingga tidak perlu akun baru: setelah Kepala PD mengunggah dan menetapkan SK Tim Penyusun (langkah 3), operator menyusun dan mengajukan Rancangan Awal Renja PD (langkah 4), lalu Kepala PD menetapkannya. Kepala PD tidak menyusun langkah 4, dan operator tidak mengunggah SK Tim maupun Rancangan Akhir.
 
 Bila PD ingin menambah anggota tim di luar operator, buat akunnya di Supabase Auth, isi emailnya per PD di `supabase/setup/04_akun_tim_penyusun.sql`, lalu jalankan skrip itu. Akun ber-role `Tim Penyusun Renja` hanya menyusun Rancangan Awal, tidak mengubah data operasional, dan menunya hanya Dasbor, Alur Kerja KSKK, Kalender KSKK, dan Dokumen Perencanaan. Skrip menolak email yang belum terdaftar dan akun yang sudah aktif dengan role lain (misalnya Kepala OPD), dan tidak mengubah apa pun bila ada yang ditolak. Untuk satu akun:
 
@@ -117,11 +118,11 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 | --- | --- |
 | Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun. Setiap tindakan tercatat atas nama akun tersebut |
 | Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, pengadaan, submenu operasional; menindaklanjuti LHP; mengatur tenggat tahapan, bobot, dan parameter EWS; membuka paksa tahapan dengan alasan; menutup warning; mengevaluasi Laporan KSKK PD; mengusulkan penghargaan/sanksi |
-| Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; menetapkan dokumen tahapan yang ditetapkan Bupati (SE, Renja PD, Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
+| Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; mengunggah dan menetapkan SE Penyusunan Renja serta Keputusan Bupati tentang Renja PD tiap PD; menetapkan dokumen tahapan lain yang ditetapkan Bupati (Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
 | Sekretaris Daerah | Membaca seluruh OPD serta hasil evaluasi, penghargaan, dan sanksi; tidak mengubah data operasional; menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit |
 | Bappeda | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RKPD, LPPD, LAKIP, LKPJ); memverifikasi Rancangan Akhir Renja PD hasil Forum Konsultasi Publik & Musrenbang |
 | BPKAD/TAPD | Membaca seluruh OPD; menyusun dokumen penganggaran dan pelaporan keuangan daerah (SSH, KUA-PPAS, APBD, LKPD); menetapkan RKA PD dan DPA PD; memverifikasi LK OPD |
-| Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menyusun dokumen tahapan OPD; menindaklanjuti LHP dan mengisi tindakan korektif warning sendiri. Hanya Kepala OPD yang mengirim Laporan KSKK PD dan menetapkan dokumen yang penetapnya Kepala PD. Operator OPD sekaligus Tim Penyusun Renja PD-nya: menyusun dan mengajukan Rancangan Awal Renja PD |
+| Kepala OPD / Operator OPD | Membaca dan mengubah data operasional OPD sendiri; menyusun dokumen tahapan OPD; menindaklanjuti LHP dan mengisi tindakan korektif warning sendiri. Hanya Kepala OPD yang mengirim Laporan KSKK PD dan menetapkan dokumen yang penetapnya Kepala PD. Pada alur Renja, Kepala OPD mengunggah dan menetapkan SK Tim Penyusun serta mengunggah Rancangan Akhir; Operator OPD sekaligus Tim Penyusun Renja PD-nya: menyusun dan mengajukan Rancangan Awal Renja PD |
 | Tim Penyusun Renja | Terikat pada satu OPD dan hanya membaca data OPD tersebut; tidak mengubah data operasional atau Laporan KSKK PD; menyusun dan mengajukan Rancangan Awal Renja PD setelah SK Tim Penyusun ditetapkan, sedangkan penetapannya oleh Kepala OPD. Role opsional untuk anggota tim di luar operator |
 | Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP; memverifikasi RKA PD, RUP, dokumen pemilihan, LPPD, dan LAKIP |
 
@@ -133,7 +134,7 @@ Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaa
 
 Menu **Alur Kerja KSKK** berisi timeline pengerjaan dan kotak masuk per role. Timeline menampilkan langkah Renja PD (perencanaan) dan penganggaran tahun kerja aktif sebagai kartu berurutan: ikon, lencana status (selesai, sedang berjalan, siap dikerjakan, terlambat, menunggu langkah sebelumnya), jendela waktu dari tenggat prasyarat hingga tenggat langkah, dan penanda "Tugas Anda". Langkah aktif bertanda "Selengkapnya"; setiap kartu membuka dokumennya di Dokumen Perencanaan (Renja) atau Kalender KSKK (penganggaran). Role lintas OPD melihat rekap seluruh PD, sedangkan Kepala/Operator OPD dan akun Tim Penyusun Renja melihat PD-nya sendiri. Akun Tim Penyusun Renja tambahan hanya melihat timeline perencanaan. Menu **Kalender KSKK** (`/kalender`) terpisah dan memuat timeline tahapan pedoman (perencanaan, penganggaran, pelaksanaan, pelaporan); tautan lama `/alur-kerja?tab=kalender` diteruskan ke sana. Tenggat dihitung dari siklus tahun anggaran: N-1 untuk perencanaan dan penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan.
 
-Setiap role memiliki menu **Perencanaan & Penganggaran** dengan submenu **Dokumen Perencanaan** (`/perencanaan?section=dokumen-perencanaan`) dan ROK & Tonggak Capaian. Dokumen Perencanaan menampilkan tabel "Rencana Kerja Perangkat Daerah" pedoman (No., Tahapan Pelaksanaan, Uraian Kegiatan, Waktu Pelaksanaan, Output/Hasil, Penanggung Jawab, Keterangan) beserta status dan tombol unggah PDF bagi penanggung jawab tiap langkah: Bupati mengunggah SE, Sekda SOP, perangkat daerah SK Tim dan Rancangan Akhir, operator PD sebagai Tim Penyusun Renja Rancangan Awal, dan Bupati menetapkan Renja PD. Baris yang menjadi tanggung jawab akun ditandai "Tugas Anda". Kotak masuk, dashboard Renja, dan matriks Renja per PD membuka langkah Renja di halaman ini; tahapan lain dibuka dari Kalender KSKK.
+Setiap role memiliki menu **Perencanaan & Penganggaran** dengan submenu **Dokumen Perencanaan** (`/perencanaan?section=dokumen-perencanaan`) dan ROK & Tonggak Capaian. Dokumen Perencanaan menampilkan tabel "Rencana Kerja Perangkat Daerah" pedoman (No., Tahapan Pelaksanaan, Uraian Kegiatan, Waktu Pelaksanaan, Output/Hasil, Penanggung Jawab, Keterangan) beserta status dan tombol unggah PDF bagi penanggung jawab tiap langkah: Bupati mengunggah SE, Sekda SOP, Kepala PD SK Tim Penyusun, operator PD sebagai Tim Penyusun Renja Rancangan Awal, Kepala PD Rancangan Akhir, dan Bupati Keputusan Bupati tentang Renja PD. Judul dokumen bawaan mengikuti kolom Output/Hasil pedoman. Baris yang menjadi tanggung jawab akun ditandai "Tugas Anda". Kotak masuk, dashboard Renja, dan matriks Renja per PD membuka langkah Renja di halaman ini; tahapan lain dibuka dari Kalender KSKK.
 
 Kalender, kotak masuk, daftar tenggat, dan dashboard memakai **tahun kerja**, yaitu tahun saat pekerjaan dilakukan, dan hanya menampilkan tahun anggaran aktif di Pengaturan. Dashboard tahapan Renja PD, RKPD, dan penganggaran menampilkan TA berikutnya yang disusun pada tahun kerja tersebut; Evaluasi menampilkan periode tahun anggaran aktif. Pada tahun kerja 2027 seluruh tenggat jatuh di 2027: perencanaan dan penganggaran untuk TA 2028 (SE Bupati 1 Feb 2027 sampai Penetapan Renja PD 30 Jul 2027), pelaksanaan TA 2027, dan pelaporan TA 2026. Setiap baris kalender mencantumkan siklus TA-nya, dan judul dokumen memakai TA siklus tersebut.
 
@@ -145,10 +146,10 @@ Kalender, kotak masuk, daftar tenggat, dan dashboard memakai **tahun kerja**, ya
   |---|---|---|---|
   | 1 | SE Bupati Penyusunan Renja PD | Bupati | 1 Feb N-1 |
   | 2 | Penetapan SOP Penyusunan Renja PD | Sekretaris Daerah (jika belum ada penetapan sebelumnya; bila SOP lama masih berlaku, Sekda menetapkan dengan merujuk nomornya) | 10 Feb N-1 |
-  | 3 | Pembentukan Tim Penyusun Renja PD | Kepala PD | 15 Feb N-1 |
+  | 3 | Pembentukan Tim Penyusun Renja PD | Kepala PD mengunggah dan menetapkan SK Tim Penyusun Renja PD | 15 Feb N-1 |
   | 4 | Penyusunan Rancangan Awal Renja PD | Tim Penyusun Renja PD (Operator OPD, dapat dibantu akun anggota tambahan) menyusun dan mengajukan, Kepala PD menetapkan | 1 Mar N-1 |
-  | 5 | Forum Konsultasi Publik & Musrenbang | Bappeda memverifikasi, Kepala PD menetapkan Rancangan Akhir | bersamaan Musrenbang RKPD, maks. 15 Mei N-1 |
-  | 6 | Penetapan Renja PD | Bupati (Keputusan Bupati tentang Renja PD) | 30 Jul N-1 |
+  | 5 | Forum Konsultasi Publik & Musrenbang | Kepala PD mengunggah Rancangan Akhir setelah forum, Bappeda memverifikasi, Kepala PD menetapkan | bersamaan Musrenbang RKPD, maks. 15 Mei N-1 |
+  | 6 | Penetapan Renja PD | Bupati mengunggah dan menetapkan Keputusan Bupati tentang Renja PD | 30 Jul N-1 |
 
   Sekda tidak dapat menetapkan SOP sebelum SE Bupati ditetapkan; database menolaknya.
 - **Dashboard per peran.** Isi dashboard mengikuti tanggung jawab akun: Bupati melihat keputusan yang menunggu, progres Renja, peringkat, serta penghargaan/sanksi; Sekda melihat progres Renja dan matriks Renja per PD; Bappeda melihat Renja dan RKPD; BPKAD/TAPD melihat tahapan penganggaran dan realisasi; APIP melihat temuan LHP; Kepala/Operator OPD melihat tindakan, laporan, dan Renja PD-nya sendiri.
