@@ -26,6 +26,8 @@ export function tables(rows: Partial<Tables>): Tables {
     stage_unlocks: [],
     kskk_reports: [],
     kskk_decisions: [],
+    villages: [],
+    village_progress: [],
     ...rows,
   } as Tables;
 }
@@ -97,6 +99,7 @@ export async function mockSupabase(
         documentId: null,
         reportId: null,
         decisionId: null,
+        villageProgressId: null,
         ...request.postDataJSON(),
       });
       return reply(null, 201);

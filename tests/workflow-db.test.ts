@@ -601,6 +601,190 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal(await count("select * from public.kskk_decisions"), 1);
     });
 
+    await check("RPJMD and Renstra belong to the KDH term: one set per inauguration year", async () => {
+      await authenticated();
+      const sk = { id: "rpjmd-sk", stageId: "rpjmd-tim", year: "2025", title: "SK Tim Penyusun RPJMD" };
+      // Tanpa tanggal pelantikan, siklusnya belum ada.
+      await as("bappeda");
+      await reject(() => insert("stage_documents", sk), "23514");
+      await reject(() => update("settings", "global", { inaugurationDate: "2025-02-20" }));
+      await as("tim");
+      await update("settings", "global", { inaugurationDate: "2025-02-20" });
+      await as("bappeda");
+      await reject(() => insert("stage_documents", { ...sk, year: "2027" }), "23514");
+      await insert("stage_documents", sk);
+      await attach("documentId", "rpjmd-sk", "documents");
+      await update("stage_documents", "rpjmd-sk", { status: "Diajukan" });
+      assert.equal(await count(`select 1 from public.notifications where text like '%Periode KDH 2025 diajukan%'`), 1);
+      await as("bupati");
+      await update("stage_documents", "rpjmd-sk", { status: "Ditetapkan", decreeNumber: "Kepbup 1/2025" });
+      // Langkah berikutnya terbuka; langkah sesudahnya masih terkunci.
+      await as("bappeda");
+      await insert("stage_documents", { ...sk, id: "awal", stageId: "rpjmd-rancangan-awal" });
+      await reject(() => insert("stage_documents", { ...sk, id: "musrenbang", stageId: "rpjmd-musrenbang" }), "P0001");
+      // Tahapan tahunan tidak terikat tahun pelantikan.
+      await as("kepala");
+      await insert("stage_documents", { id: "ds", stageId: "data-sektoral-rencana", year: "2026", opdId: "pupr", title: "Rencana" });
+    });
+
+    await check("Renstra: reviewers return or pass the PD's draft; the Perbup waits for the Perda RPJMD", async () => {
+      await db.exec(`update public.settings set "inaugurationDate" = '2025-02-20' where id = 'global'`);
+      for (const step of ["renstra-tim", "renstra-rancangan-awal", "renstra-rancangan", "renstra-forum", "renstra-rancangan-akhir"])
+        await decided(step, "2025", "pupr");
+      await decided("renstra-se", "2025", null);
+      await authenticated();
+      const doc = (id: string, stageId: string) => ({ id, stageId, year: "2025", opdId: "pupr", title: id });
+      await as("kepala");
+      await reject(() => insert("stage_documents", doc("reviu", "renstra-reviu")), "P0001");
+      await insert("stage_documents", doc("verifikasi", "renstra-verifikasi"));
+      await attach("documentId", "verifikasi", "documents");
+      await update("stage_documents", "verifikasi", { status: "Diajukan" });
+      await reject(() => update("stage_documents", "verifikasi", { status: "Ditetapkan" }), "42501");
+      await as("bappeda");
+      await update("stage_documents", "verifikasi", { status: "Revisi", reviewNote: "Selaraskan target dengan RPJMD." });
+      await as("kepala");
+      await update("stage_documents", "verifikasi", { status: "Diajukan" });
+      await as("bappeda");
+      await update("stage_documents", "verifikasi", { status: "Ditetapkan" });
+      await as("kepala");
+      await insert("stage_documents", doc("reviu", "renstra-reviu"));
+      await attach("documentId", "reviu", "documents");
+      await update("stage_documents", "reviu", { status: "Diajukan" });
+      await as("apip");
+      await update("stage_documents", "reviu", { status: "Ditetapkan" });
+      await as("bappeda");
+      await reject(() => insert("stage_documents", doc("perbup", "renstra-perbup")), "P0001");
+      await db.exec("reset role");
+      await decided("rpjmd-perda", "2025", null);
+      await authenticated();
+      await insert("stage_documents", doc("perbup", "renstra-perbup"));
+    });
+
+    await check("relative deadlines: Tim Pengendali adjusts the offset, never the anchor", async () => {
+      await authenticated();
+      await as("tim");
+      await update("stages", "rpjmd-rancangan-awal", { dueOffset: 60, dueUnit: "hari" });
+      await reject(() => update("stages", "rpjmd-rancangan-awal", { dueAnchor: "rpjmd-tim" }), "42501");
+      await reject(() => update("stages", "rpjmd-rancangan-awal", { dueOffset: null }), "23514");
+      await reject(() => update("stages", "rpjmd-rancangan-awal", { dueMonth: 3, dueDay: 1 }), "23514");
+      await as("kepala");
+      await reject(() => update("stages", "rpjmd-rancangan-awal", { dueOffset: 90 }));
+    });
+
+    await check("APBD Perubahan: KUPA waits for every PD's proposal, the Perda for every reviewed RKA", async () => {
+      await decided("apbdp-usulan-dpa", "2026", "pupr");
+      await authenticated();
+      const kupa = { id: "kupa", stageId: "apbdp-kupa-ppas", year: "2026", title: "KUPA-PPAS Perubahan" };
+      await as("bpkad");
+      await reject(() => insert("stage_documents", kupa), "P0001");
+      await db.exec("reset role");
+      await db.exec(`insert into public.stage_documents(id,"stageId",year,"opdId",title,status)
+        select 'usulan-' || id, 'apbdp-usulan-dpa', '2026', id, 'Usulan', 'Ditetapkan' from public.opd where id <> 'pupr'`);
+      await decided("apbdp-kesepakatan", "2026", null);
+      await authenticated();
+      await insert("stage_documents", kupa);
+      await as("operator");
+      await insert("stage_documents", { id: "rka", stageId: "apbdp-rka", year: "2026", opdId: "pupr", title: "RKA Perubahan" });
+      await attach("documentId", "rka", "documents");
+      await update("stage_documents", "rka", { status: "Diajukan" });
+      await as("apip");
+      await update("stage_documents", "rka", { status: "Diverifikasi", reviewNote: "Sesuai prioritas daerah." });
+      await as("bpkad");
+      await update("stage_documents", "rka", { status: "Ditetapkan" });
+      await reject(
+        () => insert("stage_documents", { id: "perda", stageId: "apbdp-perda", year: "2026", title: "Perda" }),
+        "P0001",
+      );
+    });
+
+    await check("villages: the assigned PD reports step by step and its Kepala verifies with evidence", async () => {
+      await authenticated();
+      const village = { id: "desa-a", name: "Contoh A", district: "Contoh", opdId: "pupr" };
+      // Daftar desa dikelola Tim Pengendali.
+      for (const user of ["kepala", "bappeda", "bupati"] as const) {
+        await as(user);
+        await reject(() => insert("villages", village), "42501");
+      }
+      await as("tim");
+      await insert("villages", village);
+      await insert("villages", { ...village, id: "desa-b", name: "Contoh B", opdId: "pendidikan" });
+      await reject(() => insert("villages", { ...village, id: "ganda" }), "23505");
+
+      const report = (id: string, stageId: string, villageId = "desa-a") => ({
+        id, villageId, stageId, year: "2027", completedOn: "2026-10-12",
+      });
+      await reject(() => insert("village_progress", report("m", "musdes")), "42501");
+      await as("other");
+      await reject(() => insert("village_progress", report("m", "musdes")));
+      await as("operator");
+      assert.equal(await count("select 1 from public.villages"), 1);
+      await reject(() => insert("village_progress", report("r", "rkpdes")), "23514");
+      await reject(() => insert("village_progress", { ...report("m", "musdes"), completedOn: "2999-01-01" }), "23514");
+      await reject(() => insert("village_progress", report("x", "se-renja")), "23514");
+      await reject(() => insert("village_progress", { ...report("m", "musdes"), status: "Terverifikasi" }), "23514");
+      await insert("village_progress", report("m", "musdes"));
+      await insert("village_progress", report("r", "rkpdes"));
+      await reject(() => update("village_progress", "m", { year: "2028" }), "42501");
+      await reject(
+        () => db.query("delete from public.village_progress where id = 'm'"),
+        "23514",
+      );
+      // Verifikasi: hanya Kepala PD pembina, dengan bukti, dan berurutan.
+      await reject(() => update("village_progress", "m", { status: "Terverifikasi" }), "42501");
+      await as("kepala");
+      await reject(() => update("village_progress", "m", { status: "Terverifikasi" }), "23514");
+      await as("operator");
+      await attach("villageProgressId", "m", "villages");
+      await attach("villageProgressId", "r", "villages");
+      await as("kepala");
+      await reject(() => update("village_progress", "r", { status: "Terverifikasi" }), "23514");
+      await reject(
+        () => update("village_progress", "m", { status: "Terverifikasi", completedOn: "2026-10-01" }),
+        "42501",
+      );
+      await update("village_progress", "m", { status: "Terverifikasi" });
+      await reject(() => update("village_progress", "r", { status: "Dikembalikan", reviewNote: " " }), "23514");
+      await update("village_progress", "r", { status: "Dikembalikan", reviewNote: "Nomor RKPDes keliru." });
+      assert.equal(
+        await count(`select 1 from public.notifications where text like '%Contoh A%Nomor RKPDes keliru.%' and route = '/perencanaan?section=desa'`),
+        1,
+      );
+      await as("operator");
+      await update("village_progress", "r", { status: "Dilaporkan", documentNumber: "RKPDes 01/2026" });
+      await reject(() => update("village_progress", "m", { note: "ubah" }), "42501");
+      await as("kepala");
+      await update("village_progress", "r", { status: "Terverifikasi" });
+      const done = await row(`select status, "reviewNote", "verifiedBy", history from public.village_progress where id = 'r'`);
+      assert.deepEqual([done.status, done.reviewNote, done.verifiedBy], ["Terverifikasi", "", ids.kepala]);
+      assert.deepEqual(
+        (done.history as { to: string }[]).map((h) => h.to),
+        ["Dilaporkan", "Dikembalikan", "Dilaporkan", "Terverifikasi"],
+      );
+      // Laporan sebelumnya tidak dapat dikembalikan selama langkah berikutnya terverifikasi.
+      await reject(() => update("village_progress", "m", { status: "Dikembalikan", reviewNote: "Cek." }), "23514");
+      await reject(() => db.query("delete from public.village_progress where id = 'r'"), "42501");
+      // Bukti terverifikasi terkunci; PD lain tidak melihat desa, laporan, maupun buktinya.
+      await as("operator");
+      assert.equal((await db.query(`delete from public.evidence where id = 'file-r' returning id`)).rows.length, 0);
+      await as("other");
+      assert.deepEqual(
+        [
+          await count(`select 1 from public.villages where id = 'desa-a'`),
+          await count("select 1 from public.village_progress"),
+          await count(`select 1 from public.evidence where "villageProgressId" is not null`),
+        ],
+        [0, 0, 0],
+      );
+      await as("bupati");
+      assert.equal(await count("select 1 from public.village_progress"), 2);
+      // Tahapan desa tidak memakai dokumen tahapan.
+      await as("admin");
+      await reject(
+        () => insert("stage_documents", { id: "salah", stageId: "musdes", year: "2027", title: "Musdes" }),
+        "23514",
+      );
+    });
+
     await check("OPD records corrective actions; only Tim closes warnings", async () => {
       await authenticated();
       await as("operator");

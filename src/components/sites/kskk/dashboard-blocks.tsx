@@ -25,6 +25,7 @@ import { useStore, money, percent, score, date } from "./store";
 import { Progress, Status } from "./shared";
 import {
   crossOpd,
+  mainBudgetStages,
   periodLabel,
   planningDocumentsHref,
   previousPeriod,
@@ -724,9 +725,7 @@ export function BudgetProgress() {
       icon={Coins}
       title="Tahapan Penganggaran"
       note="SSH, KUA-PPAS, RKA, APBD, dan DPA untuk tahun anggaran berikutnya."
-      steps={state.stages
-        .filter((s) => s.phase === "penganggaran")
-        .map((s) => ({ id: s.id }))}
+      steps={mainBudgetStages(state.stages).map((s) => ({ id: s.id }))}
     />
   );
 }

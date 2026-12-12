@@ -34,6 +34,7 @@ import {
   crossOpd,
   cycleFor,
   involvedIn,
+  mainBudgetStages,
   pdfOnly,
   pendingRole,
   planningDocumentsHref,
@@ -154,8 +155,8 @@ export function WorkTimeline() {
       steps:
         session?.role === "Tim Penyusun Renja"
           ? []
-          : state.stages
-              .filter((s) => s.phase === "penganggaran" && !s.workspace)
+          : mainBudgetStages(state.stages)
+              .filter((s) => !s.workspace)
               .map((s) => step(s)),
     },
   ];

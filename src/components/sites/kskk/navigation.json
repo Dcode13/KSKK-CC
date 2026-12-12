@@ -34,6 +34,22 @@
         "href": "/perencanaan?section=dokumen-perencanaan"
       },
       {
+        "label": "Dokumen RPJMD & Renstra",
+        "href": "/perencanaan?section=rpjmd-renstra"
+      },
+      {
+        "label": "APBD Perubahan",
+        "href": "/perencanaan?section=apbd-perubahan"
+      },
+      {
+        "label": "Data Sektoral",
+        "href": "/perencanaan?section=data-sektoral"
+      },
+      {
+        "label": "Musdes & APBDes",
+        "href": "/perencanaan?section=desa"
+      },
+      {
         "label": "RPJMD & RKPD",
         "href": "/perencanaan?section=rpjmd-rkpd"
       },

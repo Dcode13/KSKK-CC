@@ -12,6 +12,8 @@ import {
   type Stage,
   type StageDocument,
   type StageUnlock,
+  type Village,
+  type VillageProgress,
 } from "./types";
 
 const PAGE_SIZE = 500;
@@ -105,6 +107,8 @@ export async function loadState(): Promise<AppState> {
     stageUnlocks,
     reports,
     decisions,
+    villages,
+    villageProgress,
   ] = await Promise.all([
     all<Activity>("activities"),
     all<AppState["milestones"][number]>("milestones"),
@@ -122,6 +126,8 @@ export async function loadState(): Promise<AppState> {
     all<StageUnlock>("stage_unlocks"),
     all<KskkReport>("kskk_reports"),
     all<KskkDecision>("kskk_decisions"),
+    all<Village>("villages"),
+    all<VillageProgress>("village_progress"),
   ]);
   if (!settings[0])
     throw new Error(
@@ -162,6 +168,14 @@ export async function loadState(): Promise<AppState> {
       ...d,
       evidence: files("decisionId", d.id),
     })),
+    villages: villages.sort(
+      (a, b) =>
+        a.district.localeCompare(b.district) || a.name.localeCompare(b.name),
+    ),
+    villageProgress: villageProgress.map((p) => ({
+      ...p,
+      evidence: files("villageProgressId", p.id),
+    })),
   };
 }
 /** Evaluasi EWS harian (sekali per hari WITA); Tim Pengendali dapat memaksa ulang. */
@@ -201,6 +215,8 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["stageUnlocks", "stage_unlocks"],
     ["reports", "kskk_reports"],
     ["decisions", "kskk_decisions"],
+    ["villages", "villages"],
+    ["villageProgress", "village_progress"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
@@ -259,6 +275,7 @@ const evidenceFolders: Record<string, string> = {
   documentId: "documents",
   reportId: "reports",
   decisionId: "decisions",
+  villageProgressId: "villages",
 };
 export function evidencePath(target: EvidenceTarget, id: string) {
   const [key, parent] = Object.entries(target)[0] as [string, string];

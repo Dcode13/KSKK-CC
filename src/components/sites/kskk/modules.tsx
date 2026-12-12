@@ -31,12 +31,18 @@ import type { Profile } from "@/lib/supabase/types";
 import {
   calendarHref,
   crossOpd,
+  cycleFor,
+  cycleLabel,
+  daysBetween,
   gateFor,
   isController,
   periodLabel,
   planningDocumentsHref,
   roleLabel,
   slotsFor,
+  villagesHref,
+  villageStages,
+  villageTally,
   workSlots,
   todayWita,
 } from "@/lib/kskk/workflow";
@@ -1453,20 +1459,52 @@ function StageDeadlines() {
     : session?.opdId
       ? [session.opdId]
       : [];
-  const due = [String(year), String(year + 1)]
-    .flatMap((work) => workSlots(state, work, opdIds, today))
-    .filter(
-      (s) =>
-        !s.stage.workspace &&
-        s.status !== "Ditetapkan" &&
-        s.days !== null &&
-        s.days <= state.settings.warningDays &&
-        s.days >= -60,
-    )
-    .sort((a, b) => a.days! - b.days!);
   if (!state.stages.length) return null;
   const unit = (id: string | null) =>
     id ? (state.opd.find((o) => o.id === id)?.short ?? id) : "Kabupaten";
+  const villages = state.villages.filter((v) => opdIds.includes(v.opdId));
+  const due = [String(year), String(year + 1)]
+    .flatMap((work) => [
+      ...workSlots(state, work, opdIds, today)
+        .filter((s) => !s.stage.workspace && s.status !== "Ditetapkan")
+        .map((s) => ({
+          key: `${s.stage.id}-${s.year}-${s.opdId}`,
+          name: s.stage.name,
+          cycle: cycleLabel(s.stage, s.year),
+          scope: unit(s.opdId),
+          deadline: s.deadline,
+          status: s.status as string,
+          href: "",
+        })),
+      // Tahapan desa diringkas: satu baris per langkah, bukan per desa.
+      ...villageStages(state.stages).flatMap((stage) => {
+        const cycle = cycleFor(stage, work);
+        const tally = villageTally(state, stage, cycle, villages, today);
+        return tally.missing
+          ? [
+              {
+                key: `${stage.id}-${cycle}`,
+                name: stage.name,
+                cycle: cycleLabel(stage, cycle),
+                scope: `${tally.missing} dari ${tally.total} desa`,
+                deadline: tally.deadline,
+                status: "Belum dilaporkan",
+                href: villagesHref(cycle),
+              },
+            ]
+          : [];
+      }),
+    ])
+    .flatMap(({ deadline, ...row }) => {
+      const days = deadline ? daysBetween(today, deadline) : null;
+      return deadline &&
+        days !== null &&
+        days <= state.settings.warningDays &&
+        days >= -60
+        ? [{ ...row, deadline, days }]
+        : [];
+    })
+    .sort((a, b) => a.days - b.days);
   return (
     <section className="panel stage-deadlines">
       <div className="panel-heading">
@@ -1487,16 +1525,16 @@ function StageDeadlines() {
       </div>
       <Table headers={["Tahapan", "Cakupan", "Tenggat", "Sisa waktu", "Status"]}>
         {due.slice(0, 12).map((s) => (
-          <tr key={`${s.stage.id}-${s.year}-${s.opdId}`}>
+          <tr key={s.key}>
             <td>
-              <strong>{s.stage.name}</strong>
-              <small>TA {s.year}</small>
+              <strong>{s.name}</strong>
+              <small>{s.cycle}</small>
             </td>
-            <td>{unit(s.opdId)}</td>
-            <td>{date(s.deadline!)}</td>
+            <td>{s.href ? <Link href={s.href}>{s.scope}</Link> : s.scope}</td>
+            <td>{date(s.deadline)}</td>
             <td>
-              <span className={`countdown ${s.days! < 0 ? "late" : "near"}`}>
-                {s.days! < 0 ? `${-s.days!} hari terlambat` : `${s.days} hari lagi`}
+              <span className={`countdown ${s.days < 0 ? "late" : "near"}`}>
+                {s.days < 0 ? `${-s.days} hari terlambat` : `${s.days} hari lagi`}
               </span>
             </td>
             <td>
@@ -1878,7 +1916,8 @@ function Reports() {
     },
     {
       title: "Status Tahapan KSKK",
-      description: "Kalender tahapan pedoman, tenggat, dan status dokumen.",
+      description:
+        "Kalender tahapan pedoman, tenggat, dan status dokumen. Progres desa diekspor dari Musdes & APBDes.",
       headers: ["Rujukan", "Tahapan", "Cakupan", "Tenggat", "Status", "Terlambat", "Nomor penetapan"],
       rows: slotsFor(
         state,
@@ -2125,6 +2164,7 @@ function Preferences() {
                   warningDays,
                   criticalDays,
                   reportDueDay: Number(f.get("reportDueDay")),
+                  inaugurationDate: String(f.get("inaugurationDate")) || null,
                 },
               }))
             )
@@ -2148,6 +2188,17 @@ function Preferences() {
                 defaultValue={state.settings.year}
               />
             </Field>
+            <Field label="Tanggal Pelantikan Kepala Daerah">
+              <input
+                type="date"
+                name="inaugurationDate"
+                defaultValue={state.settings.inaugurationDate ?? ""}
+              />
+            </Field>
+            <p className="helper">
+              Acuan tenggat RPJMD (6 bulan) dan Renstra PD. Dokumennya disimpan per
+              masa jabatan, menurut tahun pelantikan.
+            </p>
             {aspects.map((label, i) => (
               <Field key={label} label={"Bobot " + label + " (%)"}>
                 <input

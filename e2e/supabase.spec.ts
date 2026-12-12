@@ -67,6 +67,8 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     ],
     kskk_reports: [],
     kskk_decisions: [],
+    villages: [],
+    village_progress: [],
   };
   let ewsRuns = 0;
   let denyWrite = false;

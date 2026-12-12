@@ -31,13 +31,15 @@ export type Evidence = {
   documentId?: string | null;
   reportId?: string | null;
   decisionId?: string | null;
+  villageProgressId?: string | null;
 };
 export type EvidenceTarget =
   | { activityId: string }
   | { lhpId: string }
   | { documentId: string }
   | { reportId: string }
-  | { decisionId: string };
+  | { decisionId: string }
+  | { villageProgressId: string };
 /** Peran pada tahapan KSKK; dipetakan ke role akun oleh private.has_stage_role. */
 export type StageRole =
   | "BUPATI"
@@ -57,11 +59,17 @@ export type Stage = Versioned & {
   sort: number;
   name: string;
   output: string;
-  scope: "daerah" | "opd";
+  scope: "daerah" | "opd" | "desa";
   author: StageRole;
   verifier: StageRole | null;
   approver: StageRole;
   yearOffset: number;
+  /** "periode": sekali per masa jabatan KDH (RPJMD, Renstra); tahun dokumennya tahun pelantikan. */
+  cycle?: "tahunan" | "periode";
+  /** Acuan tenggat relatif: "pelantikan" atau id tahapan yang tanggal penetapannya menjadi acuan. */
+  dueAnchor?: string | null;
+  dueOffset?: number | null;
+  dueUnit?: "hari" | "bulan" | null;
   dueMonth: number | null;
   dueDay: number | null;
   dueNote: string;
@@ -112,6 +120,27 @@ export type StageUnlock = {
   created_by?: string | null;
   created_at?: string;
 };
+export type Village = Versioned & {
+  id: string;
+  name: string;
+  district: string;
+  /** Perangkat daerah pembina yang mencatat dan memverifikasi laporan desa. */
+  opdId: string;
+};
+export type VillageProgress = Versioned & {
+  id: string;
+  villageId: string;
+  stageId: string;
+  year: string;
+  completedOn: string;
+  documentNumber: string;
+  note: string;
+  status: "Dilaporkan" | "Dikembalikan" | "Terverifikasi";
+  reviewNote: string;
+  verifiedAt?: string | null;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
 export type ReportCategory = "Sesuai Rencana" | "Perlu Perhatian" | "Deviasi";
 export type KskkReport = Versioned & {
   id: string;
@@ -157,6 +186,8 @@ export type Settings = Versioned & {
   warningDays: number;
   criticalDays: number;
   reportDueDay: number;
+  /** Tanggal pelantikan KDH: acuan siklus dan tenggat RPJMD serta Renstra PD. */
+  inaugurationDate: string | null;
 };
 export type Activity = Omit<(typeof seed.activities)[number], "evidence"> &
   Versioned & { evidence: Evidence[] };
@@ -198,6 +229,8 @@ export type AppState = {
   stageUnlocks: StageUnlock[];
   reports: KskkReport[];
   decisions: KskkDecision[];
+  villages: Village[];
+  villageProgress: VillageProgress[];
 };
 export const defaultSettings: Settings = {
   region: "Pemerintah Daerah",
@@ -207,6 +240,7 @@ export const defaultSettings: Settings = {
   warningDays: 7,
   criticalDays: 2,
   reportDueDay: 10,
+  inaugurationDate: null,
 };
 export function emptyState(): AppState {
   return {
@@ -223,6 +257,8 @@ export function emptyState(): AppState {
     stageUnlocks: [],
     reports: [],
     decisions: [],
+    villages: [],
+    villageProgress: [],
     settings: { ...defaultSettings },
   };
 }

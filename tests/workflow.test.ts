@@ -1,10 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { flowPages, villageSteps } from "../src/lib/kskk/flows";
 import {
+  addToDate,
   canAttachDocument,
   categoryFor,
   crossOpd,
   cycleFor,
+  cycleLabel,
+  deadlineFor,
   documentActions,
   documentFileError,
   documentName,
@@ -12,6 +16,8 @@ import {
   hasStageRole,
   inbox,
   involvedIn,
+  mainBudgetStages,
+  parseVillages,
   pdfOnly,
   pendingRole,
   previousPeriod,
@@ -20,11 +26,14 @@ import {
   renjaYear,
   reportDueDate,
   slotFor,
+  slotsFor,
   stageDeadline,
   stageHref,
   stageTiming,
   stageWindow,
   stepTone,
+  villageSlot,
+  villageTally,
   windowLabel,
   workSlots,
 } from "../src/lib/kskk/workflow";
@@ -34,6 +43,8 @@ import {
   type Profile,
   type Stage,
   type StageDocument,
+  type Village,
+  type VillageProgress,
 } from "../src/lib/supabase/types";
 
 const stage = (s: Partial<Stage> & Pick<Stage, "id">): Stage => ({
@@ -467,4 +478,149 @@ test("Renja uploads: Kepala PD the SK Tim, operator the Rancangan Awal, Kepala P
     ["SK Tim Penyusun Renja PD", "Rancangan Akhir Renja PD", "Keputusan Bupati tentang Renja PD"],
   );
   assert.equal(documentName(stages[2]), "lk-opd");
+});
+
+const periodStages = [
+  stage({ id: "rpjmd-tim", scope: "daerah", author: "BAPPEDA", approver: "BUPATI", yearOffset: 0, cycle: "periode", dueAnchor: "pelantikan", dueOffset: 7, dueUnit: "hari" }),
+  stage({ id: "rpjmd-perda", scope: "daerah", author: "BAPPEDA", approver: "BUPATI", yearOffset: 0, cycle: "periode", dueAnchor: "pelantikan", dueOffset: 6, dueUnit: "bulan", prerequisites: ["rpjmd-tim"] }),
+  stage({ id: "renstra-perbup", author: "BAPPEDA", approver: "BUPATI", yearOffset: 0, cycle: "periode", dueAnchor: "rpjmd-perda", dueOffset: 1, dueUnit: "bulan", prerequisites: ["rpjmd-perda"] }),
+];
+const inaugurated = (inaugurationDate: string | null, patch: Partial<AppState> = {}) => {
+  const base = state({ stages: [...stages, ...periodStages], ...patch });
+  return { ...base, settings: { ...base.settings, inaugurationDate } };
+};
+
+test("relative deadlines count from the inauguration or from the anchor document", () => {
+  assert.equal(addToDate("2025-02-20", 45, "hari"), "2025-04-06");
+  assert.equal(addToDate("2025-08-31", 6, "bulan"), "2026-02-28");
+  const [, perda, renstra] = periodStages;
+  const data = inaugurated("2025-08-31");
+  assert.equal(deadlineFor(data, perda, "2025", null), "2026-02-28");
+  // Siklus lain dan tanggal pelantikan kosong tidak memiliki tenggat.
+  assert.equal(deadlineFor(data, perda, "2030", null), null);
+  assert.equal(deadlineFor(inaugurated(null), perda, "2025", null), null);
+  // Renstra PD mengikuti tanggal penetapan Perda RPJMD (WITA), bukan tanggal pelantikan.
+  assert.equal(deadlineFor(data, renstra, "2025", "pupr"), null);
+  const decided = doc({ id: "perda", stageId: "rpjmd-perda", year: "2025", opdId: null, status: "Ditetapkan", approvedAt: "2026-01-30T17:00:00Z" });
+  assert.equal(deadlineFor({ ...data, stageDocuments: [decided] }, renstra, "2025", "pupr"), "2026-02-28");
+  assert.equal(stageTiming(perda), "Paling lambat 6 bulan setelah KDH dilantik");
+  assert.equal(stageTiming(renstra, undefined, data.stages), "Paling lambat 1 bulan setelah rpjmd-perda ditetapkan");
+  assert.equal(cycleLabel(perda, "2025"), "Periode KDH 2025");
+  assert.equal(cycleLabel(stages[0], "2027"), "TA 2027");
+});
+
+test("five-year documents are only due in the year of their deadline", () => {
+  const ids = (data: AppState, work: string) =>
+    workSlots(data, work, ["pupr"], "2025-09-01").map((s) => `${s.stage.id}:${s.year}`);
+  const data = inaugurated("2025-08-31");
+  assert.ok(ids(data, "2025").includes("rpjmd-tim:2025"));
+  // Enam bulan setelah pelantikan jatuh pada tahun berikutnya, tetapi siklusnya tetap 2025.
+  assert.ok(!ids(data, "2025").includes("rpjmd-perda:2025"));
+  assert.ok(ids(data, "2026").includes("rpjmd-perda:2025"));
+  for (const year of ["2027", "2028"])
+    assert.ok(!ids(data, year).some((id) => /^(rpjmd|renstra)/.test(id)));
+  assert.ok(!ids(inaugurated(null), "2025").some((id) => /^(rpjmd|renstra)/.test(id)));
+  assert.ok(slotsFor(data, "2025", ["pupr"]).some((s) => s.stage.id === "rpjmd-tim"));
+  assert.ok(!slotsFor(data, "2026", ["pupr"]).some((s) => s.stage.cycle === "periode"));
+  const due = inbox(inaugurated("2026-02-20"), profile("Bappeda"), "2026-02-22").find((i) => i.key.includes("rpjmd-tim"));
+  assert.deepEqual([due?.deadline, due?.subtitle], ["2026-02-27", "Kabupaten · Periode KDH 2026 · tahapan terbuka"]);
+  assert.equal(due?.href, "/perencanaan?section=rpjmd-renstra&year=2026&stage=rpjmd-tim");
+});
+
+test("every flow has its own page and stays out of the yearly budgeting timeline", () => {
+  for (const page of flowPages)
+    for (const step of page.flows.flatMap((f) => f.steps)) {
+      assert.equal(stageHref(step.id), `/perencanaan?section=${page.id}`);
+      assert.equal(documentName({ id: step.id, name: "x" }), step.document);
+      assert.equal(pdfOnly({ id: step.id }), false);
+    }
+  for (const step of villageSteps)
+    assert.equal(stageHref(step.id, { year: "2027", opdId: null }), "/perencanaan?section=desa&year=2027");
+  const budget = ["perbup-ssh", "perbup-ssh-perubahan", "apbdp-perda"].map((id) => stage({ id, phase: "penganggaran" }));
+  assert.deepEqual(
+    mainBudgetStages([...budget, stage({ id: "apbdes-perdes", phase: "penganggaran", scope: "desa" })]).map((s) => s.id),
+    ["perbup-ssh"],
+  );
+});
+
+const desa = [
+  stage({ id: "musdes", scope: "desa", dueMonth: 10, dueDay: 15 }),
+  stage({ id: "rkpdes", scope: "desa", dueMonth: 10, dueDay: 30, prerequisites: ["musdes"] }),
+];
+const villages: Village[] = [
+  { id: "a", name: "A", district: "Timur", opdId: "pupr" },
+  { id: "b", name: "B", district: "Timur", opdId: "pupr" },
+  { id: "c", name: "C", district: "Barat", opdId: "dikbud" },
+];
+const progress = (p: Partial<VillageProgress> & Pick<VillageProgress, "villageId" | "stageId">): VillageProgress => ({
+  id: `${p.villageId}-${p.stageId}`,
+  year: "2027",
+  completedOn: "2026-10-10",
+  documentNumber: "",
+  note: "",
+  status: "Dilaporkan",
+  reviewNote: "",
+  history: [],
+  evidence: [],
+  ...p,
+});
+
+test("village steps: sequence, lateness by completion date, and totals", () => {
+  const data = state({
+    stages: desa,
+    villages,
+    villageProgress: [
+      progress({ villageId: "a", stageId: "musdes", status: "Terverifikasi", completedOn: "2026-10-20" }),
+      progress({ villageId: "b", stageId: "musdes", status: "Dikembalikan" }),
+    ],
+  });
+  const slot = (stageIndex: number, village: number, today = "2026-10-25") =>
+    villageSlot(data, desa[stageIndex], villages[village], "2027", today);
+  assert.deepEqual([slot(0, 0).status, slot(0, 0).late], ["Terverifikasi", true]);
+  assert.deepEqual([slot(0, 1).status, slot(0, 1).late], ["Dikembalikan", true]);
+  assert.deepEqual([slot(0, 2).status, slot(0, 2, "2026-10-15").late], ["Belum dilaporkan", false]);
+  assert.deepEqual([slot(1, 0).status, slot(1, 2).status], ["Belum dilaporkan", "Terkunci"]);
+  const tally = villageTally(data, desa[0], "2027", villages, "2026-10-25");
+  assert.deepEqual(
+    [tally.total, tally.reported, tally.verified, tally.returned, tally.missing, tally.late],
+    [3, 1, 1, 1, 2, 2],
+  );
+  // Tahapan desa tidak pernah muncul sebagai dokumen.
+  assert.deepEqual(workSlots(data, "2026", ["pupr"]), []);
+  assert.deepEqual(slotsFor(data, "2027", ["pupr"]), []);
+});
+
+test("the inbox sums village work per step for the assigned PD only", () => {
+  const data = state({
+    stages: desa,
+    villages,
+    villageProgress: [
+      progress({ villageId: "a", stageId: "musdes" }),
+      progress({ villageId: "b", stageId: "musdes", status: "Dikembalikan" }),
+    ],
+  });
+  const village = (p: Profile, today = "2026-10-05") =>
+    inbox(data, p, today).filter((i) => i.key.startsWith("desa-")).map((i) => `${i.title}: ${i.subtitle}`);
+  assert.deepEqual(village(profile("Operator OPD", "pupr")), [
+    "musdes: 1 laporan desa dikembalikan · TA 2027",
+    "rkpdes: 2 desa belum dilaporkan · TA 2027",
+  ]);
+  assert.ok(village(profile("Kepala OPD", "pupr")).includes("musdes: 1 laporan desa menunggu verifikasi · TA 2027"));
+  assert.ok(!village(profile("Operator OPD", "pupr"), "2026-08-01").some((i) => i.includes("belum dilaporkan")));
+  for (const p of [profile("Tim Penyusun Renja", "pupr"), profile("Tim Pengendali KSKK"), profile("Admin KSKK"), profile("Bappeda")])
+    assert.deepEqual(village(p), []);
+});
+
+test("pasted village lists accept commas or Excel tabs and skip duplicates", () => {
+  const result = parseVillages(
+    "Desa Satu, Kecamatan Timur\r\nDua\tKec. Timur\n\n  Tiga ; Barat \nsatu, timur\nTanpa kecamatan\nA, Timur\nE, F, G",
+    villages,
+  );
+  assert.deepEqual(result.rows, [
+    { name: "Satu", district: "Timur" },
+    { name: "Dua", district: "Timur" },
+    { name: "Tiga", district: "Barat" },
+  ]);
+  assert.equal(result.duplicates, 2);
+  assert.deepEqual(result.invalid, ["Tanpa kecamatan", "E, F, G"]);
 });

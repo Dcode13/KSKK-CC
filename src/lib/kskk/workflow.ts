@@ -2,6 +2,7 @@
 // (supabase/migrations/202612100004_workflow.sql); fungsi di sini menentukan
 // apa yang ditampilkan dan tombol mana yang tersedia bagi pengguna.
 import { allowedTypes, organizationScores } from "@/lib/supabase/repository";
+import { flowHref, flowStep, villageStep, villagesSection } from "./flows";
 import type {
   AppState,
   DocumentStatus,
@@ -10,9 +11,12 @@ import type {
   Profile,
   ReportCategory,
   Role,
+  Settings,
   Stage,
   StageDocument,
   StageRole,
+  Village,
+  VillageProgress,
 } from "@/lib/supabase/types";
 
 export const todayWita = () =>
@@ -126,32 +130,46 @@ export const planningDocumentsHref = "/perencanaan?section=dokumen-perencanaan";
 export const calendarHref = "/kalender";
 
 /**
- * Tautan ke satu tahapan: langkah Renja dikerjakan di Dokumen Perencanaan, tahapan lain dari
- * Kalender KSKK. Dengan `open`, halaman tujuan langsung membuka dokumen tahapan tersebut.
+ * Tautan ke satu tahapan: langkah Renja dikerjakan di Dokumen Perencanaan; RPJMD, Renstra, APBD
+ * Perubahan, Data Sektoral, dan tahapan desa di halamannya masing-masing; tahapan lain dari Kalender KSKK. Dengan
+ * `open`, halaman tujuan langsung membuka dokumen tahapan tersebut.
  */
 export function stageHref(
   stageId: string,
   open?: { year: string; opdId: string | null },
 ) {
-  const renja = renjaSteps.some((step) => step.id === stageId);
-  const query = new URLSearchParams(renja ? { section: "dokumen-perencanaan" } : {});
+  if (villageStep(stageId)) return villagesHref(open?.year);
+  const section = renjaSteps.some((step) => step.id === stageId)
+    ? "dokumen-perencanaan"
+    : flowStep(stageId)?.page.id;
+  const query = new URLSearchParams(section ? { section } : {});
   if (open) {
     query.set("year", open.year);
     query.set("stage", stageId);
     if (open.opdId) query.set("opd", open.opdId);
   }
-  const path = renja ? "/perencanaan" : calendarHref;
+  const path = section ? "/perencanaan" : calendarHref;
   const search = query.toString();
   return search ? `${path}?${search}` : path;
 }
 
 const yearLabel = (offset: number) =>
   offset === 0 ? "N" : offset > 0 ? `N+${offset}` : `N${offset}`;
-/** Waktu pelaksanaan bergaya tabel pedoman ("Paling lambat 1 Februari N-1") dari tenggat yang berlaku. */
+/**
+ * Waktu pelaksanaan bergaya tabel pedoman dari tenggat yang berlaku: "Paling lambat 1 Februari N-1",
+ * atau "Paling lambat 45 hari setelah KDH dilantik" untuk tenggat relatif.
+ */
 export function stageTiming(
-  stage: Pick<Stage, "dueMonth" | "dueDay" | "yearOffset">,
+  stage: Pick<Stage, "dueMonth" | "dueDay" | "yearOffset"> & Partial<Stage>,
   alongside?: string,
+  stages: Pick<Stage, "id" | "name">[] = [],
 ) {
+  if (stage.dueAnchor)
+    return `Paling lambat ${stage.dueOffset} ${stage.dueUnit} setelah ${
+      stage.dueAnchor === "pelantikan"
+        ? "KDH dilantik"
+        : `${stages.find((s) => s.id === stage.dueAnchor)?.name ?? stage.dueAnchor} ditetapkan`
+    }`;
   if (stage.dueMonth == null || stage.dueDay == null) return "Sesuai jadwal";
   const at = `${stage.dueDay} ${monthNames[stage.dueMonth - 1]} ${yearLabel(stage.yearOffset)}`;
   return alongside
@@ -241,7 +259,9 @@ const forwardedStage = "rancangan-akhir-renja-pd";
 
 /** Nama dokumen yang diunggah: kolom Output/Hasil pedoman untuk langkah Renja (mis. SK Tim Penyusun Renja PD). */
 export const documentName = (stage: Pick<Stage, "id" | "name">) =>
-  renjaSteps.find((step) => step.id === stage.id)?.output ?? stage.name;
+  renjaSteps.find((step) => step.id === stage.id)?.output ??
+  flowStep(stage.id)?.step.document ??
+  stage.name;
 
 /** Berkas yang dipilih pengguna: null bila sah, selain itu penyebab dan cara memperbaikinya. */
 export function documentFileError(file: File | null | undefined, pdf: boolean) {
@@ -332,6 +352,51 @@ export function stageDeadline(stage: Stage, year: string): string | null {
   const last = new Date(Date.UTC(y, stage.dueMonth, 0)).getUTCDate();
   return `${y}-${pad(stage.dueMonth)}-${pad(Math.min(stage.dueDay, last))}`;
 }
+/** Tahun siklus RPJMD dan Renstra: tahun pelantikan KDH; null bila tanggalnya belum diisi. */
+export const periodYear = (settings: Pick<Settings, "inaugurationDate">) =>
+  settings.inaugurationDate?.slice(0, 4) ?? null;
+/** "TA 2027", atau "Periode KDH 2025" untuk dokumen lima tahunan. */
+export const cycleLabel = (stage: Pick<Stage, "cycle"> | undefined, year: string) =>
+  stage?.cycle === "periode" ? `Periode KDH ${year}` : `TA ${year}`;
+export function addToDate(day: string, offset: number, unit: "hari" | "bulan") {
+  if (unit === "hari")
+    return new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + offset, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + offset, Math.min(d, last)))
+    .toISOString()
+    .slice(0, 10);
+}
+/**
+ * Tenggat yang berlaku untuk satu slot. Tenggat relatif dihitung dari tanggal pelantikan KDH atau dari
+ * tanggal penetapan dokumen acuannya; null selama tanggal acuan itu belum ada.
+ */
+export function deadlineFor(
+  state: Pick<AppState, "stages" | "stageDocuments" | "settings">,
+  stage: Stage,
+  year: string,
+  opdId: string | null,
+): string | null {
+  if (!stage.dueAnchor) return stageDeadline(stage, year);
+  let from: string | null | undefined;
+  if (stage.dueAnchor === "pelantikan")
+    from = periodYear(state.settings) === year ? state.settings.inaugurationDate : null;
+  else {
+    const anchor = state.stages.find((s) => s.id === stage.dueAnchor);
+    const approved =
+      anchor &&
+      findDocument(
+        state.stageDocuments,
+        anchor.id,
+        year,
+        anchor.scope === "daerah" ? null : opdId,
+      )?.approvedAt;
+    from = approved
+      ? new Date(approved).toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" })
+      : null;
+  }
+  return from ? addToDate(from, stage.dueOffset ?? 0, stage.dueUnit ?? "hari") : null;
+}
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
@@ -393,8 +458,12 @@ export type Slot = {
   days: number | null;
   late: boolean;
 };
+type SlotState = Pick<
+  AppState,
+  "stages" | "stageDocuments" | "stageUnlocks" | "opd" | "settings"
+>;
 export function slotFor(
-  state: Pick<AppState, "stages" | "stageDocuments" | "stageUnlocks" | "opd">,
+  state: SlotState,
   stage: Stage,
   year: string,
   opdId: string | null,
@@ -409,7 +478,7 @@ export function slotFor(
       ? "Terbuka"
       : "Terkunci"
     : (document?.status ?? (gate.open ? "Belum dimulai" : "Terkunci"));
-  const deadline = stageDeadline(stage, year);
+  const deadline = deadlineFor(state, stage, year, opdId);
   // Rancangan Akhir selesai di tingkat PD saat diverifikasi Bappeda; penetapannya mengikuti tenggat
   // Penetapan Renja PD.
   const forwarded =
@@ -437,33 +506,199 @@ export function slotFor(
 export const cycleFor = (stage: Pick<Stage, "yearOffset">, work: string) =>
   String(Number(work) - stage.yearOffset);
 
-/** Slot seluruh tahapan yang tenggatnya jatuh pada tahun kerja tersebut. */
+/**
+ * Slot dokumen yang tenggatnya jatuh pada tahun kerja tersebut. Tahapan RPJMD dan Renstra hanya
+ * ikut pada tahun tenggatnya (atau tahun pelantikan bila belum bertanggal), agar dokumen lima tahunan
+ * tidak ditagih setiap tahun. Tahapan desa dihitung terpisah oleh villageTally.
+ */
 export function workSlots(
-  state: Pick<AppState, "stages" | "stageDocuments" | "stageUnlocks" | "opd">,
+  state: SlotState,
   work: string,
   opdIds: string[],
   today = todayWita(),
 ) {
-  return state.stages.flatMap((stage) =>
-    (stage.scope === "daerah" ? [null] : opdIds).map((opd) =>
+  const period = periodYear(state.settings);
+  return state.stages.flatMap((stage) => {
+    if (stage.scope === "desa") return [];
+    const targets = stage.scope === "daerah" ? [null] : opdIds;
+    if (stage.cycle === "periode")
+      return period
+        ? targets
+            .map((opd) => slotFor(state, stage, period, opd, today))
+            .filter((s) => (s.deadline?.slice(0, 4) ?? period) === work)
+        : [];
+    return targets.map((opd) =>
       slotFor(state, stage, cycleFor(stage, work), opd, today),
-    ),
-  );
+    );
+  });
 }
 
-/** Slot per tahapan: satu untuk tahapan se-kabupaten, satu per OPD untuk tahapan PD. */
+/**
+ * Slot per tahapan untuk satu siklus: satu untuk tahapan se-kabupaten, satu per OPD untuk tahapan PD.
+ * RPJMD dan Renstra hanya ikut pada tahun pelantikan KDH; tahapan desa tidak memakai dokumen.
+ */
 export function slotsFor(
-  state: Pick<AppState, "stages" | "stageDocuments" | "stageUnlocks" | "opd">,
+  state: SlotState,
   year: string,
   opdIds: string[],
   today = todayWita(),
 ) {
-  return state.stages.flatMap((stage) =>
+  const stages = state.stages.filter(
+    (s) =>
+      s.scope !== "desa" &&
+      (s.cycle !== "periode" || periodYear(state.settings) === year),
+  );
+  return stages.flatMap((stage) =>
     (stage.scope === "daerah" ? [null] : opdIds).map((opd) =>
       slotFor(state, stage, year, opd, today),
     ),
   );
 }
+
+/** Musdes, RKPDes, dan APBDes dicatat per desa oleh PD pembinanya (tabel village_progress). */
+export type VillageStatus = VillageProgress["status"] | "Belum dilaporkan" | "Terkunci";
+export type VillageSlot = {
+  stage: Stage;
+  village: Village;
+  year: string;
+  progress?: VillageProgress;
+  status: VillageStatus;
+  deadline: string | null;
+  days: number | null;
+  late: boolean;
+};
+type VillageState = Pick<AppState, "stages" | "villages" | "villageProgress">;
+const progressKey = (villageId: string, stageId: string, year: string) =>
+  `${villageId}|${stageId}|${year}`;
+/** Rekap ratusan desa × tujuh langkah membaca laporan berulang kali; indeksnya dibuat sekali per data. */
+const progressIndex = new WeakMap<VillageProgress[], Map<string, VillageProgress>>();
+function indexed(progress: VillageProgress[]) {
+  let index = progressIndex.get(progress);
+  if (!index) {
+    index = new Map(
+      progress.map((p) => [progressKey(p.villageId, p.stageId, p.year), p]),
+    );
+    progressIndex.set(progress, index);
+  }
+  return index;
+}
+export const villageStages = (stages: Stage[]) =>
+  stages.filter((s) => s.scope === "desa");
+export function villageSlot(
+  state: VillageState,
+  stage: Stage,
+  village: Village,
+  year: string,
+  today = todayWita(),
+): VillageSlot {
+  const index = indexed(state.villageProgress);
+  const find = (stageId: string) => index.get(progressKey(village.id, stageId, year));
+  const progress = find(stage.id);
+  const deadline = stageDeadline(stage, year);
+  // Laporan yang dikembalikan belum dianggap selesai, sehingga tenggatnya tetap berjalan.
+  const finished =
+    progress && progress.status !== "Dikembalikan" ? progress.completedOn : null;
+  return {
+    stage,
+    village,
+    year,
+    progress,
+    status:
+      progress?.status ??
+      (stage.prerequisites.every(find) ? "Belum dilaporkan" : "Terkunci"),
+    deadline,
+    days: deadline ? daysBetween(today, deadline) : null,
+    late: !!deadline && (finished ?? today) > deadline,
+  };
+}
+/** Rekap satu tahapan desa: berapa desa yang sudah dilaporkan, terverifikasi, dan terlambat. */
+export function villageTally(
+  state: VillageState,
+  stage: Stage,
+  year: string,
+  villages = state.villages,
+  today = todayWita(),
+) {
+  const slots = villages.map((v) => villageSlot(state, stage, v, year, today));
+  const count = (...status: VillageStatus[]) =>
+    slots.filter((s) => status.includes(s.status)).length;
+  const deadline = stageDeadline(stage, year);
+  return {
+    total: slots.length,
+    verified: count("Terverifikasi"),
+    reported: count("Terverifikasi", "Dilaporkan"),
+    waiting: count("Dilaporkan"),
+    returned: count("Dikembalikan"),
+    missing: count("Belum dilaporkan", "Terkunci", "Dikembalikan"),
+    late: slots.filter(
+      (s) => s.late && !["Terverifikasi", "Dilaporkan"].includes(s.status),
+    ).length,
+    deadline,
+    days: deadline ? daysBetween(today, deadline) : null,
+  };
+}
+/** Cermin private.guard_village_progress: siapa yang mencatat dan siapa yang memverifikasi. */
+export const canReportVillage = (profile: Profile | null, stage: Stage, village: Village) =>
+  hasStageRole(profile, stage.author, village.opdId);
+export const canVerifyVillage = (profile: Profile | null, stage: Stage, village: Village) =>
+  hasStageRole(profile, stage.approver, village.opdId);
+export const villagesHref = (year?: string) =>
+  flowHref(villagesSection) + (year ? `&year=${year}` : "");
+/** Laporan langkah sesudahnya pada desa yang sama: menahan penghapusan dan pengembalian laporan. */
+export const followingProgress = (state: VillageState, progress: VillageProgress) =>
+  state.villageProgress.filter(
+    (p) =>
+      p.villageId === progress.villageId &&
+      p.year === progress.year &&
+      state.stages.some(
+        (s) => s.id === p.stageId && s.prerequisites.includes(progress.stageId),
+      ),
+  );
+const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+/** Nama disimpan tanpa awalan "Desa"/"Kecamatan"; tampilan menambahkannya sendiri. */
+export const villageName = (text: string) => tidy(text).replace(/^desa\s+(?=\S)/i, "");
+export const districtName = (text: string) =>
+  tidy(text).replace(/^(kecamatan|kec\.?)\s+(?=\S)/i, "");
+/**
+ * Daftar desa yang ditempel dari Excel atau teks: satu desa per baris, "Nama desa, Kecamatan"
+ * (koma, titik koma, atau tab). Baris tanpa kecamatan, terlalu panjang, dan desa yang sudah ada dilewati.
+ */
+export function parseVillages(
+  text: string,
+  existing: Pick<Village, "name" | "district">[] = [],
+) {
+  const key = (v: Pick<Village, "name" | "district">) =>
+    `${v.district}|${v.name}`.toLowerCase();
+  const seen = new Set(existing.map(key));
+  const rows: Pick<Village, "name" | "district">[] = [];
+  const invalid: string[] = [];
+  let duplicates = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const [first = "", second = "", ...rest] = line.split(/[,;\t]/);
+    const row = { name: villageName(first), district: districtName(second) };
+    if (
+      !row.name ||
+      !row.district ||
+      rest.some((part) => part.trim()) ||
+      row.name.length > 120 ||
+      row.district.length > 120
+    )
+      invalid.push(line.trim());
+    else if (seen.has(key(row))) duplicates++;
+    else {
+      seen.add(key(row));
+      rows.push(row);
+    }
+  }
+  return { rows, invalid, duplicates };
+}
+
+/** Tahapan penganggaran tahunan (SSH, KUA-PPAS, RKA, APBD, DPA); Perubahan dan APBDes punya halamannya sendiri. */
+export const mainBudgetStages = (stages: Stage[]) =>
+  stages.filter(
+    (s) => s.phase === "penganggaran" && s.scope !== "desa" && !flowStep(s.id),
+  );
 
 /** Peran yang sedang ditunggu dokumen ini. */
 export function pendingRole(stage: Stage, doc?: StageDocument): StageRole | null {
@@ -682,6 +917,50 @@ const actionText: Record<DocumentStatus, string> = {
   Diverifikasi: "Tetapkan",
   Ditetapkan: "",
 };
+/** Tugas desa diringkas per tahapan: satu PD dapat membina puluhan desa. */
+function villageInbox(
+  state: AppState,
+  profile: Profile,
+  today: string,
+): InboxItem[] {
+  if (profile.role === "Admin KSKK") return [];
+  const work = Number(state.settings.year);
+  return villageStages(state.stages).flatMap((stage) => {
+    const own = (code: StageRole) =>
+      state.villages.filter((v) => hasStageRole(profile, code, v.opdId, true));
+    const author = own(stage.author);
+    const approver = own(stage.approver);
+    return [String(work), String(work + 1)].flatMap((w) => {
+      const year = cycleFor(stage, w);
+      const items: InboxItem[] = [];
+      const add = (key: string, subtitle: string, action: string, deadline: string | null) =>
+        items.push({
+          key: `desa-${key}-${stage.id}-${year}`,
+          kind: "tahapan",
+          title: stage.name,
+          subtitle: `${subtitle} · TA ${year}`,
+          action,
+          deadline,
+          href: villagesHref(year),
+        });
+      const mine = villageTally(state, stage, year, author, today);
+      const review = villageTally(state, stage, year, approver, today);
+      if (mine.returned)
+        add("revisi", `${mine.returned} laporan desa dikembalikan`, "Perbaiki laporan", mine.deadline);
+      const missing = mine.missing - mine.returned;
+      if (
+        missing &&
+        mine.days !== null &&
+        mine.days <= 30 &&
+        (mine.days >= -60 || mine.deadline?.slice(0, 4) === today.slice(0, 4))
+      )
+        add("lapor", `${missing} desa belum dilaporkan`, "Catat laporan desa", mine.deadline);
+      if (review.waiting)
+        add("verifikasi", `${review.waiting} laporan desa menunggu verifikasi`, "Verifikasi", null);
+      return items;
+    });
+  });
+}
 /**
  * Kotak masuk per role (FR-04): dokumen yang menunggu pengguna, tahapan baru yang
  * terbuka dan mendekati tenggat, laporan KSKK PD, serta usulan penghargaan/sanksi.
@@ -713,14 +992,14 @@ export function inbox(
       key: "doc-" + doc.id,
       kind: "dokumen",
       title: stage.name,
-      subtitle: `${unit(doc.opdId)} · TA ${doc.year} · ${doc.status}`,
+      subtitle: `${unit(doc.opdId)} · ${cycleLabel(stage, doc.year)} · ${doc.status}`,
       action:
         doc.status === "Diajukan"
           ? stage.verifier
             ? verifyTransition(stage).label
             : approve.label
           : actionText[doc.status],
-      deadline: stageDeadline(stage, doc.year),
+      deadline: deadlineFor(state, stage, doc.year, doc.opdId),
       href: `/alur-kerja?doc=${doc.id}`,
     });
   }
@@ -745,13 +1024,14 @@ export function inbox(
           key: `stage-${slot.stage.id}-${cycle}-${slot.opdId}`,
           kind: "tahapan",
           title: slot.stage.name,
-          subtitle: `${unit(slot.opdId)} · TA ${cycle} · tahapan terbuka`,
+          subtitle: `${unit(slot.opdId)} · ${cycleLabel(slot.stage, cycle)} · tahapan terbuka`,
           action: "Mulai draf",
           deadline: slot.deadline,
           href: stageHref(slot.stage.id, { year: cycle, opdId: slot.opdId }),
         });
       }
   }
+  items.push(...villageInbox(state, profile, today));
   const period = previousPeriod(today);
   // Laporan KSKK PD disusun Kepala/Operator OPD; Tim Penyusun Renja tidak ditagih.
   if (profile.opdId && hasStageRole(profile, "OPD", profile.opdId, true)) {

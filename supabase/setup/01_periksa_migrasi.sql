@@ -6,6 +6,8 @@
 --   4. migrasi 202612110006 s.d. 202612110011 (Tim Penyusun Renja PD, pengunggah tiap langkah Renja,
 --      verifikasi Rancangan Akhir oleh Bappeda, dan penetapan Renja PD hanya oleh Bupati)
 --   5. migrasi 202612110012 (pembaruan otomatis lewat Supabase Realtime)
+--   6. migrasi 202612120001 (RPJMD, Renstra PD, Data Sektoral, SSH Perubahan, APBD Perubahan)
+--      dan 202612120002 (Musdes, RKPDes, dan APBDes per desa)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -31,7 +33,13 @@ select
     and to_regprocedure('private.decide_rancangan_akhir()') is not null             as renja_ditetapkan_bupati,
   (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
      and tablename in ('stage_documents', 'notifications', 'activities', 'evidence')) = 4  as pembaruan_otomatis,
-  (select count(*) from public.stages) >= 34                                        as tahapan_lengkap,
+  (select count(*) from public.stages) >= 73                                        as tahapan_lengkap,
+  (select count(*) from public.stages where cycle = 'periode') = 16
+    and exists (select 1 from pg_attribute where attrelid = 'public.settings'::regclass
+                and attname = 'inaugurationDate' and not attisdropped)              as siklus_rpjmd_renstra,
+  to_regclass('public.villages') is not null
+    and to_regprocedure('private.guard_village_progress()') is not null
+    and (select count(*) from public.stages where scope = 'desa') = 7              as pemantauan_desa,
   (select count(*) from public.stages where id in ('se-renja', 'sop-rkpd-renja', 'sk-tim-renja-pd',
      'rancangan-renja-pd', 'rancangan-akhir-renja-pd', 'renja-pd'))  = 6             as alur_renja_6_langkah,
   exists (select 1 from public.stage_unlocks where "stageId" = 'rok')               as rok_transisi_tercatat,

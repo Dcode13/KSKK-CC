@@ -4879,11 +4879,13 @@ button:disabled, input:disabled, select:disabled { opacity: .6; cursor: not-allo
 }
 .badge-diajukan,
 .badge-dikirim,
+.badge-dilaporkan,
 .badge-diusulkan {
   color: #2f6fa8;
   background: #e8f1fb;
 }
 .badge-revisi,
+.badge-dikembalikan,
 .badge-ditolak,
 .badge-deviasi,
 .badge-sanksi {
@@ -5142,6 +5144,156 @@ td.wrap {
   gap: 6px;
   padding: 6px 10px;
   font-size: 11px;
+}
+/* Musdes & APBDes: matriks desa × langkah dan daftar desa */
+.filters input {
+  color: #475a70;
+  background: #fff;
+  border: 1px solid #e2e7ed;
+  border-radius: 5px;
+  min-width: 190px;
+  padding: 7px 9px;
+  font-size: 11px;
+}
+@media (max-width: 700px) {
+  .filters input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+.planning-table + .planning-table,
+.village-panel {
+  margin-bottom: 14px;
+}
+.village-matrix th {
+  vertical-align: top;
+  white-space: normal;
+  min-width: 118px;
+}
+.village-matrix th small {
+  color: #8190a2;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  display: block;
+}
+.village-matrix td {
+  vertical-align: top;
+  padding: 8px 10px;
+}
+.village-matrix th:first-child,
+.village-matrix td:first-child {
+  background: #fff;
+  min-width: 150px;
+  padding-left: 18px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.village-matrix th:first-child {
+  background: #f8fafc;
+}
+.village-matrix td:first-child strong {
+  min-width: 0;
+}
+.village-matrix td:first-child small {
+  margin-top: 2px;
+}
+.village-cell {
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  display: flex;
+}
+.village-cell:hover,
+.village-cell:focus-visible {
+  background: #f3f7fb;
+  border-color: #d5e1ec;
+}
+.village-cell.mine {
+  background: #fffaf4;
+  border-color: #f0d3b4;
+}
+.village-cell small {
+  margin: 0;
+}
+.village-cell small.late {
+  color: #c2414f;
+  font-weight: 600;
+}
+.village-add,
+.village-wait {
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  display: inline-flex;
+}
+.village-add {
+  color: #a4561b;
+  font-weight: 700;
+}
+.village-wait {
+  color: #7b8b9c;
+}
+.village-empty {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 34px 21px;
+  display: flex;
+}
+.village-guide {
+  margin-bottom: 14px;
+}
+.village-guide > summary {
+  cursor: pointer;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 21px;
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+}
+.village-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.village-guide[open] > summary svg {
+  transform: rotate(180deg);
+}
+.village-guide td {
+  vertical-align: top;
+}
+.village-guide td.wrap {
+  min-width: 130px;
+}
+.village-import {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+}
+.village-list-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  display: flex;
+}
+.village-list-head input {
+  border: 1px solid #e2e7ed;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
 }
 /* Alur Kerja: kartu perencanaan dan penganggaran yang membuka timelinenya */
 .timeline-cards {

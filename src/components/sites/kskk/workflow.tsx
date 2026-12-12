@@ -41,6 +41,7 @@ import {
   canAttachDocument,
   canEditDocument,
   crossOpd,
+  cycleLabel,
   decidedElsewhere,
   documentActions,
   hasStageRole,
@@ -56,7 +57,10 @@ import {
   cycleFor,
   slotFor,
   stageRoleLabels,
+  stageTiming,
   todayWita,
+  villagesHref,
+  villageTally,
   workSlots,
   type Slot,
   type Transition,
@@ -272,7 +276,9 @@ function Calendar() {
   // Kalender hanya menampilkan tahun kerja aktif (tahun anggaran aktif di Pengaturan).
   // Tautan ke satu tahapan membawa siklus TA-nya (year) dan membuka tahapan itu langsung.
   const work = String(base);
-  const linked = state.stages.find((s) => s.id === params.get("stage"));
+  const linked = state.stages.find(
+    (s) => s.id === params.get("stage") && s.scope !== "desa",
+  );
   const cycle = params.get("year");
   const [unit, setUnit] = useState(own || params.get("opd") || "");
   const [phase, setPhase] = useState("");
@@ -296,6 +302,12 @@ function Calendar() {
   const stages = state.stages.filter((s) => !phase || s.phase === phase);
   const slots = workSlots({ ...state, stages }, work, opdIds, today);
   const documents = slots.filter((s) => !s.stage.workspace);
+  const villages = state.villages.filter((v) => !unit || v.opdId === unit);
+  // Dokumen lima tahunan hanya tampil pada tahun tenggatnya.
+  const shown = (stage: Stage) =>
+    stage.scope === "desa" || slots.some((s) => s.stage === stage);
+  const yearOf = (stage: Stage) =>
+    slots.find((s) => s.stage === stage)?.year ?? cycleFor(stage, work);
   const controller = isController(session);
   return (
     <>
@@ -366,12 +378,11 @@ function Calendar() {
       {phases
         .filter((p) => !phase || p.id === phase)
         .map((p) => {
-          const rows = stages.filter((s) => s.phase === p.id);
+          const rows = stages.filter((s) => s.phase === p.id && shown(s));
           if (!rows.length) return null;
-          const cycles = [...new Set(rows.map((s) => cycleFor(s, work)))]
-            .sort()
-            .map((c) => `TA ${c}`)
-            .join(" dan ");
+          const cycles = new Intl.ListFormat("id-ID").format(
+            [...new Set(rows.map((s) => cycleLabel(s, yearOf(s))))].sort().reverse(),
+          );
           return (
             <section className="panel workflow-phase" key={p.id}>
               <div className="panel-heading">
@@ -405,10 +416,18 @@ function Calendar() {
                 ]}
               >
                 {rows.map((stage) => {
+                  const year = yearOf(stage);
+                  const tally =
+                    stage.scope === "desa"
+                      ? villageTally(state, stage, year, villages, today)
+                      : null;
                   const targets = stage.scope === "daerah" ? [null] : opdIds;
                   const stageSlots = slots.filter((s) => s.stage === stage);
-                  const single = targets.length === 1 ? stageSlots[0] : null;
-                  const deadline = stageSlots[0]?.deadline ?? null;
+                  const single =
+                    !tally && targets.length === 1 ? stageSlots[0] : null;
+                  const deadline = tally
+                    ? tally.deadline
+                    : (stageSlots[0]?.deadline ?? null);
                   return (
                     <tr key={stage.id}>
                       <td>
@@ -435,17 +454,34 @@ function Calendar() {
                         <small>
                           {stage.scope === "daerah"
                             ? "Se-kabupaten"
-                            : "Per perangkat daerah"}
+                            : stage.scope === "desa"
+                              ? "Per desa, dicatat PD pembina"
+                              : "Per perangkat daerah"}
                         </small>
                       </td>
                       <td>
-                        {deadline ? date(deadline) : "Sesuai jadwal"}
-                        <small>Siklus TA {cycleFor(stage, work)}</small>
+                        {deadline
+                          ? date(deadline)
+                          : stageTiming(stage, undefined, state.stages)}
+                        <small>Siklus {cycleLabel(stage, year)}</small>
                         {stage.dueNote && <small>{stage.dueNote}</small>}
                         {single && <div>{countdown(single)}</div>}
                       </td>
                       <td>
-                        {single ? (
+                        {tally ? (
+                          tally.total ? (
+                            <span className="aggregate">
+                              <b>
+                                {tally.reported}/{tally.total}
+                              </b>{" "}
+                              desa dilaporkan
+                              <Progress value={(tally.reported / tally.total) * 100} />
+                              {tally.late > 0 && <small>{tally.late} terlambat</small>}
+                            </span>
+                          ) : (
+                            <small>Belum ada desa terdaftar</small>
+                          )
+                        ) : single ? (
                           <>
                             <Status value={single.status} />
                             {single.gate.unlocked && !stage.workspace && (
@@ -458,7 +494,12 @@ function Calendar() {
                       </td>
                       <td>
                         <div className="row-actions">
-                          {stage.workspace ? (
+                          {tally ? (
+                            <Link className="text-btn" href={villagesHref(year)}>
+                              Per desa
+                              <ChevronRight size={13} />
+                            </Link>
+                          ) : stage.workspace ? (
                             single?.status === "Terbuka" ? (
                               <Link className="text-btn" href={stage.workspace}>
                                 Buka ruang kerja
@@ -524,20 +565,21 @@ function Calendar() {
         Tenggat mengikuti Lampiran Pedoman KSKK: perencanaan dan penganggaran
         disusun setahun sebelumnya (TA {Number(work) + 1}), pelaksanaan pada
         tahun berjalan (TA {work}), dan pelaporan setahun sesudahnya (TA{" "}
-        {Number(work) - 1}). Tahapan tanpa
+        {Number(work) - 1}). RPJMD dan Renstra PD disusun sekali per masa jabatan
+        kepala daerah dan hanya tampil pada tahun tenggatnya. Tahapan tanpa
         tanggal mengikuti jadwal yang diumumkan TAPD atau DPRD. Tim Pengendali
         dapat mengatur tenggat dan membuka paksa tahapan dengan alasan tercatat.
       </p>
       {overview && (
         <OverviewModal
           stage={state.stages.find((s) => s.id === overview)!}
-          year={cycleFor(state.stages.find((s) => s.id === overview)!, work)}
+          year={yearOf(state.stages.find((s) => s.id === overview)!)}
           onOpen={(opdId) => {
             setOverview(null);
             setOpen({
               stageId: overview,
               opdId,
-              year: cycleFor(state.stages.find((s) => s.id === overview)!, work),
+              year: yearOf(state.stages.find((s) => s.id === overview)!),
             });
           }}
           onClose={() => setOverview(null)}
@@ -601,7 +643,7 @@ export function OverviewModal({
 }) {
   const { state } = useStore();
   return (
-    <Modal title={`${stage.name} · TA ${year}`} onClose={onClose} wide>
+    <Modal title={`${stage.name} · ${cycleLabel(stage, year)}`} onClose={onClose} wide>
       <p className="muted">{stage.output}</p>
       <Table headers={["Perangkat Daerah", "Status", "Tenggat", "Menunggu", ""]}>
         {state.opd.map((o) => {
@@ -666,7 +708,11 @@ export function StageModal({
     ? (state.opd.find((o) => o.id === opdId)?.short ?? opdId)
     : "Kabupaten";
   return (
-    <Modal title={`${stage.name} · ${unit} · TA ${year}`} onClose={onClose} medium>
+    <Modal
+      title={`${stage.name} · ${unit} · ${cycleLabel(stage, year)}`}
+      onClose={onClose}
+      medium
+    >
       <dl className="doc-facts">
         <div>
           <dt>{stage.workspace ? "Keluaran" : "Dokumen"}</dt>
@@ -675,7 +721,9 @@ export function StageModal({
         <div>
           <dt>Batas waktu</dt>
           <dd>
-            {slot.deadline ? date(slot.deadline) : "Sesuai jadwal"}
+            {slot.deadline
+              ? date(slot.deadline)
+              : stageTiming(stage, undefined, state.stages)}
             {slot.status !== "Terkunci" && countdown(slot)}
           </dd>
         </div>
@@ -782,7 +830,7 @@ function Stepper({ stage, slot, files }: { stage: Stage; slot: Slot; files: numb
 }
 
 /** Kotak penjelas di atas dokumen: keadaannya sekarang dan apa yang perlu dilakukan. */
-function Guide({
+export function Guide({
   tone,
   icon: Icon,
   title,
@@ -970,7 +1018,7 @@ function StartDocument({
   const { state, run, notify } = useStore();
   const pdf = pdfOnly(stage);
   const name = documentName(stage);
-  const title = `${name} ${unit === "Kabupaten" ? "" : unit + " "}TA ${year}`;
+  const title = `${name} ${unit === "Kabupaten" ? "" : unit + " "}${cycleLabel(stage, year)}`;
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -1477,7 +1525,8 @@ export function History({
 }
 
 function ScheduleModal({ stage, onClose }: { stage: Stage; onClose: () => void }) {
-  const { setState, notify, saving } = useStore();
+  const { state, setState, notify, saving } = useStore();
+  const relative = !!stage.dueAnchor;
   return (
     <Modal title={`Atur tenggat · ${stage.name}`} onClose={onClose}>
       <form
@@ -1486,9 +1535,16 @@ function ScheduleModal({ stage, onClose }: { stage: Stage; onClose: () => void }
           const f = new FormData(e.currentTarget);
           const month = String(f.get("month"));
           const patch = {
-            yearOffset: Number(f.get("offset")),
-            dueMonth: month ? Number(month) : null,
-            dueDay: month ? Number(f.get("day")) : null,
+            ...(relative
+              ? {
+                  dueOffset: Number(f.get("dueOffset")),
+                  dueUnit: String(f.get("dueUnit")) as Stage["dueUnit"],
+                }
+              : {
+                  yearOffset: Number(f.get("offset")),
+                  dueMonth: month ? Number(month) : null,
+                  dueDay: month ? Number(f.get("day")) : null,
+                }),
             dueNote: String(f.get("note")),
           };
           if (
@@ -1504,34 +1560,64 @@ function ScheduleModal({ stage, onClose }: { stage: Stage; onClose: () => void }
           }
         }}
       >
-        <div className="form-grid">
-          <Field label="Tahun">
-            <select name="offset" defaultValue={stage.yearOffset}>
-              <option value={-1}>N-1 (sebelum TA)</option>
-              <option value={0}>N (TA berjalan)</option>
-              <option value={1}>N+1 (setelah TA)</option>
-            </select>
-          </Field>
-          <Field label="Bulan">
-            <select name="month" defaultValue={stage.dueMonth ?? ""}>
-              <option value="">Tanpa tanggal tetap</option>
-              {monthNames.map((m, i) => (
-                <option key={m} value={i + 1}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Tanggal">
-            <input
-              name="day"
-              type="number"
-              min={1}
-              max={31}
-              defaultValue={stage.dueDay ?? 1}
-            />
-          </Field>
-        </div>
+        {relative ? (
+          <>
+            <div className="form-grid">
+              <Field label="Batas waktu">
+                <input
+                  name="dueOffset"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  required
+                  defaultValue={stage.dueOffset ?? 0}
+                />
+              </Field>
+              <Field label="Satuan">
+                <select name="dueUnit" defaultValue={stage.dueUnit ?? "hari"}>
+                  <option value="hari">hari</option>
+                  <option value="bulan">bulan</option>
+                </select>
+              </Field>
+            </div>
+            <p className="helper">
+              Dihitung setelah{" "}
+              {stage.dueAnchor === "pelantikan"
+                ? "tanggal pelantikan KDH (Pengaturan)"
+                : `${state.stages.find((s) => s.id === stage.dueAnchor)?.name ?? stage.dueAnchor} ditetapkan`}
+              .
+            </p>
+          </>
+        ) : (
+          <div className="form-grid">
+            <Field label="Tahun">
+              <select name="offset" defaultValue={stage.yearOffset}>
+                <option value={-1}>N-1 (sebelum TA)</option>
+                <option value={0}>N (TA berjalan)</option>
+                <option value={1}>N+1 (setelah TA)</option>
+              </select>
+            </Field>
+            <Field label="Bulan">
+              <select name="month" defaultValue={stage.dueMonth ?? ""}>
+                <option value="">Tanpa tanggal tetap</option>
+                {monthNames.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tanggal">
+              <input
+                name="day"
+                type="number"
+                min={1}
+                max={31}
+                defaultValue={stage.dueDay ?? 1}
+              />
+            </Field>
+          </div>
+        )}
         <Field label="Keterangan tenggat">
           <input name="note" maxLength={300} defaultValue={stage.dueNote} />
         </Field>

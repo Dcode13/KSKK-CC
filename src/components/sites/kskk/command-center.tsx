@@ -35,8 +35,10 @@ import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
-import { PlanningDocuments } from "./planning";
+import { FlowDocuments, PlanningDocuments } from "./planning";
+import { VillagesPage } from "./villages";
 import { inbox, planningDocumentsHref, roleLabel } from "@/lib/kskk/workflow";
+import { flowHref, flowPages, villagesLabel, villagesSection } from "@/lib/kskk/flows";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
 const icons: Record<string, typeof LayoutDashboard> = {
   es: LayoutDashboard,
@@ -73,6 +75,8 @@ type NavLink = { label: string; href: string };
 const roleGroups: Record<string, NavLink[]> = {
   perencanaan: [
     { label: "Dokumen Perencanaan", href: planningDocumentsHref },
+    ...flowPages.map((page) => ({ label: page.label, href: flowHref(page.id) })),
+    { label: villagesLabel, href: flowHref(villagesSection) },
     { label: "ROK & Tonggak Capaian", href: "/perencanaan" },
   ],
 };
@@ -116,10 +120,16 @@ function Center({ module }: { module: string }) {
         }}
       />
     );
+  const flow =
+    module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
   return (
     <Shell module={module} section={section}>
       {module === "perencanaan" && section === "dokumen-perencanaan" ? (
         <PlanningDocuments />
+      ) : flow ? (
+        <FlowDocuments key={flow.id} page={flow} />
+      ) : module === "perencanaan" && section === villagesSection ? (
+        <VillagesPage />
       ) : section ? (
         <AdminSection
           key={module + section}
