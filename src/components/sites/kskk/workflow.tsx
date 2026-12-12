@@ -136,7 +136,7 @@ export function WorkflowPage() {
       <PageHeader
         eyebrow="ALUR KERJA KSKK"
         title="Alur Kerja KSKK"
-        description="Timeline pengerjaan perencanaan dan penganggaran. Setiap langkah terbuka setelah langkah sebelumnya ditetapkan; pilih langkah untuk membuka dokumennya di Perencanaan & Penganggaran."
+        description="Pilih kartu perencanaan atau penganggaran untuk melihat timelinenya. Setiap langkah terbuka setelah langkah sebelumnya ditetapkan."
         actions={
           <>
             <Link className="btn" href={calendarHref}>

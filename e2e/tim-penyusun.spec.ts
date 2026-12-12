@@ -103,6 +103,8 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
 
   // Timeline Alur Kerja menandai langkah tim dan membuka dokumen PD-nya.
   await page.goto("/alur-kerja");
+  await expect(page.locator(".work-timeline")).toHaveCount(0);
+  await page.getByRole("button", { name: /Timeline Perencanaan/ }).click();
   const step = page
     .locator(".work-timeline")
     .getByRole("link", { name: /Penyusunan Rancangan Awal Renja PD/ });

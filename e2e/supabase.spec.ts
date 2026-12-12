@@ -319,7 +319,12 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
 
   // Timeline Alur Kerja: draf SE melewati tenggat 1 Feb 2026 dan mengarah ke Dokumen Perencanaan.
   await page.goto("/alur-kerja");
+  const card = page.getByRole("button", { name: /Timeline Perencanaan/ });
   const seStep = page.getByRole("link", { name: /SE Bupati Penyusunan Renja/ });
+  await expect(card).toHaveAttribute("aria-expanded", "false");
+  await expect(seStep).toHaveCount(0);
+  await card.click();
+  await expect(card).toHaveAttribute("aria-expanded", "true");
   await expect(seStep).toContainText("Draf");
   await expect(seStep).toContainText("Paling lambat 1 Feb 2026");
   await expect(seStep.getByRole("img", { name: "Terlambat" })).toBeVisible();
@@ -327,6 +332,33 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     "href",
     "/perencanaan?section=dokumen-perencanaan&year=2027&stage=se-renja",
   );
+
+  // Mode informasi: langkah menjelaskan isinya tanpa berpindah ke halaman unggah.
+  const info = page.getByRole("switch", { name: "Informasi" });
+  await expect(info).toHaveAttribute("aria-checked", "false");
+  await info.click();
+  await expect(info).toHaveAttribute("aria-checked", "true");
+  await expect(seStep).toHaveCount(0);
+  await page
+    .locator(".work-timeline")
+    .getByRole("button", { name: /SE Bupati Penyusunan Renja/ })
+    .click();
+  const about = page.getByRole("dialog", { name: "SE Bupati Penyusunan Renja · TA 2027" });
+  await expect(about).toContainText("Bupati menerbitkan SE kepada seluruh PD");
+  await expect(about).toContainText("Paling lambat 1 Feb 2026");
+  await expect(about.locator("input, a")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/alur-kerja\?timeline=perencanaan&info=1$/);
+
+  // Dimatikan: langkah kembali membuka tempat unggahnya, dan Kembali memulihkan kartu yang terbuka.
+  await info.click();
+  await seStep.click();
+  await expect(page).toHaveURL(/stage=se-renja/);
+  await expect(page.getByRole("dialog")).toContainText("se-bupati.pdf");
+  await page.goBack();
+  await expect(card).toHaveAttribute("aria-expanded", "true");
+  await card.click();
+  await expect(seStep).toHaveCount(0);
   expect(browserErrors).toEqual([]);
 });
 

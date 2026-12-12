@@ -4781,6 +4781,176 @@ td.wrap {
   padding: 6px 10px;
   font-size: 11px;
 }
+/* Alur Kerja: kartu perencanaan dan penganggaran yang membuka timelinenya */
+.timeline-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+  display: grid;
+}
+.timeline-card {
+  --accent: #1d5f96;
+  --tint: #e8f2fb;
+  text-align: left;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+  display: grid;
+}
+.timeline-card.card-penganggaran {
+  --accent: #c2611c;
+  --tint: #fff1e6;
+}
+.timeline-card:hover,
+.timeline-card.open {
+  border-color: var(--accent);
+  box-shadow: 0 8px 22px #2032470f;
+}
+.timeline-card.open {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 8px 22px #2032470f;
+}
+.timeline-card-icon {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 12px;
+  justify-content: center;
+  align-items: center;
+  width: 52px;
+  height: 52px;
+  display: flex;
+}
+.timeline-card-text strong {
+  font-size: 15px;
+  display: block;
+}
+.timeline-card-text span {
+  color: #6b7d90;
+  font-size: 12px;
+}
+.timeline-card-toggle {
+  color: var(--accent);
+  background: var(--tint);
+  white-space: nowrap;
+  border-radius: 999px;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+}
+.timeline-card-toggle svg {
+  transition: transform 0.18s;
+}
+.timeline-card.open .timeline-card-toggle svg {
+  transform: rotate(180deg);
+}
+.timeline-card-progress {
+  color: #6b7d90;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 7px 16px;
+  font-size: 11px;
+  display: flex;
+}
+.timeline-card-progress .progress {
+  flex: 0 0 100%;
+}
+.timeline-card-progress .progress > span {
+  background: var(--accent);
+}
+.timeline-card-progress b {
+  color: var(--text);
+}
+.timeline-card-progress em {
+  color: #c44552;
+  font-style: normal;
+  font-weight: 600;
+}
+.timeline-tools {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px 18px;
+  display: flex;
+}
+.switch {
+  color: #557595;
+  background: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+}
+.switch-track {
+  background: #c3ced9;
+  border-radius: 999px;
+  width: 34px;
+  height: 20px;
+  margin-left: 2px;
+  padding: 2px;
+  transition: background 0.18s;
+}
+.switch-track::before {
+  content: "";
+  background: #fff;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.18s;
+  display: block;
+  box-shadow: 0 1px 3px #20324740;
+}
+.switch[aria-checked="true"] {
+  color: #1d5f96;
+}
+.switch[aria-checked="true"] .switch-track {
+  background: #2f95d4;
+}
+.switch[aria-checked="true"] .switch-track::before {
+  transform: translateX(14px);
+}
+.step-info-status {
+  color: #6b7d90;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  display: flex;
+}
+.step-info-status strong {
+  color: var(--text);
+}
+.step-info > div {
+  border-top: 1px solid #f0f3f6;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 11px 0;
+  font-size: 13px;
+  display: grid;
+}
+.step-info dt {
+  color: #6b7d90;
+}
+.step-info li + li {
+  margin-top: 4px;
+}
+@media (max-width: 560px) {
+  .step-info > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* Alur Kerja: timeline pengerjaan bertahap (kartu ikon, panah, dan sambungan antarbaris) */
 .work-timeline {
   --gap: 34px;
@@ -4849,10 +5019,12 @@ td.wrap {
 }
 .timeline-step {
   text-align: center;
+  background: none;
   border-radius: 10px;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  width: 100%;
   height: 100%;
   padding: 6px 6px 12px;
   display: flex;
