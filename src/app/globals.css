@@ -972,14 +972,6 @@ footer .live-dot {
   margin-left: 12px;
   font-size: 20px;
 }
-.spin {
-  animation: 1s linear infinite spin;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .drawer-overlay {
   z-index: 80;
   background: #132b4744;
@@ -5361,4 +5353,176 @@ td.wrap {
 .not-found p {
   color: #64748b;
   margin-bottom: 8px;
+}
+/*
+ * Layar pembuka (loading-screen.tsx). Keadaan dasar = logo utuh; animasi hanya menggerakkannya.
+ * Pembuka: perisai menyatu lalu target muncul. Setelah itu satu ketukan 2,6 dtk berulang:
+ * panah melesat (0–28%), lalu mengenai sasaran: titik berdenyut, riak menyebar, kilau menyapu.
+ */
+.splash {
+  --beat: 2.6s;
+  --start: 0.6s;
+  z-index: 190;
+  background: radial-gradient(circle, #fff 0, #fff 20%, #f1f4f8 75%);
+  place-items: center;
+  display: grid;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+/* Halaman 404 tidak bergantung pada data. */
+body:has(.not-found) .splash {
+  display: none;
+}
+.splash-logo {
+  width: clamp(140px, 24vmin, 220px);
+  overflow: visible;
+}
+.splash-logo * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.splash-base {
+  fill: #fff;
+  animation: splash-fade 0.3s 0.4s backwards;
+}
+.splash-half.left {
+  animation: splash-left 0.7s cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
+}
+.splash-half.right {
+  animation: splash-right 0.7s cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
+}
+.splash-target {
+  animation: splash-pop 0.5s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.splash-ring {
+  animation: splash-pop 0.5s 0.42s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.splash-dot {
+  animation: splash-hit var(--beat) var(--start) infinite;
+}
+.splash-sweep {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 200;
+  stroke-dasharray: 1;
+  animation: splash-sweep var(--beat) var(--start) infinite backwards;
+}
+.splash-shine {
+  fill: url(#splash-light);
+  transform: skewX(-18deg);
+  animation: splash-shine var(--beat) var(--start) infinite backwards;
+}
+.splash-ripple {
+  fill: none;
+  stroke: url(#splash-edge);
+  stroke-width: 14;
+  opacity: 0;
+  animation: splash-ripple var(--beat) var(--start) infinite;
+}
+.splash-ripple.late {
+  animation-delay: calc(var(--start) + 0.28s);
+}
+.splash.leaving {
+  pointer-events: none;
+  animation: splash-out 0.45s ease-in forwards;
+}
+.splash.leaving .splash-logo {
+  animation: splash-zoom 0.45s ease-in forwards;
+}
+@keyframes splash-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes splash-left {
+  from {
+    opacity: 0;
+    transform: translate(-420px, 120px) rotate(-16deg);
+  }
+}
+@keyframes splash-right {
+  from {
+    opacity: 0;
+    transform: translate(420px, -120px) rotate(16deg);
+  }
+}
+@keyframes splash-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes splash-sweep {
+  0% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  28%,
+  80% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes splash-hit {
+  0%,
+  22%,
+  52%,
+  100% {
+    transform: scale(1);
+  }
+  31% {
+    transform: scale(1.5);
+  }
+}
+@keyframes splash-ripple {
+  0%,
+  24% {
+    opacity: 0;
+    transform: scale(0.96);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  32% {
+    opacity: 0.55;
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes splash-shine {
+  0%,
+  26% {
+    transform: translate(0) skewX(-18deg);
+    animation-timing-function: ease-in-out;
+  }
+  68%,
+  100% {
+    transform: translate(2100px) skewX(-18deg);
+  }
+}
+@keyframes splash-out {
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes splash-zoom {
+  to {
+    transform: scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash .splash-logo * {
+    animation: none;
+  }
+  .splash.leaving .splash-logo {
+    animation: none;
+  }
 }

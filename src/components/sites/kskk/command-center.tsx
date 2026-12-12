@@ -17,7 +17,6 @@ import {
   ClipboardList,
   FileChartColumnIncreasing,
   LayoutDashboard,
-  LoaderCircle,
   LogOut,
   Menu,
   Monitor,
@@ -93,13 +92,8 @@ function Center({ module }: { module: string }) {
   useEffect(() => {
     if (ready && !session && module !== "login") router.replace("/login");
   }, [ready, session, module, router]);
-  if (!ready)
-    return (
-      <div className="loading">
-        <LoaderCircle size={30} className="spin" />
-        <p>Menyiapkan aplikasi…</p>
-      </div>
-    );
+  // Selama data dimuat, Store menampilkan LoadingScreen.
+  if (!ready) return null;
   if (error)
     return (
       <div className="loading">

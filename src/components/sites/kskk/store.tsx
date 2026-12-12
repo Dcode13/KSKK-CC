@@ -23,6 +23,7 @@ import {
   type Organization,
   type Profile,
 } from "@/lib/supabase/types";
+import { LoadingScreen } from "./loading-screen";
 export { roles } from "@/lib/supabase/types";
 export type { Activity } from "@/lib/supabase/types";
 export const money = (n: number) =>
@@ -304,6 +305,7 @@ export function Store({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <LoadingScreen done={ready} />
       {saving && (
         <div className="save-status" role="status">
           Menyimpan ke basis data…
