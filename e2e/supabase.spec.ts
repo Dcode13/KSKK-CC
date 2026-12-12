@@ -247,7 +247,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 test"),
   });
-  await expect(dialog.getByText("laporan.pdf", { exact: false })).toBeVisible();
+  await expect(dialog.locator(".file-row", { hasText: "laporan.pdf" })).toBeVisible();
   expect(uploaded).toBe(true);
   expect(tables.evidence).toHaveLength(1);
 
@@ -291,6 +291,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   ).toContainText(/terkunci/i);
   await se.getByRole("button", { name: "Unggah dokumen" }).click();
   dialog = page.getByRole("dialog");
+  await dialog.getByText("Ubah judul atau tambah catatan").click();
   await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Draf SE");
   const pdfInput = dialog.getByLabel("Dokumen PDF", { exact: true });
   await pdfInput.setInputFiles({
@@ -298,14 +299,14 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     mimeType: "image/png",
     buffer: Buffer.from("png"),
   });
-  await expect(page.locator(".toast")).toContainText("harus berupa PDF");
+  await expect(dialog.getByRole("alert")).toContainText("Berkas harus berupa PDF");
   await pdfInput.setInputFiles({
     name: "se-bupati.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 se"),
   });
   await dialog
-    .getByRole("button", { name: "Buat draf & unggah", exact: true })
+    .getByRole("button", { name: "Unggah dokumen", exact: true })
     .click();
   await expect(page.locator(".toast")).toContainText("se-bupati.pdf diunggah");
   expect(tables.stage_documents).toMatchObject([
@@ -315,7 +316,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   expect(tables.evidence).toContainEqual(
     expect.objectContaining({ documentId, name: "se-bupati.pdf" }),
   );
-  await expect(dialog.getByText("se-bupati.pdf")).toBeVisible();
+  await expect(dialog.locator(".file-row", { hasText: "se-bupati.pdf" })).toBeVisible();
 
   // Timeline Alur Kerja: draf SE melewati tenggat 1 Feb 2026 dan mengarah ke Dokumen Perencanaan.
   await page.goto("/alur-kerja");

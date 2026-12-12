@@ -103,11 +103,13 @@ export function Modal({
   children,
   onClose,
   wide = false,
+  medium = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  medium?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -159,7 +161,7 @@ export function Modal({
       }}
     >
       <div
-        className={`modal ${wide ? "wide" : ""}`}
+        className={`modal ${wide ? "wide" : medium ? "medium" : ""}`}
         ref={ref}
         tabIndex={-1}
         role="dialog"

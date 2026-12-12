@@ -327,6 +327,10 @@ test("every Renja step takes its document as a PDF", () => {
   assert.equal(documentFileError(pdf, true), null);
   assert.match(documentFileError(docx, true) ?? "", /PDF/);
   assert.equal(documentFileError(docx, false), null);
+  assert.match(
+    documentFileError(new File(["x"], "arsip.zip", { type: "application/zip" }), false) ?? "",
+    /tidak didukung/,
+  );
   assert.match(documentFileError(null, true) ?? "", /PDF/);
   assert.match(
     documentFileError(new File([], "kosong.pdf", { type: "application/pdf" }), true) ?? "",

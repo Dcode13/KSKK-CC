@@ -6,18 +6,27 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarDays,
+  Check,
+  ChevronDown,
   ChevronRight,
+  CircleCheck,
   FileCheck2,
+  FileText,
+  Hourglass,
   Inbox as InboxIcon,
   Lock,
   LockOpen,
+  PenLine,
+  Send,
   Settings2,
   Upload,
+  type LucideIcon,
 } from "lucide-react";
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
 import { WorkTimeline } from "./timeline";
-import { uploadEvidence } from "@/lib/supabase/repository";
+import { FilePicker, fileSize } from "./upload";
+import { errorMessage, persistState, uploadEvidence } from "@/lib/supabase/repository";
 import {
   Field,
   KPIs,
@@ -34,7 +43,6 @@ import {
   crossOpd,
   decidedElsewhere,
   documentActions,
-  documentFileError,
   hasStageRole,
   inbox,
   isController,
@@ -81,7 +89,6 @@ const responsibilities: Record<string, string> = {
   "Tim Penyusun Renja":
     "Anggota tambahan Tim Penyusun Renja PD: menyusun Rancangan Awal Renja PD berpedoman pada Renstra PD setelah SK Tim Penyusun ditetapkan, lalu mengajukannya kepada Kepala PD untuk ditetapkan.",
 };
-export const steps = ["Draf", "Diajukan", "Diverifikasi", "Ditetapkan"];
 export const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
   if (slot.days === null) return null;
   if (slot.status === "Ditetapkan")
@@ -659,24 +666,22 @@ export function StageModal({
     ? (state.opd.find((o) => o.id === opdId)?.short ?? opdId)
     : "Kabupaten";
   return (
-    <Modal title={`${stage.name} · ${unit} · TA ${year}`} onClose={onClose} wide>
-      <div className="admin-detail-grid three">
-        {[
-          ["Keluaran", stage.output],
-          ["Alur", flow(stage)],
-          [
-            "Tenggat",
-            (slot.deadline ? date(slot.deadline) : "Sesuai jadwal") +
-              (stage.dueNote ? ` · ${stage.dueNote}` : ""),
-          ],
-        ].map(([k, v]) => (
-          <div key={k}>
-            <span>{k}</span>
-            <strong>{v}</strong>
-          </div>
-        ))}
-      </div>
-      <Stepper stage={stage} status={slot.status} />
+    <Modal title={`${stage.name} · ${unit} · TA ${year}`} onClose={onClose} medium>
+      <dl className="doc-facts">
+        <div>
+          <dt>{stage.workspace ? "Keluaran" : "Dokumen"}</dt>
+          <dd>{pdfOnly(stage) ? documentName(stage) : stage.output}</dd>
+        </div>
+        <div>
+          <dt>Batas waktu</dt>
+          <dd>
+            {slot.deadline ? date(slot.deadline) : "Sesuai jadwal"}
+            {slot.status !== "Terkunci" && countdown(slot)}
+          </dd>
+        </div>
+        {stage.dueNote && <p>{stage.dueNote}</p>}
+      </dl>
+      <Stepper stage={stage} slot={slot} files={documentFiles(state, slot.document)} />
       {slot.gate.unlocked && (
         <div className="info-banner">
           <LockOpen size={18} />
@@ -709,38 +714,170 @@ export function StageModal({
       ) : hasStageRole(session, stage.author, opdId) ? (
         <StartDocument stage={stage} year={year} opdId={opdId} unit={unit} />
       ) : (
-        <p className="helper">
-          Tahapan terbuka. Menunggu {stageRoleLabels[stage.author]} memulai
-          draf dokumen.
-        </p>
+        <Guide
+          tone="wait"
+          icon={Hourglass}
+          title={`Menunggu ${stageRoleLabels[stage.author]} mengunggah dokumen`}
+        >
+          <p>Tidak ada yang perlu Anda lakukan pada langkah ini.</p>
+        </Guide>
       )}
     </Modal>
   );
 }
 
-function Stepper({ stage, status }: { stage: Stage; status: string }) {
-  const list = stage.verifier ? steps : steps.filter((s) => s !== "Diverifikasi");
-  const position =
-    status === "Revisi" ? 0 : list.indexOf(status === "Belum dimulai" ? "" : status);
+/** Jumlah berkas dokumen, termasuk berkas dokumen asalnya (Penetapan Renja PD). */
+const documentFiles = (
+  state: { stageDocuments: StageDocument[] },
+  doc: StageDocument | undefined,
+) =>
+  doc
+    ? doc.evidence.length +
+      (state.stageDocuments.find((d) => d.id === doc.sourceId)?.evidence.length ?? 0)
+    : 0;
+/** Penyusun menetapkan sendiri dokumennya (mis. SK Tim oleh Kepala PD), tanpa perlu diajukan. */
+const selfApproved = (stage: Stage) =>
+  !stage.verifier && stage.author === stage.approver;
+
+/** Perjalanan dokumen: apa yang dilakukan, oleh siapa, dan sekarang sampai di mana. */
+function Stepper({ stage, slot, files }: { stage: Stage; slot: Slot; files: number }) {
   if (stage.workspace) return null;
+  const path: { id: string; label: string; role: StageRole }[] = [
+    { id: "unggah", label: "Unggah berkas", role: stage.author },
+    ...(selfApproved(stage)
+      ? []
+      : [{ id: "ajukan", label: "Ajukan", role: stage.author }]),
+    ...(stage.verifier
+      ? [{ id: "verifikasi", label: "Diverifikasi", role: stage.verifier }]
+      : []),
+    { id: "tetapkan", label: "Ditetapkan", role: stage.approver },
+  ];
+  const drafting = !files ? "unggah" : selfApproved(stage) ? "tetapkan" : "ajukan";
+  const current: Partial<Record<Slot["status"], string>> = {
+    "Belum dimulai": "unggah",
+    Draf: drafting,
+    Revisi: drafting,
+    Diajukan: stage.verifier ? "verifikasi" : "tetapkan",
+    Diverifikasi: "tetapkan",
+  };
+  const done = slot.status === "Ditetapkan";
+  const position = path.findIndex((s) => s.id === current[slot.status]);
   return (
-    <ol className="stepper" aria-label="Status dokumen">
-      {list.map((s, i) => (
+    <ol className="stepper" aria-label="Perjalanan dokumen">
+      {path.map((s, i) => (
         <li
-          key={s}
-          className={
-            i < position || status === "Ditetapkan"
-              ? "done"
-              : i === position
-                ? "current"
-                : ""
-          }
+          key={s.id}
+          className={done || i < position ? "done" : i === position ? "current" : ""}
+          aria-current={i === position ? "step" : undefined}
         >
-          <span>{i + 1}</span>
-          {s === "Draf" && status === "Revisi" ? "Revisi" : s}
+          <span>{done || i < position ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+          <div>
+            <strong>{s.label}</strong>
+            <small>{stageRoleLabels[s.role]}</small>
+          </div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Kotak penjelas di atas dokumen: keadaannya sekarang dan apa yang perlu dilakukan. */
+function Guide({
+  tone,
+  icon: Icon,
+  title,
+  children,
+}: {
+  tone: "todo" | "fix" | "wait" | "done";
+  icon: LucideIcon;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`guide guide-${tone}`}>
+      <Icon size={24} />
+      <div>
+        <strong>{title}</strong>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function DocumentGuide({
+  stage,
+  doc,
+  files,
+  editable,
+  main,
+}: {
+  stage: Stage;
+  doc: StageDocument;
+  files: number;
+  editable: boolean;
+  main: Transition | undefined;
+}) {
+  const waiting = pendingRole(stage, doc);
+  const who = waiting ? stageRoleLabels[waiting] : "";
+  if (doc.status === "Ditetapkan")
+    return (
+      <Guide tone="done" icon={CircleCheck} title="Dokumen sudah ditetapkan">
+        {doc.decreeNumber && <p>Nomor penetapan: {doc.decreeNumber}</p>}
+        <p>Langkah ini selesai. Dokumen terkunci dan tidak dapat diubah lagi.</p>
+      </Guide>
+    );
+  if (doc.status === "Revisi")
+    return (
+      <Guide tone="fix" icon={PenLine} title="Dokumen perlu diperbaiki">
+        {doc.reviewNote && <blockquote>{doc.reviewNote}</blockquote>}
+        {editable ? (
+          <p>
+            Hapus berkas yang lama, unggah berkas yang sudah diperbaiki, lalu tekan{" "}
+            <b>{main?.label}</b>.
+          </p>
+        ) : (
+          <p>Menunggu {who} memperbaiki dokumen ini.</p>
+        )}
+      </Guide>
+    );
+  if (doc.status === "Draf" && editable)
+    return files ? (
+      <Guide
+        tone="todo"
+        icon={Send}
+        title={`Berkas sudah tersimpan, tetapi belum ${selfApproved(stage) ? "ditetapkan" : "diajukan"}`}
+      >
+        <p>
+          Satu langkah lagi: pastikan berkasnya sudah benar, lalu tekan{" "}
+          <b>{main?.label}</b>.
+        </p>
+      </Guide>
+    ) : (
+      <Guide tone="todo" icon={Upload} title="Berkas dokumen belum diunggah">
+        <p>Pilih berkasnya di bawah ini. Setelah itu dokumen bisa dilanjutkan.</p>
+      </Guide>
+    );
+  if (main)
+    return (
+      <Guide tone="todo" icon={FileCheck2} title="Dokumen ini menunggu keputusan Anda">
+        <p>
+          Buka dan periksa berkasnya, lalu tekan <b>{main.label}</b>. Bila ada yang
+          keliru, kembalikan beserta catatannya.
+        </p>
+      </Guide>
+    );
+  return (
+    <Guide
+      tone="wait"
+      icon={Hourglass}
+      title={
+        doc.status === "Draf"
+          ? `${who} sedang menyiapkan dokumen ini`
+          : `Dokumen sudah diajukan, menunggu ${who}`
+      }
+    >
+      <p>Tidak ada yang perlu Anda lakukan saat ini.</p>
+    </Guide>
   );
 }
 
@@ -752,8 +889,8 @@ function Locked({ slot }: { slot: Slot }) {
       <div className="info-banner locked-banner">
         <Lock size={20} />
         <div>
-          <strong>Tahapan masih terkunci</strong>
-          <p>Tahapan terbuka setelah dokumen prasyarat berikut ditetapkan:</p>
+          <strong>Langkah ini belum bisa dikerjakan</strong>
+          <p>Langkah ini terbuka otomatis setelah dokumen berikut ditetapkan:</p>
           <ul>
             {slot.gate.missing.map(({ stage, opdIds }) => (
               <li key={stage.id}>
@@ -818,6 +955,7 @@ function Locked({ slot }: { slot: Slot }) {
   );
 }
 
+/** Langkah pertama penyusun: pilih berkas, periksa, unggah. Judul dan catatan sudah terisi. */
 function StartDocument({
   stage,
   year,
@@ -829,22 +967,24 @@ function StartDocument({
   opdId: string | null;
   unit: string;
 }) {
-  const { setState, run, notify, saving } = useStore();
+  const { state, run, notify } = useStore();
   const pdf = pdfOnly(stage);
+  const name = documentName(stage);
+  const title = `${name} ${unit === "Kabupaten" ? "" : unit + " "}TA ${year}`;
   const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        const invalid = documentFileError(file, pdf);
-        if (invalid || !file) return notify(invalid ?? "Pilih berkas dokumen.");
+        if (!file) return;
         const f = new FormData(e.currentTarget);
         const doc: StageDocument = {
           id: crypto.randomUUID(),
           stageId: stage.id,
           year,
           opdId,
-          title: String(f.get("title")),
+          title: String(f.get("title")).trim() || title,
           note: String(f.get("note")),
           reviewNote: "",
           decreeNumber: "",
@@ -852,68 +992,72 @@ function StartDocument({
           history: [],
           evidence: [],
         };
-        if (
-          !(await setState((s) => ({
-            ...s,
-            stageDocuments: [...s.stageDocuments, doc],
-          })))
-        )
-          return;
-        // Draf harus tersimpan dulu: metadata berkas merujuk ke dokumen ini.
-        if (
-          !(await run(
-            () => uploadEvidence(file, { documentId: doc.id }),
-            `Draf dibuat dan ${file.name} diunggah. Ajukan bila dokumen sudah lengkap.`,
-          ))
-        )
-          notify("Draf dibuat, tetapi berkas gagal diunggah. Unggah ulang di bagian Berkas dokumen.");
+        setBusy(true);
+        // Draf harus tersimpan dulu: metadata berkas merujuk ke dokumen ini. Bila berkasnya gagal,
+        // draf tetap dimuat agar unggahan bisa diulang dari sana.
+        let failure: unknown = null;
+        const ok = await run(async () => {
+          await persistState(state, {
+            ...state,
+            stageDocuments: [...state.stageDocuments, doc],
+          });
+          await uploadEvidence(file, { documentId: doc.id }).catch((error) => {
+            failure = error;
+          });
+        });
+        setBusy(false);
+        if (ok)
+          notify(
+            failure
+              ? `Berkas gagal diunggah. Silakan unggah lagi. (${errorMessage(failure)})`
+              : `${file.name} diunggah.`,
+          );
       }}
     >
-      <h3>Mulai draf dokumen</h3>
-      <Field label="Judul dokumen">
-        <input
-          name="title"
-          required
-          maxLength={300}
-          defaultValue={`${documentName(stage)} ${unit === "Kabupaten" ? "" : unit + " "}TA ${year}`}
+      {file && !busy ? (
+        <div className="picked-file">
+          <span className="file-icon">
+            <FileText size={22} />
+          </span>
+          <span className="file-name">
+            <strong>{file.name}</strong>
+            <small>{fileSize(file.size)} · siap diunggah</small>
+          </span>
+          <button type="button" className="btn" onClick={() => setFile(null)}>
+            Ganti berkas
+          </button>
+        </div>
+      ) : (
+        <FilePicker
+          title={`Pilih berkas ${name}`}
+          label={pdf ? "Dokumen PDF" : "Berkas dokumen"}
+          pdf={pdf}
+          uploading={busy ? file?.name : null}
+          onPick={setFile}
         />
-      </Field>
-      <Field label="Catatan penyusun">
-        <textarea name="note" maxLength={4000} />
-      </Field>
-      <label className="upload-area document-upload">
-        <Upload size={24} />
-        <strong>
-          {file ? file.name : pdf ? `Unggah ${documentName(stage)} (PDF)` : "Unggah berkas dokumen"}
-        </strong>
-        <span>
-          {pdf
-            ? "Naskah dokumen dalam format PDF · maksimal 10 MB"
-            : "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB"}
-        </span>
-        <input
-          type="file"
-          name="file"
-          required
-          aria-label={pdf ? "Dokumen PDF" : "Berkas dokumen"}
-          accept={pdf ? ".pdf,application/pdf" : ".pdf,.jpg,.jpeg,.png,.docx,.xlsx"}
-          onChange={(e) => {
-            const chosen = e.target.files?.[0] ?? null;
-            const invalid = chosen ? documentFileError(chosen, pdf) : null;
-            if (invalid) {
-              notify(invalid);
-              e.target.value = "";
-              setFile(null);
-            } else setFile(chosen);
-          }}
-        />
-      </label>
-      <div className="form-actions">
-        <button className="btn primary" disabled={saving}>
-          <FileCheck2 size={15} />
-          Buat draf & unggah
-        </button>
-      </div>
+      )}
+      {file && !busy && (
+        <div className="doc-actions">
+          <button className="btn primary" autoFocus>
+            <Upload size={18} />
+            Unggah dokumen
+          </button>
+        </div>
+      )}
+      <details className="doc-more" hidden={busy}>
+        <summary>
+          <ChevronDown size={16} />
+          Ubah judul atau tambah catatan <small>(boleh dilewati)</small>
+        </summary>
+        <div>
+          <Field label="Judul dokumen">
+            <input name="title" maxLength={300} defaultValue={title} />
+          </Field>
+          <Field label="Catatan penyusun">
+            <textarea name="note" maxLength={4000} />
+          </Field>
+        </div>
+      </details>
     </form>
   );
 }
@@ -1056,7 +1200,6 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
   const [pending, setPending] = useState<Transition | null>(null);
   const [removing, setRemoving] = useState(false);
   const editable = canEditDocument(stage, doc, session);
-  const attachable = canAttachDocument(stage, doc, session);
   // Penetapan Renja PD membawa berkas Rancangan Akhir yang diverifikasi Bappeda.
   const source = doc.sourceId
     ? state.stageDocuments.find((d) => d.id === doc.sourceId)
@@ -1066,7 +1209,19 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
   const forwarded = state.stageDocuments.find((d) => d.sourceId === doc.id);
   const forwardedStage =
     forwarded && state.stages.find((s) => s.id === forwarded.stageId);
-  const actions = documentActions(stage, doc, session);
+  const next = stageRoleLabels[stage.verifier ?? stage.approver];
+  const actions = documentActions(stage, doc, session).map((a) =>
+    a.to === "Diajukan" && !selfApproved(stage)
+      ? { ...a, label: `Ajukan ke ${next}`, done: `Dokumen diajukan ke ${next}.` }
+      : a,
+  );
+  // Satu tombol utama; aksi lain tampil sebagai tombol biasa.
+  const main = actions.filter((a) => a.tone === "primary").at(-1);
+  const files = documentFiles(state, doc);
+  // Berkas hanya diubah oleh yang sedang memegang dokumen: setelah diajukan, penyusun tidak dapat
+  // menghapus berkas yang sedang diperiksa.
+  const attachable =
+    canAttachDocument(stage, doc, session) && (editable || actions.length > 0);
   const save = (patch: Partial<StageDocument>, message: string) =>
     setState((s) => ({
       ...s,
@@ -1077,22 +1232,9 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
       if (ok) notify(message);
       return ok;
     });
-  const waiting = pendingRole(stage, doc);
   return (
     <>
-      <div className="document-status">
-        <Status value={doc.status} />
-        {waiting && (
-          <span className="muted">
-            Menunggu {stageRoleLabels[waiting]}
-            {doc.status === "Diajukan" && stage.verifier ? " (verifikasi)" : ""}
-          </span>
-        )}
-        {doc.decreeNumber && (
-          <span className="muted">Nomor penetapan: {doc.decreeNumber}</span>
-        )}
-      </div>
-      {decidedElsewhere(stage, doc) && (
+      {decidedElsewhere(stage, doc) ? (
         <div className="info-banner">
           <div>
             <strong>
@@ -1102,8 +1244,8 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
             </strong>
             <p>
               {doc.sourceId
-                ? "Bupati mengembalikan dokumen ini. Kepala PD memperbaiki Rancangan Akhir; setelah diverifikasi ulang Bappeda, dokumen ini diajukan kembali kepada Bupati secara otomatis."
-                : "Rancangan Akhir telah diverifikasi Bappeda. Bupati menetapkannya melalui Keputusan Bupati pada langkah Penetapan Renja PD, atau mengembalikannya kepada Kepala PD."}
+                ? "Menunggu Kepala PD. Bupati mengembalikan dokumen ini. Kepala PD memperbaiki Rancangan Akhir; setelah diverifikasi ulang Bappeda, dokumen ini diajukan kembali kepada Bupati secara otomatis."
+                : "Menunggu Bupati. Rancangan Akhir telah diverifikasi Bappeda. Bupati menetapkannya melalui Keputusan Bupati pada langkah Penetapan Renja PD, atau mengembalikannya kepada Kepala PD."}
             </p>
             {doc.sourceId
               ? source &&
@@ -1120,8 +1262,16 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
                 )}
           </div>
         </div>
+      ) : (
+        <DocumentGuide
+          stage={stage}
+          doc={doc}
+          files={files}
+          editable={editable}
+          main={main}
+        />
       )}
-      {doc.reviewNote && (
+      {doc.reviewNote && (doc.status !== "Revisi" || decidedElsewhere(stage, doc)) && (
         <div className="info-banner">
           <div>
             <strong>
@@ -1131,48 +1281,9 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           </div>
         </div>
       )}
-      {editable ? (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            await save(
-              { title: String(f.get("title")), note: String(f.get("note")) },
-              "Dokumen disimpan.",
-            );
-          }}
-        >
-          <Field label="Judul dokumen">
-            <input name="title" required maxLength={300} defaultValue={doc.title} />
-          </Field>
-          <Field label="Catatan penyusun">
-            <textarea name="note" maxLength={4000} defaultValue={doc.note} />
-          </Field>
-          <div className="form-actions">
-            {doc.status === "Draf" && (
-              <button
-                type="button"
-                className="btn"
-                disabled={saving || doc.evidence.length > 0}
-                title={
-                  doc.evidence.length
-                    ? "Hapus berkas terlebih dahulu"
-                    : "Hapus draf"
-                }
-                onClick={() => setRemoving(true)}
-              >
-                Hapus draf
-              </button>
-            )}
-            <button className="btn" disabled={saving}>
-              Simpan perubahan
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div className="admin-detail-box">
-          <span>Judul</span>
-          <h3>{doc.title}</h3>
+      {!editable && (
+        <div className="doc-title">
+          <strong>{doc.title}</strong>
           {doc.note && <p>{doc.note}</p>}
         </div>
       )}
@@ -1202,29 +1313,74 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
             target={{ documentId: doc.id }}
             editable={attachable}
             pdf={pdfOnly(stage)}
-            label={pdfOnly(stage) ? "Unggah dokumen PDF" : "Unggah berkas dokumen"}
+            label={`Pilih berkas ${documentName(stage)}`}
             empty="Belum ada berkas dokumen."
-            hint={
-              pdfOnly(stage)
-                ? "Draf, dokumen final, atau naskah bertanda tangan · PDF · maks. 10 MB"
-                : "Draf, dokumen final, atau SK/Perbup/Kepbup · PDF, JPG, PNG, DOCX, XLSX · maks. 10 MB"
-            }
           />
         </>
       )}
-      {actions.length > 0 && (
-        <div className="form-actions">
+      {/* Draf tanpa berkas belum bisa dilanjutkan; yang tampil hanya kotak unggahnya. */}
+      {actions.length > 0 && (files > 0 || !editable) && (
+        <div className="doc-actions">
           {actions.map((a) => (
             <button
               key={a.to}
-              className={`btn ${a.tone === "primary" ? "primary" : ""}`}
+              className={`btn ${a === main ? "primary" : ""}`}
               disabled={saving}
               onClick={() => setPending(a)}
             >
+              {a === main && (a.to === "Diajukan" ? <Send size={18} /> : <Check size={18} />)}
               {a.label}
             </button>
           ))}
         </div>
+      )}
+      {editable && (
+        <details className="doc-more">
+          <summary>
+            <ChevronDown size={16} />
+            Ubah judul, catatan{doc.status === "Draf" ? ", atau hapus draf" : ""}
+          </summary>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              await save(
+                {
+                  title: String(f.get("title")).trim() || doc.title,
+                  note: String(f.get("note")),
+                },
+                "Dokumen disimpan.",
+              );
+            }}
+          >
+            <Field label="Judul dokumen">
+              <input name="title" maxLength={300} defaultValue={doc.title} />
+            </Field>
+            <Field label="Catatan penyusun">
+              <textarea name="note" maxLength={4000} defaultValue={doc.note} />
+            </Field>
+            <div className="form-actions">
+              {doc.status === "Draf" && (
+                <button
+                  type="button"
+                  className="btn danger"
+                  disabled={saving || doc.evidence.length > 0}
+                  onClick={() => setRemoving(true)}
+                >
+                  Hapus draf
+                </button>
+              )}
+              <button className="btn" disabled={saving}>
+                Simpan perubahan
+              </button>
+            </div>
+            {doc.status === "Draf" && doc.evidence.length > 0 && (
+              <p className="helper">
+                Draf bisa dihapus setelah semua berkasnya dihapus.
+              </p>
+            )}
+          </form>
+        </details>
       )}
       {pending && (
         <TransitionDialog
@@ -1232,7 +1388,7 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           doc={doc}
           action={pending}
           attachable={attachable}
-          files={doc.evidence.length + (source?.evidence.length ?? 0)}
+          files={files}
           onSave={(patch) =>
             save(patch, pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`)
           }
@@ -1275,8 +1431,15 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           </div>
         </Modal>
       )}
-      <h3 className="detail-spacing">Riwayat</h3>
-      <History entries={doc.history} />
+      <details className="doc-more">
+        <summary>
+          <ChevronDown size={16} />
+          Riwayat dokumen
+        </summary>
+        <div>
+          <History entries={doc.history} />
+        </div>
+      </details>
     </>
   );
 }

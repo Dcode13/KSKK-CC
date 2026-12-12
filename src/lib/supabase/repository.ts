@@ -245,7 +245,8 @@ export async function persistState(before: AppState, after: AppState) {
   const { error } = await getSupabase().rpc("kskk_apply_changes", { changes });
   if (error) throw error;
 }
-const allowedTypes = [
+/** Jenis berkas yang diterima bucket kskk-evidence. */
+export const allowedTypes = [
   "application/pdf",
   "image/jpeg",
   "image/png",
@@ -298,7 +299,7 @@ export async function uploadEvidence(file: File, target: EvidenceTarget) {
       .eq("id", id);
     if (cleanupError)
       throw new Error(
-        "Upload gagal dan metadata belum terhapus. Muat ulang lalu hapus evidence tersebut.",
+        "Berkas gagal diunggah, tetapi namanya sudah tercatat. Muat ulang halaman, hapus berkas tersebut, lalu unggah lagi.",
       );
     throw error;
   }

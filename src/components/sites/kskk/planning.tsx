@@ -2,13 +2,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, ChevronRight, ClipboardList, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronRight,
+  CircleCheck,
+  ClipboardList,
+  Upload,
+} from "lucide-react";
 import { useStore, date } from "./store";
 import { KPIs, PageHeader, Status, Table } from "./shared";
 import { Aggregate, OverviewModal, StageModal, countdown } from "./workflow";
 import {
   calendarHref,
   crossOpd,
+  documentName,
   hasStageRole,
   involvedIn,
   pendingRole,
@@ -107,6 +115,15 @@ export function PlanningDocuments() {
           </p>
         </div>
       </div>
+      {own && (
+        <OwnTasks
+          rows={rows}
+          waitsForMe={waitsForMe}
+          onOpen={(slot) =>
+            setOpen({ stageId: slot.stage.id, opdId: slot.opdId, year: slot.year })
+          }
+        />
+      )}
       <div className="filters">
         <label>
           Tahun Anggaran Renja
@@ -233,6 +250,86 @@ export function PlanningDocuments() {
         />
       )}
     </>
+  );
+}
+
+/** Kalimat tugas dan tombolnya menurut keadaan dokumen. */
+function taskFor({ stage, document }: Slot): { text: string; button: string } {
+  if (!document || (document.status === "Draf" && !document.evidence.length))
+    return {
+      text: `Siapkan ${documentName(stage)} dalam bentuk PDF, lalu unggah di sini.`,
+      button: "Unggah dokumen",
+    };
+  if (document.status === "Draf")
+    return {
+      text: "Berkas sudah tersimpan, tetapi belum dikirim. Tinggal satu langkah lagi.",
+      button: "Lanjutkan",
+    };
+  if (document.status === "Revisi")
+    return {
+      text: `Dokumen dikembalikan untuk diperbaiki${document.reviewNote ? `: “${document.reviewNote}”` : "."}`,
+      button: "Perbaiki dokumen",
+    };
+  return {
+    text: "Dokumen sudah diajukan dan menunggu keputusan Anda.",
+    button: "Periksa dokumen",
+  };
+}
+
+/** Akun PD: langkah yang menunggu tindakannya, agar tidak perlu dicari di tabel. */
+function OwnTasks({
+  rows,
+  waitsForMe,
+  onOpen,
+}: {
+  rows: Row[];
+  waitsForMe: (slot: Slot) => boolean;
+  onOpen: (slot: Slot) => void;
+}) {
+  const tasks = rows.flatMap((row) =>
+    row.slots.filter(waitsForMe).map((slot) => ({ row, slot })),
+  );
+  const current = rows.find((r) => r.slots.some((s) => s.status !== "Ditetapkan"));
+  const waiting = current && pendingRole(current.stage, current.slots[0]?.document);
+  return (
+    <section className="own-tasks" aria-label="Yang perlu Anda kerjakan">
+      <h2>Yang perlu Anda kerjakan</h2>
+      {tasks.map(({ row, slot }) => {
+        const { text, button } = taskFor(slot);
+        return (
+          <div className="own-task" key={slot.stage.id}>
+            <span className="own-task-no">{row.no}</span>
+            <div>
+              <strong>{row.step.title}</strong>
+              <p>{text}</p>
+              {slot.deadline && (
+                <small>
+                  Batas waktu {date(slot.deadline)} {countdown(slot)}
+                </small>
+              )}
+            </div>
+            <button className="btn primary" onClick={() => onOpen(slot)}>
+              {button === "Unggah dokumen" ? <Upload size={18} /> : <ArrowRight size={18} />}
+              {button}
+            </button>
+          </div>
+        );
+      })}
+      {!tasks.length && (
+        <div className="own-task empty">
+          <CircleCheck size={24} />
+          <div>
+            <strong>Tidak ada yang perlu Anda kerjakan saat ini</strong>
+            {current && waiting && (
+              <p>
+                Langkah {current.no} ({current.step.title}) sedang menunggu{" "}
+                {stageRoleLabels[waiting]}.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

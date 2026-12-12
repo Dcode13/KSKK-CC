@@ -69,23 +69,33 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
   await expect(team.getByRole("button", { name: "Unggah dokumen" })).toHaveCount(0);
   const awal = page.getByRole("row", { name: /^4 Penyusunan Rancangan Awal Renja PD/ });
   await expect(awal).toContainText("Tugas Anda");
-  await awal.getByRole("button", { name: "Unggah dokumen" }).click();
+  await expect(awal.getByRole("button", { name: "Unggah dokumen" })).toBeVisible();
+  // Akun PD tidak perlu mencari barisnya: tugasnya tampil di atas tabel.
+  const task = page.getByRole("region", { name: "Yang perlu Anda kerjakan" });
+  await expect(task).toContainText("Siapkan Rancangan Awal Renja PD dalam bentuk PDF");
+  await task.getByRole("button", { name: "Unggah dokumen" }).click();
   const dialog = page.getByRole("dialog");
+  const step1 = dialog.getByRole("listitem").filter({ hasText: "Unggah berkas" });
+  await expect(step1).toHaveAttribute("aria-current", "step");
+  await dialog.getByText("Ubah judul atau tambah catatan").click();
   await expect(dialog.getByLabel("Judul dokumen", { exact: true })).toHaveValue(
     "Rancangan Awal Renja PD Dinas PUPR TA 2027",
   );
-  await expect(dialog).toContainText("Unggah Rancangan Awal Renja PD (PDF)");
+  await expect(dialog).toContainText("Pilih berkas Rancangan Awal Renja PD");
+  await expect(dialog.getByRole("button", { name: "Unggah dokumen" })).toHaveCount(0);
   await dialog.getByLabel("Catatan penyusun", { exact: true }).fill("Rancangan awal dari Renstra PD");
   await dialog.getByLabel("Dokumen PDF", { exact: true }).setInputFiles({
     name: "rancangan-awal.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 rancangan"),
   });
-  await dialog.getByRole("button", { name: "Buat draf & unggah", exact: true }).click();
+  await expect(dialog).toContainText("siap diunggah");
+  await dialog.getByRole("button", { name: "Unggah dokumen", exact: true }).click();
   await expect(page.locator(".toast")).toContainText("rancangan-awal.pdf diunggah");
   // Aksi dokumen dikonfirmasi lewat popup; Escape hanya menutup popup, jendela dokumen tetap terbuka.
-  await dialog.getByRole("button", { name: "Ajukan", exact: true }).click();
-  const submit = page.getByRole("dialog", { name: "Ajukan", exact: true });
+  await expect(dialog).toContainText("Berkas sudah tersimpan, tetapi belum diajukan");
+  await dialog.getByRole("button", { name: "Ajukan ke Kepala PD", exact: true }).click();
+  const submit = page.getByRole("dialog", { name: "Ajukan ke Kepala PD", exact: true });
   await expect(submit).toContainText(
     "Dokumen beserta berkasnya dikirim kepada Kepala PD untuk ditetapkan.",
   );
@@ -118,6 +128,21 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
   await expect(
     page.locator(".inbox-item", { hasText: "Penyusunan Rancangan Awal Renja PD" }),
   ).toContainText("Dinas PUPR · TA 2027 · Draf");
+
+  // Menghapus berkas dikonfirmasi; setelah diajukan, penyusun tidak dapat mengubah berkasnya.
+  await step.click();
+  await dialog.getByRole("button", { name: "Hapus", exact: true }).click();
+  const remove = page.getByRole("dialog", { name: "Hapus berkas", exact: true });
+  await remove.getByRole("button", { name: "Batal" }).click();
+  await dialog.getByRole("button", { name: "Ajukan ke Kepala PD", exact: true }).click();
+  await submit.getByRole("button", { name: "Ajukan ke Kepala PD", exact: true }).click();
+  await expect(submit).toHaveCount(0);
+  await expect(dialog).toContainText("Dokumen sudah diajukan, menunggu Kepala PD");
+  await expect(dialog).toContainText("rancangan-awal.pdf");
+  await expect(dialog.getByRole("button", { name: "Hapus", exact: true })).toHaveCount(0);
+  await expect(dialog.locator(".upload-area")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(task).toContainText("Tidak ada yang perlu Anda kerjakan saat ini");
   expect(errors).toEqual([]);
 }
 

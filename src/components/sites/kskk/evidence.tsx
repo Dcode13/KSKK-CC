@@ -1,6 +1,9 @@
 "use client";
-import { FileText, Upload } from "lucide-react";
+import { useState } from "react";
+import { Download, Eye, FileText, Trash2 } from "lucide-react";
 import { useStore, date } from "./store";
+import { Modal } from "./shared";
+import { FilePicker, fileSize } from "./upload";
 import {
   uploadEvidence,
   removeEvidence,
@@ -9,7 +12,7 @@ import {
   errorMessage,
 } from "@/lib/supabase/repository";
 import type { Evidence, EvidenceTarget } from "@/lib/supabase/types";
-import { documentFileError, readsOnly } from "@/lib/kskk/workflow";
+import { readsOnly } from "@/lib/kskk/workflow";
 export function EvidenceFiles({
   files,
   target,
@@ -30,89 +33,108 @@ export function EvidenceFiles({
   empty?: string;
 }) {
   const { run, saving, notify, session } = useStore();
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Evidence | null>(null);
   const editable =
     allowed ??
     (!readsOnly(session) &&
       (session?.role !== "Inspektorat/APIP" || "lhpId" in target));
+  const attempt = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (e) {
+      notify(errorMessage(e));
+    }
+  };
   return (
     <>
-      {editable && (
-        <label className="upload-area">
-          <Upload size={24} />
-          <strong>{label}</strong>
-          <span>
-            {hint ??
-              (pdf
-                ? "PDF · maksimal 10 MB per berkas"
-                : "PDF, JPG, PNG, DOCX, XLSX · maksimal 10 MB per berkas")}
-          </span>
-          <input
-            type="file"
-            disabled={saving}
-            accept={pdf ? ".pdf,application/pdf" : ".pdf,.jpg,.jpeg,.png,.docx,.xlsx"}
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              const invalid = pdf && file ? documentFileError(file, true) : null;
-              if (invalid) notify(invalid);
-              else if (file)
-                await run(
-                  () => uploadEvidence(file, target),
-                  "Berkas bukti dukung berhasil diunggah.",
-                );
-            }}
-          />
-        </label>
+      {files.length === 0 && !editable && <p className="muted">{empty}</p>}
+      {files.length > 0 && (
+        <ul className="file-list">
+          {files.map((file) => (
+            <li className="file-row" key={file.id}>
+              <span className="file-icon">
+                <FileText size={20} />
+              </span>
+              <span className="file-name">
+                <strong>{file.name}</strong>
+                <small>
+                  {fileSize(file.size)} · diunggah {date(file.date)}
+                </small>
+              </span>
+              <span className="file-actions">
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => void attempt(() => openEvidence(file))}
+                >
+                  <Eye size={15} />
+                  Buka
+                </button>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => void attempt(() => downloadEvidence(file))}
+                >
+                  <Download size={15} />
+                  Unduh
+                </button>
+                {editable && (
+                  <button
+                    className="btn danger"
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setRemoving(file)}
+                  >
+                    <Trash2 size={15} />
+                    Hapus
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-      {files.length === 0 && <p className="muted">{empty}</p>}
-      {files.map((file) => (
-        <div className="file-row" key={file.id}>
-          <FileText size={17} />
-          {file.name}
-          <small>{date(file.date)}</small>
-          <button
-            className="text-btn"
-            type="button"
-            onClick={async () => {
-              try {
-                await openEvidence(file);
-              } catch (e) {
-                notify(errorMessage(e));
-              }
-            }}
-          >
-            Buka
-          </button>
-          <button
-            className="text-btn"
-            type="button"
-            onClick={async () => {
-              try {
-                await downloadEvidence(file);
-              } catch (e) {
-                notify(errorMessage(e));
-              }
-            }}
-          >
-            Unduh
-          </button>
-          {editable && (
-            <button
-              className="text-btn"
-              type="button"
-              disabled={saving}
-              onClick={() =>
-                void run(
-                  () => removeEvidence(file),
-                  "Bukti dukung berhasil dihapus.",
-                )
-              }
-            >
-              Hapus
+      {editable && (
+        <FilePicker
+          title={files.length ? "Tambah berkas lain" : label}
+          label={label}
+          hint={hint}
+          pdf={pdf}
+          compact={files.length > 0}
+          disabled={saving}
+          uploading={uploading}
+          onPick={async (file) => {
+            setUploading(file.name);
+            await run(() => uploadEvidence(file, target), `${file.name} diunggah.`);
+            setUploading(null);
+          }}
+        />
+      )}
+      {removing && (
+        <Modal title="Hapus berkas" onClose={() => setRemoving(null)}>
+          <p>
+            Berkas <strong>{removing.name}</strong> akan dihapus permanen. Anda bisa
+            mengunggah berkas lain sebagai gantinya.
+          </p>
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={() => setRemoving(null)}>
+              Batal
             </button>
-          )}
-        </div>
-      ))}
+            <button
+              type="button"
+              className="btn orange"
+              disabled={saving}
+              onClick={async () => {
+                if (await run(() => removeEvidence(removing), `${removing.name} dihapus.`))
+                  setRemoving(null);
+              }}
+            >
+              Ya, hapus berkas
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

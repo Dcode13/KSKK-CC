@@ -1,7 +1,7 @@
 // Aturan alur kerja KSKK di sisi klien. Database menegakkan aturan yang sama
 // (supabase/migrations/202612100004_workflow.sql); fungsi di sini menentukan
 // apa yang ditampilkan dan tombol mana yang tersedia bagi pengguna.
-import { organizationScores } from "@/lib/supabase/repository";
+import { allowedTypes, organizationScores } from "@/lib/supabase/repository";
 import type {
   AppState,
   DocumentStatus,
@@ -243,13 +243,17 @@ const forwardedStage = "rancangan-akhir-renja-pd";
 export const documentName = (stage: Pick<Stage, "id" | "name">) =>
   renjaSteps.find((step) => step.id === stage.id)?.output ?? stage.name;
 
-/** Berkas dokumen tahapan yang dipilih pengguna: null bila sah, selain itu pesan kesalahannya. */
+/** Berkas yang dipilih pengguna: null bila sah, selain itu penyebab dan cara memperbaikinya. */
 export function documentFileError(file: File | null | undefined, pdf: boolean) {
   if (!file) return pdf ? "Pilih berkas PDF dokumen." : "Pilih berkas dokumen.";
   if (pdf && file.type !== "application/pdf")
-    return "Dokumen tahapan Renja harus berupa PDF.";
-  if (file.size === 0 || file.size > 10 * 1024 * 1024)
-    return "Ukuran berkas harus 1 byte sampai 10 MB.";
+    return "Berkas harus berupa PDF. Bila dokumennya masih Word atau Excel: buka dokumennya, pilih File → Simpan Sebagai (Save As) → PDF, lalu pilih berkas PDF tersebut di sini.";
+  if (!allowedTypes.includes(file.type))
+    return "Jenis berkas ini tidak didukung. Gunakan PDF, foto (JPG/PNG), Word (DOCX), atau Excel (XLSX).";
+  if (file.size === 0)
+    return "Berkas ini kosong. Pilih berkas lain yang berisi dokumennya, maksimal 10 MB.";
+  if (file.size > 10 * 1024 * 1024)
+    return "Ukuran berkas melebihi 10 MB. Pindai ulang dengan kualitas lebih rendah atau kecilkan ukurannya, lalu pilih lagi.";
   return null;
 }
 
