@@ -119,7 +119,6 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current!;
     const active = document.activeElement as HTMLElement | null;
-    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     openDialogs.push(dialog);
     dialog.focus();
@@ -146,7 +145,8 @@ export function Modal({
     document.addEventListener("keydown", key);
     return () => {
       openDialogs.splice(openDialogs.indexOf(dialog), 1);
-      document.body.style.overflow = previous;
+      // Dialog bertumpuk bisa ditutup bersamaan; halaman digulir lagi setelah semuanya tertutup.
+      if (!openDialogs.length) document.body.style.overflow = "";
       document.removeEventListener("keydown", key);
       // Tombol pembuka bisa hilang setelah aksi berhasil; fokus kembali ke dialog di bawahnya.
       if (active?.isConnected) active.focus();

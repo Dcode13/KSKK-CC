@@ -711,6 +711,34 @@ export function pendingRole(stage: Stage, doc?: StageDocument): StageRole | null
   return null;
 }
 
+/**
+ * PD berikutnya yang dokumennya menunggu akun ini pada tahapan yang sama: menurut urutan daftar PD
+ * sesudah `opdId`, lalu kembali ke awal daftar. Null bila tidak ada lagi.
+ */
+export function nextOpd(
+  state: SlotState,
+  stage: Stage,
+  year: string,
+  opdId: string | null,
+  profile: Profile | null,
+  today = todayWita(),
+): { opd: Organization; slot: Slot } | null {
+  const at = state.opd.findIndex((o) => o.id === opdId);
+  if (at < 0 || stage.workspace) return null;
+  for (const opd of [...state.opd.slice(at + 1), ...state.opd.slice(0, at)]) {
+    const slot = slotFor(state, stage, year, opd.id, today);
+    const role = pendingRole(stage, slot.document);
+    if (
+      slot.status !== "Terkunci" &&
+      role &&
+      hasStageRole(profile, role, opd.id) &&
+      !(slot.document && decidedElsewhere(stage, slot.document))
+    )
+      return { opd, slot };
+  }
+  return null;
+}
+
 export type Transition = {
   to: DocumentStatus;
   label: string;

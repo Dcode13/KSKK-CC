@@ -17,6 +17,7 @@ import {
   inbox,
   involvedIn,
   mainBudgetStages,
+  nextOpd,
   parseVillages,
   pdfOnly,
   pendingRole,
@@ -156,6 +157,35 @@ test("document actions follow the verification and approval chain", () => {
     documentActions(se, circular, profile("Pimpinan Daerah")).map((a) => a.to),
     ["Diajukan", "Ditetapkan"],
   );
+});
+
+test("after one PD, the next is the following PD whose document waits for this account", () => {
+  const renja = stages[1];
+  const opd = ["bappeda", "bpkad", "inspektorat", "kominfo"].map((id) => ({
+    id, name: id, short: id, head: "", budget: 0, scores: [],
+  }));
+  const se = doc({ id: "se", stageId: "se-renja", opdId: null, status: "Ditetapkan" });
+  const s = state({
+    opd,
+    stageDocuments: [
+      se,
+      doc({ id: "a", stageId: "renja-pd", opdId: "bappeda", status: "Diverifikasi" }),
+      doc({ id: "b", stageId: "renja-pd", opdId: "bpkad", status: "Ditetapkan" }),
+      doc({ id: "d", stageId: "renja-pd", opdId: "kominfo", status: "Diverifikasi" }),
+    ],
+  });
+  const next = (from: string | null, p: Profile, data = s) =>
+    nextOpd(data, renja, "2027", from, p)?.opd.id ?? null;
+  const bupati = profile("Pimpinan Daerah");
+  // Inspektorat belum mengunggah: dilewati Bupati, tetapi dapat dikerjakan administrator.
+  assert.equal(next("bpkad", bupati), "kominfo");
+  assert.equal(next("bpkad", profile("Admin KSKK")), "inspektorat");
+  // Setelah PD terakhir kembali ke awal daftar; PD yang sedang dibuka tidak ditawarkan lagi.
+  assert.equal(next("kominfo", bupati), "bappeda");
+  assert.equal(next("bpkad", profile("Kepala OPD", "bpkad")), null);
+  assert.equal(next(null, bupati), null);
+  // Tahapan yang masih terkunci tidak ditawarkan.
+  assert.equal(next("bpkad", profile("Admin KSKK"), { ...s, stageDocuments: [] }), null);
 });
 
 test("report periods and categories", () => {

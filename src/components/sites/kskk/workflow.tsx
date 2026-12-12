@@ -48,6 +48,7 @@ import {
   inbox,
   isController,
   monthNames,
+  nextOpd,
   documentName,
   pdfOnly,
   pendingRole,
@@ -682,7 +683,7 @@ export function OverviewModal({
 export function StageModal({
   stageId,
   year,
-  opdId,
+  opdId: openedOpdId,
   missing = false,
   onClose,
 }: {
@@ -693,6 +694,9 @@ export function StageModal({
   onClose: () => void;
 }) {
   const { state, session } = useStore();
+  // PD yang dituju lewat "lanjut ke PD berikutnya"; jendela tetap terbuka pada tahapan yang sama.
+  const [movedTo, setMovedTo] = useState<string | null>(null);
+  const opdId = movedTo ?? openedOpdId;
   const stage = state.stages.find((s) => s.id === stageId);
   if (missing || !stage)
     return (
@@ -709,6 +713,7 @@ export function StageModal({
     : "Kabupaten";
   return (
     <Modal
+      key={opdId}
       title={`${stage.name} · ${unit} · ${cycleLabel(stage, year)}`}
       onClose={onClose}
       medium
@@ -750,7 +755,13 @@ export function StageModal({
         </div>
       )}
       {slot.document ? (
-        <DocumentPanel stage={stage} doc={slot.document} />
+        <DocumentPanel
+          stage={stage}
+          doc={slot.document}
+          unit={unit}
+          next={nextOpd(state, stage, year, opdId, session)}
+          onNext={setMovedTo}
+        />
       ) : slot.status === "Terkunci" ? (
         <Locked slot={slot} />
       ) : stage.workspace ? (
@@ -1139,6 +1150,7 @@ function TransitionDialog({
   action,
   attachable,
   files,
+  next,
   onSave,
   onClose,
 }: {
@@ -1147,25 +1159,33 @@ function TransitionDialog({
   action: Transition;
   attachable: boolean;
   files: number;
-  onSave: (patch: Partial<StageDocument>) => Promise<boolean>;
+  /** PD yang dibuka setelah aksi ini; null bila tidak ada. */
+  next: ReturnType<typeof nextOpd>;
+  onSave: (patch: Partial<StageDocument>, advance: boolean) => Promise<boolean>;
   onClose: () => void;
 }) {
   const { saving } = useStore();
   // Cermin private.guard_stage_document: pengajuan dan penetapan memerlukan berkas.
   const missingFile =
     (action.to === "Diajukan" || action.to === "Ditetapkan") && files === 0;
+  const submit = async (form: HTMLFormElement, advance: boolean) => {
+    const f = new FormData(form);
+    const ok = await onSave(
+      {
+        status: action.to,
+        ...(action.note ? { reviewNote: String(f.get("note")) } : {}),
+        ...(action.decree ? { decreeNumber: String(f.get("decree")) } : {}),
+      },
+      advance,
+    );
+    if (ok) onClose();
+  };
   return (
     <Modal title={action.label} onClose={onClose}>
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const ok = await onSave({
-            status: action.to,
-            ...(action.note ? { reviewNote: String(f.get("note")) } : {}),
-            ...(action.decree ? { decreeNumber: String(f.get("decree")) } : {}),
-          });
-          if (ok) onClose();
+          void submit(e.currentTarget, !!next);
         }}
       >
         <div className="action-summary">
@@ -1185,6 +1205,15 @@ function TransitionDialog({
             <span>Berkas</span>
             <strong>{files ? `${files} berkas terlampir` : "Belum ada berkas"}</strong>
           </div>
+          {next && (
+            <div>
+              <span>PD berikutnya</span>
+              <strong>
+                {next.opd.short}
+                <Status value={next.slot.status} />
+              </strong>
+            </div>
+          )}
         </div>
         <p className="helper">
           {action.confirm ?? transitionEffect(stage, doc, action.to)}
@@ -1231,11 +1260,22 @@ function TransitionDialog({
           <button type="button" className="btn" onClick={onClose}>
             Batal
           </button>
+          {next && (
+            <button
+              type="button"
+              className="btn"
+              disabled={saving || missingFile}
+              onClick={(e) => void submit(e.currentTarget.form!, false)}
+            >
+              {action.label}
+            </button>
+          )}
           <button
             className={`btn ${action.tone === "danger" ? "orange" : "primary"}`}
             disabled={saving || missingFile}
           >
-            {action.label}
+            {next ? `${action.label} & lanjut` : action.label}
+            {next && <ArrowRight size={15} />}
           </button>
         </div>
       </form>
@@ -1243,7 +1283,19 @@ function TransitionDialog({
   );
 }
 
-function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
+function DocumentPanel({
+  stage,
+  doc,
+  unit,
+  next: following,
+  onNext,
+}: {
+  stage: Stage;
+  doc: StageDocument;
+  unit: string;
+  next: ReturnType<typeof nextOpd>;
+  onNext: (opdId: string) => void;
+}) {
   const { state, session, setState, notify, saving } = useStore();
   const [pending, setPending] = useState<Transition | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -1382,6 +1434,14 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           ))}
         </div>
       )}
+      {doc.status === "Ditetapkan" && following && (
+        <div className="doc-actions">
+          <button className="btn primary" onClick={() => onNext(following.opd.id)}>
+            Lanjut ke {following.opd.short}
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      )}
       {editable && (
         <details className="doc-more">
           <summary>
@@ -1437,9 +1497,17 @@ function DocumentPanel({ stage, doc }: { stage: Stage; doc: StageDocument }) {
           action={pending}
           attachable={attachable}
           files={files}
-          onSave={(patch) =>
-            save(patch, pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`)
-          }
+          next={pending.to === "Ditetapkan" ? following : null}
+          onSave={async (patch, advance) => {
+            if (!advance || !following)
+              return save(patch, pending.done ?? `Dokumen ${pending.to.toLowerCase()}.`);
+            const ok = await save(
+              patch,
+              `Dokumen ${unit} ditetapkan. Lanjut ke ${following.opd.short}.`,
+            );
+            if (ok) onNext(following.opd.id);
+            return ok;
+          }}
           onClose={() => setPending(null)}
         />
       )}
