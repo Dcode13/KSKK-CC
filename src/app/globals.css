@@ -2157,6 +2157,56 @@ td small {
 .collapsed .nav-parent .nav-chevron {
   display: none !important;
 }
+/* Kelompok menu: judul, nomor dimensi instrumen, dan judul modul data di dalam submenu dimensi */
+.nav-section {
+  flex-direction: column;
+  gap: inherit;
+  display: flex;
+}
+.nav-section + .nav-section {
+  margin-top: 14px;
+}
+.nav-section .nav-caption {
+  text-transform: uppercase;
+  padding-bottom: 6px;
+}
+.nav-no {
+  color: #b7c8d9;
+  text-align: center;
+  background: #ffffff17;
+  border-radius: 5px;
+  flex-shrink: 0;
+  width: 21px;
+  margin: 0 -1px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 19px;
+}
+.nav-item.active .nav-no {
+  color: #fff;
+  background: #ffffff38;
+}
+.nav-subcaption {
+  color: #8ba1b8;
+  border-top: 1px solid #ffffff1a;
+  margin: 7px 0 2px 9px;
+  padding-top: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.collapsed .nav-item > .nav-no {
+  display: block;
+}
+.collapsed .nav-section + .nav-section {
+  border-top: 1px solid #ffffff1a;
+  margin-top: 6px;
+  padding-top: 10px;
+}
+@media (max-width: 700px) {
+  .sidebar.mobile-open .nav-section .nav-caption {
+    display: block;
+  }
+}
 @media (max-width: 900px) {
   .nav-subitem {
     min-height: 35px;
@@ -3003,6 +3053,7 @@ td small {
 }
 .badge-warning,
 .badge-perlu-perhatian,
+.badge-perlu-konfirmasi,
 .badge-dalam-proses {
   color: #b45309 !important;
   background: #fef3c7 !important;
@@ -5144,6 +5195,55 @@ td.wrap {
   gap: 6px;
   padding: 6px 10px;
   font-size: 11px;
+}
+/* Submenu Instrumen Monev: langkah, bukti, batas waktu, dan target sesuai lembar instrumen */
+.monev-links {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -7px 0 20px;
+  display: flex;
+}
+.monev-links > span {
+  color: #748397;
+  margin-right: 2px;
+  font-size: 12px;
+}
+.monev-links .btn {
+  gap: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.monev-table td.text {
+  white-space: pre-line;
+  max-width: 230px;
+}
+.monev-table td:last-child > small:first-child {
+  margin-top: 2px;
+}
+.monev-table tr.monev-part th {
+  color: var(--navy);
+  text-align: left;
+  letter-spacing: 0;
+  text-transform: none;
+  background: #f2f6fa;
+  padding: 9px 18px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.monev-record + .monev-record {
+  border-top: 1px solid #edf1f5;
+  margin-top: 12px;
+  padding-top: 11px;
+}
+.monev-record > b {
+  color: #475a70;
+  white-space: normal;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  display: block;
 }
 /* Musdes & APBDes: matriks desa × langkah dan daftar desa */
 .filters input {

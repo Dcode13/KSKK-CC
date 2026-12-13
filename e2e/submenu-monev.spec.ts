@@ -1,0 +1,172 @@
+import { test, expect } from "@playwright/test";
+import organizations from "../src/components/sites/kskk/opd.json";
+import { mockSupabase, renjaStages, signIn, stage, stageDocument, tables } from "./support/supabase-mock";
+
+const opd = organizations.filter((o) => ["pupr", "pendidikan"].includes(o.id));
+const admin = {
+  email: "admin@example.test",
+  profile: { name: "Admin", role: "Admin KSKK", opdId: null },
+};
+const budgetStages = [
+  stage("kua-ppas", 170, "KUA-PPAS", {
+    phase: "penganggaran", scope: "daerah", author: "BPKAD", approver: "BUPATI", dueMonth: 7, dueDay: 1,
+  }),
+  stage("apbdp-rka", 560, "RKA Perubahan Perangkat Daerah", {
+    phase: "penganggaran", yearOffset: 0, dueMonth: 9, dueDay: 1,
+  }),
+];
+
+test("the sidebar opens every dimension with its submenus next to the pages that existed before", async ({ page }) => {
+  const data = tables({
+    opd,
+    stages: [...renjaStages, ...budgetStages],
+    stage_documents: [stageDocument("se", "se-renja", null, { approvedAt: "2026-01-28T00:00:00Z" })],
+  });
+  const { errors } = await mockSupabase(page, { ...admin, data });
+  await signIn(page, admin.email);
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  for (const [label, items] of [
+    ["Ruang Kerja", ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK"]],
+    ["Instrumen Monev", ["Perencanaan dan Data", "Penganggaran", "Pengadaan Barang dan Jasa", "Pelayanan Publik", "Manajemen ASN", "Pengelolaan BMD", "Optimalisasi PAD", "APIP & Pencegahan", "Pelaporan"]],
+    ["Monitoring", ["Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini"]],
+    ["Evaluasi", ["Evaluasi & Penghargaan", "Kartu Skor KSKK", "Pelaporan & Analitik"]],
+    ["Sistem", ["Data Induk", "Administrasi Sistem", "Pengaturan"]],
+  ] as const) {
+    const section = nav.getByRole("group", { name: label, exact: true });
+    await expect(section.locator(".nav-item > span:not(.nav-no):not(.nav-chevron)")).toHaveText(items);
+  }
+
+  // Submenu dimensi: kelompok instrumen, lalu halaman data yang sudah ada.
+  await nav.getByRole("button", { name: "Perencanaan dan Data" }).click();
+  await expect(nav.locator(".nav-subitem")).toHaveText([
+    "RPJMD", "Renstra PD", "RKPD & RKPD Perubahan", "Renja PD & Perubahan", "Pokir DPRD & Dana Desa",
+    "Data Sektoral", "Dokumen Perencanaan", "Dokumen RPJMD & Renstra", "Dokumen Data Sektoral",
+    "Musdes & APBDes", "RPJMD & RKPD", "Renstra & Renja OPD", "ROK & Tonggak Capaian",
+  ]);
+  await nav.getByRole("link", { name: "Renja PD & Perubahan" }).click();
+  await expect(page).toHaveURL("/monev/perencanaan-data/renja-pd");
+  await expect(page.getByRole("heading", { name: "Renja PD & Perubahan", level: 1 })).toBeVisible();
+  await expect(page.locator(".breadcrumb")).toContainText("Perencanaan dan Data");
+  await expect(nav.getByRole("link", { name: "Renja PD & Perubahan" })).toHaveAttribute("aria-current", "page");
+
+  // Empat langkah reguler dan dua perubahan; SOP dan forum tetap terlihat sebagai tahapan pendukung.
+  const steps = page.getByRole("table").first();
+  await expect(steps.locator("td:first-child")).toHaveText(["24", "25", "26", "27", "28", "29"]);
+  await expect(steps.locator(".monev-part")).toHaveText(["Renja PD", "Renja PD Perubahan"]);
+  await expect(page.getByRole("table").last()).toContainText("Penetapan SOP Penyusunan Renja PD");
+  await expect(page.getByRole("row", { name: /^28 / })).toContainText("Belum ada pencatatan");
+  // Dokumen yang sama dengan halaman Dokumen Perencanaan, termasuk riwayatnya.
+  const letter = page.getByRole("row", { name: /^24 SE Bupati Penyusunan Renja PD/ });
+  await expect(letter).toContainText("Ditetapkan");
+  await expect(letter).toContainText("Tepat waktu");
+  await letter.getByRole("button", { name: "Buka" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "SE Bupati Penyusunan Renja PD · Kabupaten · TA 2027" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Saringan status menyisakan langkah yang cocok.
+  await page.getByLabel("Status", { exact: true }).selectOption({ label: "Selesai" });
+  await expect(steps.locator("td:first-child")).toHaveText(["24"]);
+  await page.getByLabel("Status", { exact: true }).selectOption({ label: "Belum ada pencatatan" });
+  await expect(steps.locator("td:first-child")).toHaveText(["28", "29"]);
+
+  // Halaman lama tetap terbuka dan menandai dimensi barunya.
+  await nav.getByRole("link", { name: "Dokumen Perencanaan" }).click();
+  await expect(page).toHaveURL("/perencanaan?section=dokumen-perencanaan");
+  await expect(page.getByRole("heading", { name: "Dokumen Perencanaan", level: 1 })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Perencanaan dan Data" })).toHaveAttribute("aria-expanded", "true");
+  expect(errors).toEqual([]);
+});
+
+test("KUA-PPAS keeps two deadlines and the incomplete APBD Perubahan row asks for confirmation", async ({ page }) => {
+  const data = tables({ opd, stages: budgetStages });
+  const { errors } = await mockSupabase(page, { ...admin, data });
+  await signIn(page, admin.email);
+
+  await page.goto("/monev/penganggaran/kua-ppas-apbd");
+  const drafting = page.getByRole("row", { name: /^11 Penyusunan KUA dan PPAS/ });
+  await expect(drafting).toContainText("25 Jun 2026 · TA 2027");
+  await expect(drafting).toContainText("Dicatat bersama tahapan KUA-PPAS");
+  const submission = page.getByRole("row", { name: /^12 Penyerahan KUA-PPAS ke DPRD/ });
+  await expect(submission).toContainText("1 Jul 2026 · TA 2027");
+  await expect(submission.getByRole("button", { name: "Unggah dokumen" })).toBeVisible();
+  // Langkah penyusunan membuka dokumen tahapan yang mencatatnya.
+  await drafting.getByRole("button", { name: "Buka tahapan" }).click();
+  await expect(page.getByRole("dialog", { name: "KUA-PPAS · Kabupaten · TA 2027" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/monev/penganggaran/apbd-perubahan");
+  const rows = page.getByRole("row", { name: /^19 / });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("D02.04.04");
+  await expect(rows.first().getByText("Perlu konfirmasi", { exact: true })).toHaveCount(2);
+  await expect(rows.first()).toContainText("Kalender KSKK: 1 Sep 2026 · TA 2026");
+  await expect(rows.last()).toContainText("D02.04.05");
+
+  const missing = await page.goto("/monev/penganggaran/tidak-ada");
+  expect(missing?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a PD operator works from the submenu on its own documents only", async ({ page }) => {
+  const data = tables({
+    opd: opd.filter((o) => o.id === "pupr"),
+    stages: renjaStages,
+    stage_documents: [
+      stageDocument("se", "se-renja", null),
+      stageDocument("sop", "sop-rkpd-renja", null),
+      stageDocument("sk", "sk-tim-renja-pd", "pupr"),
+    ],
+  });
+  const { saved, errors } = await mockSupabase(page, {
+    email: "pupr@example.test",
+    profile: { name: "Operator PUPR", role: "Operator OPD", opdId: "pupr" },
+    data,
+  });
+  await signIn(page, "pupr@example.test");
+
+  // Langkah yang dapat dicatat: dokumen PD sendiri, dengan jendela unggah yang sama.
+  await page.goto("/monev/perencanaan-data/renja-pd");
+  await expect(page.getByLabel("Perangkat Daerah", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Perangkat Daerah", { exact: true })).toHaveValue("pupr");
+  await page.getByLabel("Status", { exact: true }).selectOption({ label: "Menunggu Anda" });
+  const draft = page.getByRole("row", { name: /^26 Penyusunan Rancangan Awal Renja PD/ });
+  await expect(draft).toContainText("Menunggu Tim Penyusun Renja");
+  await draft.getByRole("button", { name: "Unggah dokumen" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Penyusunan Rancangan Awal Renja PD · Dinas PUPR · TA 2027",
+  });
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "rancangan.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 rancangan"),
+  });
+  await dialog.getByRole("button", { name: "Unggah dokumen", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("rancangan.pdf diunggah");
+  expect(saved).toMatchObject([
+    { table: "stage_documents", operation: "insert", record: { stageId: "rancangan-renja-pd", year: "2027", opdId: "pupr" } },
+  ]);
+  await page.keyboard.press("Escape");
+
+  // Draf yang baru diunggah muncul di Kotak Masuk dan dibuka di sana.
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  await nav.getByRole("link", { name: /^Kotak Masuk/ }).click();
+  await expect(page).toHaveURL("/kotak-masuk");
+  await page.getByRole("link", { name: /Penyusunan Rancangan Awal Renja PD/ }).click();
+  await expect(page).toHaveURL(/\/kotak-masuk\?doc=/);
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/kotak-masuk");
+
+  // Kelompok tanpa pencatatan menjelaskan keadaannya dan menautkan data yang ada.
+  await page.goto("/monev/pad/ekstensifikasi");
+  await expect(page.getByText("Realisasi langkah ini belum dapat dicatat di aplikasi")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /^— Identifikasi & Pemetaan Potensi PAD Baru/ })).toBeVisible();
+  await page.getByRole("navigation", { name: "Akses terkait" }).getByRole("link", { name: "Pemanfaatan Aset" }).click();
+  await expect(page).toHaveURL("/opd?section=pemanfaatan-aset");
+  await expect(nav.getByRole("button", { name: "Pengelolaan BMD" })).toHaveAttribute("aria-expanded", "true");
+  expect(errors).toEqual([]);
+});

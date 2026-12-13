@@ -1,4 +1,4 @@
-// Alur pedoman di luar Renja PD yang memiliki halaman kerja sendiri pada menu Perencanaan & Penganggaran.
+// Alur pedoman di luar Renja PD yang memiliki halaman kerja sendiri (menu Perencanaan dan Data, Penganggaran).
 // Nama, output, tenggat, dan peran tahapan berasal dari tabel `stages`; di sini hanya kolom tabel pedoman
 // yang tidak disimpan di database (Uraian Kegiatan dan Penanggung Jawab) serta nama dokumen yang diunggah.
 
@@ -18,7 +18,6 @@ export type Flow = {
 export type FlowPage = {
   /** Nilai ?section= pada /perencanaan. */
   id: string;
-  label: string;
   title: string;
   description: string;
   flows: readonly Flow[];
@@ -28,7 +27,6 @@ export type FlowPage = {
 export const flowPages: readonly FlowPage[] = [
   {
     id: "rpjmd-renstra",
-    label: "Dokumen RPJMD & Renstra",
     title: "RPJMD & Renstra PD",
     description:
       "Dokumen lima tahunan yang disusun sekali per masa jabatan kepala daerah. Tenggatnya dihitung dari tanggal pelantikan KDH.",
@@ -164,7 +162,6 @@ export const flowPages: readonly FlowPage[] = [
   },
   {
     id: "apbd-perubahan",
-    label: "APBD Perubahan",
     title: "APBD Perubahan",
     description:
       "SSH Perubahan, KUPA, PPAS Perubahan, RKA Perubahan, dan Perda Perubahan APBD pada tahun anggaran berjalan.",
@@ -251,7 +248,6 @@ export const flowPages: readonly FlowPage[] = [
   },
   {
     id: "data-sektoral",
-    label: "Data Sektoral",
     title: "Data Sektoral",
     description:
       "Pengumpulan data sektoral perangkat daerah: rencana dan metadata, pengumpulan, verifikasi, rekonsiliasi, sampai dataset final diserahkan ke Bappeda dan Kominfo.",
@@ -321,7 +317,6 @@ export const flowPages: readonly FlowPage[] = [
 export const flowHref = (page: string) => `/perencanaan?section=${page}`;
 /** Pemantauan Musdes, RKPDes, dan APBDes per desa. */
 export const villagesSection = "desa";
-export const villagesLabel = "Musdes & APBDes";
 export type VillageStep = Omit<FlowStep, "document"> & { short: string };
 /** Pedoman 2.8 (dua langkah pertama) dan 3.5; langkah dicatat per desa, bukan sebagai dokumen tahapan. */
 export const villageSteps: readonly VillageStep[] = [

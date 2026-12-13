@@ -282,7 +282,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   await expect(page).toHaveURL(/\/kalender$/);
   await expect(page.getByLabel("Tahun Kerja", { exact: true })).toHaveValue("2026");
 
-  // SE Bupati diunggah dari Dokumen Perencanaan (menu Perencanaan & Penganggaran).
+  // SE Bupati diunggah dari Dokumen Perencanaan (menu Perencanaan dan Data).
   await page.goto("/perencanaan?section=dokumen-perencanaan");
   const se = page.getByRole("row", { name: /^1 SE Bupati Penyusunan Renja/ });
   await expect(se).toContainText("Paling lambat 1 Februari N-1");

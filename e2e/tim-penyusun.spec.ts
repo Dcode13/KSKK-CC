@@ -51,11 +51,21 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
 
   // Operator memakai menu lengkap; akun anggota tambahan hanya alur Renja.
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
-  for (const label of ["Dasbor", "Alur Kerja KSKK", "Kalender KSKK", "Perencanaan & Penganggaran"])
+  for (const label of ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK", "Perencanaan dan Data"])
     await expect(nav).toContainText(label);
-  for (const label of ["Peringatan Dini", "Pengadaan / PBJ", "Evaluasi & Penghargaan", "Pengaturan"])
+  for (const label of ["Pengadaan Barang dan Jasa", "Peringatan Dini", "Evaluasi & Penghargaan", "Pengaturan"])
     if (account.focused) await expect(nav).not.toContainText(label);
     else await expect(nav).toContainText(label);
+  await nav.getByRole("button", { name: "Perencanaan dan Data" }).click();
+  await expect(nav.locator(".nav-subitem")).toHaveText(
+    account.focused
+      ? ["Renja PD & Perubahan", "Dokumen Perencanaan"]
+      : [
+          "RPJMD", "Renstra PD", "RKPD & RKPD Perubahan", "Renja PD & Perubahan", "Pokir DPRD & Dana Desa",
+          "Data Sektoral", "Dokumen Perencanaan", "Dokumen RPJMD & Renstra", "Dokumen Data Sektoral",
+          "Musdes & APBDes", "ROK & Tonggak Capaian",
+        ],
+  );
 
   // Dokumen Perencanaan: langkah 4 menjadi tugas Tim Penyusun.
   await page.goto("/perencanaan?section=dokumen-perencanaan");

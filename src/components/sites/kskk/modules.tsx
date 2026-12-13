@@ -48,7 +48,7 @@ import {
 } from "@/lib/kskk/workflow";
 import { statusLabel, warningTypeLabel } from "@/lib/kskk/labels";
 import { EvidenceFiles } from "./evidence";
-import { CalendarPage, WorkflowPage } from "./workflow";
+import { CalendarPage, InboxPage, WorkflowPage } from "./workflow";
 import { EvaluationPage, aspects } from "./evaluation";
 import {
   Field,
@@ -142,6 +142,7 @@ function useRokGate() {
   };
 }
 export function ModulePage({ module }: { module: string }) {
+  if (module === "kotak-masuk") return <InboxPage />;
   if (module === "alur-kerja") return <WorkflowPage />;
   if (module === "kalender") return <CalendarPage />;
   if (module === "evaluasi") return <EvaluationPage />;

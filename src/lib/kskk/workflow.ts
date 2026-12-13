@@ -125,7 +125,7 @@ export const renjaSteps: readonly RenjaStep[] = [
   },
 ];
 
-/** Halaman unggah dokumen Renja untuk seluruh role (menu Perencanaan & Penganggaran). */
+/** Halaman unggah dokumen Renja untuk seluruh role (menu Perencanaan dan Data). */
 export const planningDocumentsHref = "/perencanaan?section=dokumen-perencanaan";
 export const calendarHref = "/kalender";
 
@@ -346,7 +346,10 @@ export const isController = (profile: Profile | null) =>
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Tenggat tahapan untuk siklus tahun anggaran `year` (N), memakai offset N-1/N/N+1. */
-export function stageDeadline(stage: Stage, year: string): string | null {
+export function stageDeadline(
+  stage: Pick<Stage, "dueMonth" | "dueDay" | "yearOffset">,
+  year: string,
+): string | null {
   if (stage.dueMonth == null || stage.dueDay == null) return null;
   const y = Number(year) + stage.yearOffset;
   const last = new Date(Date.UTC(y, stage.dueMonth, 0)).getUTCDate();
@@ -709,6 +712,13 @@ export function pendingRole(stage: Stage, doc?: StageDocument): StageRole | null
   if (doc.status === "Diajukan") return stage.verifier ?? stage.approver;
   if (doc.status === "Diverifikasi") return stage.approver;
   return null;
+}
+
+/** Dokumen slot ini menunggu tindakan akun ini: diunggah, diajukan, diverifikasi, atau ditetapkan. */
+export function waitsFor(profile: Profile | null, slot: Slot) {
+  if (slot.status === "Terkunci" || slot.status === "Ditetapkan") return false;
+  const role = pendingRole(slot.stage, slot.document);
+  return !!role && hasStageRole(profile, role, slot.opdId, true);
 }
 
 /**

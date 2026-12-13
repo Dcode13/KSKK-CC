@@ -1,6 +1,13 @@
-"use client";
+ "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -16,6 +23,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileChartColumnIncreasing,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +36,6 @@ import {
   Workflow,
   X,
 } from "lucide-react";
-import navigation from "./navigation.json";
 import { useStore } from "./store";
 import { Login } from "./login";
 import { Dashboard } from "./dashboard";
@@ -37,8 +44,9 @@ import { ModulePage } from "./modules";
 import { Modal } from "./shared";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
-import { inbox, planningDocumentsHref, roleLabel } from "@/lib/kskk/workflow";
-import { flowHref, flowPages, villagesLabel, villagesSection } from "@/lib/kskk/flows";
+import { menuFor, moduleLabels, placeOf, type MenuItem } from "./menu";
+import { inbox, roleLabel } from "@/lib/kskk/workflow";
+import { flowPages, villagesSection } from "@/lib/kskk/flows";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
 const icons: Record<string, typeof LayoutDashboard> = {
   es: LayoutDashboard,
@@ -54,41 +62,18 @@ const icons: Record<string, typeof LayoutDashboard> = {
   workflow: Workflow,
   calendar: CalendarDays,
   award: Award,
+  inbox: Inbox,
 };
-const labels: Record<string, string> = {
-  dashboard: "Dasbor",
-  "alur-kerja": "Alur Kerja KSKK",
-  kalender: "Kalender KSKK",
-  evaluasi: "Evaluasi & Penghargaan",
-  perencanaan: "Perencanaan & Penganggaran",
-  monitoring: "Pemantauan Kegiatan",
-  "early-warning": "Peringatan Dini",
-  pengadaan: "Pengadaan / PBJ",
-  apip: "APIP & LHP",
-  opd: "Perangkat Daerah",
-  scorecard: "Kartu Skor KSKK",
-  laporan: "Laporan",
-  pengaturan: "Pengaturan",
+type Props = {
+  module: string;
+  /** Halaman di luar modul dan ?section=, mis. submenu Instrumen Monev: alamat dan isinya. */
+  path?: string;
+  children?: ReactNode;
 };
-type NavLink = { label: string; href: string };
-/** Submenu pada navigasi role selain administrator. */
-const roleGroups: Record<string, NavLink[]> = {
-  perencanaan: [
-    { label: "Dokumen Perencanaan", href: planningDocumentsHref },
-    ...flowPages.map((page) => ({ label: page.label, href: flowHref(page.id) })),
-    { label: villagesLabel, href: flowHref(villagesSection) },
-    { label: "ROK & Tonggak Capaian", href: "/perencanaan" },
-  ],
-};
-/** Tim Penyusun Renja hanya bekerja pada alur Renja PD-nya. */
-const teamMenu = ["dashboard", "alur-kerja", "kalender", "perencanaan"];
-const teamGroups: Record<string, NavLink[]> = {
-  perencanaan: [{ label: "Dokumen Perencanaan", href: planningDocumentsHref }],
-};
-export function CommandCenter({ module }: { module: string }) {
-  return <Center module={module} />;
+export function CommandCenter(props: Props) {
+  return <Center {...props} />;
 }
-function Center({ module }: { module: string }) {
+function Center({ module, path, children }: Props) {
   const { ready, session, login, error, refresh, logout } = useStore();
   const router = useRouter();
   const params = useSearchParams();
@@ -122,9 +107,19 @@ function Center({ module }: { module: string }) {
     );
   const flow =
     module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
+  // Alamat halaman ini pada menu; tab Evaluasi & Penghargaan memiliki submenu masing-masing.
+  const href =
+    path ??
+    (section
+      ? `/${module}?section=${section}`
+      : module === "evaluasi"
+        ? `/evaluasi?tab=${params.get("tab") ?? "laporan"}`
+        : `/${module}`);
   return (
-    <Shell module={module} section={section}>
-      {module === "perencanaan" && section === "dokumen-perencanaan" ? (
+    <Shell module={module} href={href}>
+      {children ? (
+        children
+      ) : module === "perencanaan" && section === "dokumen-perencanaan" ? (
         <PlanningDocuments />
       ) : flow ? (
         <FlowDocuments key={flow.id} page={flow} />
@@ -144,13 +139,15 @@ function Center({ module }: { module: string }) {
     </Shell>
   );
 }
+/** Posisi gulir menu samping; Shell dipasang ulang setiap kali berpindah halaman. */
+let menuScroll = 0;
 function Shell({
   module,
-  section,
+  href,
   children,
 }: {
   module: string;
-  section: string | null;
+  href: string;
   children: ReactNode;
 }) {
   const { state, setState, session, logout, refresh, saving } = useStore();
@@ -176,6 +173,17 @@ function Shell({
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, []);
+  // Menu tetap di posisinya setelah berpindah halaman, dan butir halaman ini selalu terlihat.
+  const menuRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    menu.scrollTop = menuScroll;
+    const item = menu.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    const box = menu.getBoundingClientRect();
+    if (item && (item.top < box.top || item.bottom > box.bottom))
+      menu.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+  }, [href]);
   if (!session) return null;
   const results = [
     ...opd.map((o) => ({
@@ -209,17 +217,35 @@ function Shell({
     .slice(0, 9);
   const initials = session.name.slice(0, 2).toUpperCase();
   const pending = inbox(state, session).length;
-  const current = section ? `/${module}?section=${section}` : `/${module}`;
   const openWarnings = state.warnings.filter((w) => !w.resolved).length;
-  const team = session.role === "Tim Penyusun Renja";
-  const navGroup = (
-    key: string,
-    label: string,
-    Icon: typeof LayoutDashboard,
-    children: NavLink[],
-    badge?: ReactNode,
-  ) => {
-    const active = children.some((c) => c.href === current);
+  const badges: Record<string, ReactNode> = {
+    "kotak-masuk": pending > 0 && <em>{pending}</em>,
+    "early-warning": <em>{openWarnings}</em>,
+  };
+  const place = placeOf(session.role, href, module);
+  const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
+    const active = place?.item.key === key;
+    const Icon = icons[icon];
+    const content = (
+      <>
+        {Icon ? <Icon size={19} /> : <span className="nav-no">{icon}</span>}
+        <span>{label}</span>
+        {badges[key]}
+      </>
+    );
+    if (direct)
+      return (
+        <Link
+          key={key}
+          href={direct}
+          title={label}
+          className={`nav-item ${active ? "active" : ""}`}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setMobile(false)}
+        >
+          {content}
+        </Link>
+      );
     const expanded = groups[key] ?? active;
     return (
       <div key={key} className={`nav-group ${active ? "group-active" : ""}`}>
@@ -232,25 +258,29 @@ function Shell({
             if (collapsed) setCollapsed(false);
           }}
         >
-          <Icon size={19} />
-          <span>{label}</span>
-          {badge}
+          {content}
           <span className={`nav-chevron ${expanded ? "nav-chevron-open" : ""}`}>
             <ChevronRight size={14} />
           </span>
         </button>
         {expanded && (
           <div className="nav-submenu">
-            {children.map((c) => (
-              <Link
-                key={c.href}
-                href={c.href}
-                className={`nav-subitem ${c.href === current ? "active" : ""}`}
-                onClick={() => setMobile(false)}
-              >
-                <span className="submenu-dot" />
-                <span>{c.label}</span>
-              </Link>
+            {blocks.map((block, i) => (
+              <Fragment key={i}>
+                {block.label && <span className="nav-subcaption">{block.label}</span>}
+                {block.links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`nav-subitem ${link.href === href ? "active" : ""}`}
+                    aria-current={link.href === href ? "page" : undefined}
+                    onClick={() => setMobile(false)}
+                  >
+                    <span className="submenu-dot" />
+                    <span>{link.label}</span>
+                  </Link>
+                ))}
+              </Fragment>
             ))}
           </div>
         )}
@@ -290,58 +320,24 @@ function Shell({
           </div>
           <ChevronDown size={14} />
         </div>
-        <div className="nav-caption">RUANG KERJA</div>
-        <nav aria-label="Navigasi utama">
-          {session.role === "Admin KSKK"
-            ? navigation.map((g) => {
-                const Icon = icons[g.icon] || LayoutDashboard;
-                if (!g.children)
-                  return (
-                    <Link
-                      key={g.key}
-                      href={"/" + g.path}
-                      title={g.label}
-                      className={`nav-item ${module === g.path && !section ? "active" : ""}`}
-                      onClick={() => setMobile(false)}
-                    >
-                      <Icon size={19} />
-                      <span>{g.label}</span>
-                      {g.key === "alur-kerja" && pending > 0 && (
-                        <em>{pending}</em>
-                      )}
-                    </Link>
-                  );
-                return navGroup(
-                  g.key,
-                  g.label,
-                  Icon,
-                  g.children,
-                  g.key === "early-warning" && <em>{openWarnings}</em>,
-                );
-              })
-            : Object.entries(labels)
-                .filter(([path]) => !team || teamMenu.includes(path))
-                .map(([path, label]) => {
-                  const Icon =
-                    icons[navigation.find((n) => n.path === path)?.icon || ""] ||
-                    Building2;
-                  const groups = team ? teamGroups : roleGroups;
-                  if (groups[path])
-                    return navGroup(path, label, Icon, groups[path]);
-                  return (
-                    <Link
-                      key={path}
-                      href={"/" + path}
-                      className={`nav-item ${path === module ? "active" : ""}`}
-                      onClick={() => setMobile(false)}
-                    >
-                      <Icon size={19} />
-                      <span>{label}</span>
-                      {path === "early-warning" && <em>{openWarnings}</em>}
-                      {path === "alur-kerja" && pending > 0 && <em>{pending}</em>}
-                    </Link>
-                  );
-                })}
+        <nav
+          aria-label="Navigasi utama"
+          ref={menuRef}
+          onScroll={(e) => {
+            menuScroll = e.currentTarget.scrollTop;
+          }}
+        >
+          {menuFor(session.role).map((section) => (
+            <div
+              key={section.label}
+              className="nav-section"
+              role="group"
+              aria-label={section.label}
+            >
+              <div className="nav-caption">{section.label}</div>
+              {section.items.map(menuItem)}
+            </div>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="demo-note">
@@ -382,9 +378,9 @@ function Shell({
             >
               <Menu size={21} />
             </button>
-            <span>Ruang Kerja</span>
+            <span>{place?.section.label ?? "Ruang Kerja"}</span>
             <ChevronRight size={14} />
-            <strong>{labels[module]}</strong>
+            <strong>{place?.item.label ?? moduleLabels[module]}</strong>
           </div>
           <div className="topbar-tools">
             <span className="fiscal">

@@ -39,7 +39,7 @@ export function tables(rows: Partial<Tables>): Tables {
  */
 export async function mockSupabase(
   page: Page,
-  { email, profile, data }: { email: string; profile: Row; data: Tables },
+  { email, profile, data }: { email: string; profile: Row; data: Ta bles },
 ) {
   const user = {
     id: actor,

@@ -1,32 +1,37 @@
 [
   {
     "key": "dashboard",
+    "group": "Ruang Kerja",
     "path": "dashboard",
     "label": "Dasbor",
     "icon": "es"
   },
   {
+    "key": "kotak-masuk",
+    "group": "Ruang Kerja",
+    "path": "kotak-masuk",
+    "label": "Kotak Masuk",
+    "icon": "inbox"
+  },
+  {
     "key": "alur-kerja",
+    "group": "Ruang Kerja",
     "path": "alur-kerja",
     "label": "Alur Kerja KSKK",
     "icon": "workflow"
   },
   {
     "key": "kalender",
+    "group": "Ruang Kerja",
     "path": "kalender",
     "label": "Kalender KSKK",
     "icon": "calendar"
   },
   {
-    "key": "evaluasi",
-    "path": "evaluasi",
-    "label": "Evaluasi & Penghargaan",
-    "icon": "award"
-  },
-  {
     "key": "perencanaan",
+    "group": "01",
     "path": "perencanaan",
-    "label": "Perencanaan & Penganggaran",
+    "label": "Dokumen & Data",
     "icon": "ec",
     "children": [
       {
@@ -38,11 +43,7 @@
         "href": "/perencanaan?section=rpjmd-renstra"
       },
       {
-        "label": "APBD Perubahan",
-        "href": "/perencanaan?section=apbd-perubahan"
-      },
-      {
-        "label": "Data Sektoral",
+        "label": "Dokumen Data Sektoral",
         "href": "/perencanaan?section=data-sektoral"
       },
       {
@@ -58,57 +59,39 @@
         "href": "/perencanaan?section=renstra-renja"
       },
       {
-        "label": "SSH",
-        "href": "/perencanaan?section=ssh"
-      },
-      {
-        "label": "RKA / DPA",
-        "href": "/perencanaan?section=rka-dpa"
-      },
-      {
-        "label": "KUA-PPAS",
-        "href": "/perencanaan?section=kua-ppas"
-      },
-      {
         "label": "ROK & Tonggak Capaian",
         "href": "/perencanaan?section=rok-milestone"
       }
     ]
   },
   {
-    "key": "monitoring",
-    "path": "monitoring",
-    "label": "Pelaksanaan & Pemantauan",
-    "icon": "ef",
+    "key": "penganggaran",
+    "group": "02",
+    "path": "perencanaan",
+    "label": "Dokumen & Data",
+    "icon": "ec",
     "children": [
       {
-        "label": "Program & Kegiatan",
-        "href": "/monitoring?section=program-kegiatan"
+        "label": "SSH",
+        "href": "/perencanaan?section=ssh"
       },
       {
-        "label": "Progres Fisik",
-        "href": "/monitoring?section=progres-fisik"
+        "label": "KUA-PPAS",
+        "href": "/perencanaan?section=kua-ppas"
       },
       {
-        "label": "Progres Keuangan",
-        "href": "/monitoring?section=progres-keuangan"
+        "label": "RKA / DPA",
+        "href": "/perencanaan?section=rka-dpa"
       },
       {
-        "label": "Bukti Dukung / Dokumen",
-        "href": "/monitoring?section=evidence"
-      },
-      {
-        "label": "Kendala",
-        "href": "/monitoring?section=kendala"
-      },
-      {
-        "label": "Tindakan Korektif",
-        "href": "/monitoring?section=tindakan-korektif"
+        "label": "Dokumen APBD Perubahan",
+        "href": "/perencanaan?section=apbd-perubahan"
       }
     ]
   },
   {
     "key": "pengadaan",
+    "group": "03",
     "path": "pengadaan",
     "label": "Pengadaan Barang/Jasa",
     "icon": "eg",
@@ -140,47 +123,58 @@
     ]
   },
   {
-    "key": "keuangan",
+    "key": "pelayanan",
+    "group": "04",
     "path": "monitoring",
-    "label": "Pengelolaan Keuangan",
-    "icon": "ew",
+    "label": "Pelayanan Publik & SKM",
+    "icon": "ShieldCheck",
     "children": [
       {
-        "label": "Anggaran OPD",
-        "href": "/monitoring?section=anggaran-opd"
+        "label": "Standar Pelayanan",
+        "href": "/monitoring?section=standar-pelayanan"
       },
       {
-        "label": "Realisasi Anggaran",
-        "href": "/monitoring?section=realisasi-anggaran"
+        "label": "Aduan Masyarakat",
+        "href": "/monitoring?section=aduan"
       },
       {
-        "label": "Deviasi Anggaran",
-        "href": "/monitoring?section=deviasi-anggaran"
+        "label": "SKM",
+        "href": "/monitoring?section=skm"
+      },
+      {
+        "label": "SLA Layanan",
+        "href": "/monitoring?section=sla"
       }
     ]
   },
   {
-    "key": "pad",
-    "path": "monitoring",
-    "label": "PAD / BERPADU",
-    "icon": "ek",
+    "key": "asn",
+    "group": "05",
+    "path": "opd",
+    "label": "Manajemen ASN & SKP",
+    "icon": "eb",
     "children": [
       {
-        "label": "Target PAD",
-        "href": "/monitoring?section=target-pad"
+        "label": "SKP",
+        "href": "/opd?section=skp"
       },
       {
-        "label": "Realisasi PAD",
-        "href": "/monitoring?section=realisasi-pad"
+        "label": "IKU Pegawai",
+        "href": "/opd?section=iku-pegawai"
       },
       {
-        "label": "Pemantauan PAD",
-        "href": "/monitoring?section=monitoring-pad"
+        "label": "Kompetensi",
+        "href": "/opd?section=kompetensi"
+      },
+      {
+        "label": "Kelompok Rencana Suksesi",
+        "href": "/opd?section=talent-pool"
       }
     ]
   },
   {
     "key": "aset",
+    "group": "06",
     "path": "opd",
     "label": "Pengelolaan Aset / BMD",
     "icon": "eb",
@@ -200,55 +194,29 @@
     ]
   },
   {
-    "key": "monev",
+    "key": "pad",
+    "group": "07",
     "path": "monitoring",
-    "label": "Pemantauan & Evaluasi",
-    "icon": "ef",
+    "label": "PAD / BERPADU",
+    "icon": "ek",
     "children": [
       {
-        "label": "Pemantauan Kegiatan",
-        "href": "/monitoring?section=monitoring-kegiatan"
+        "label": "Target PAD",
+        "href": "/monitoring?section=target-pad"
       },
       {
-        "label": "Evaluasi OPD",
-        "href": "/monitoring?section=evaluasi-opd"
+        "label": "Realisasi PAD",
+        "href": "/monitoring?section=realisasi-pad"
       },
       {
-        "label": "Deviasi Kinerja",
-        "href": "/monitoring?section=deviasi-kinerja"
-      }
-    ]
-  },
-  {
-    "key": "early-warning",
-    "path": "early-warning",
-    "label": "Peringatan Dini",
-    "icon": "ep",
-    "children": [
-      {
-        "label": "Semua Peringatan",
-        "href": "/early-warning?section=semua-warning"
-      },
-      {
-        "label": "Tenggat Kritis",
-        "href": "/early-warning?section=deadline-kritis"
-      },
-      {
-        "label": "Deviasi Fisik",
-        "href": "/early-warning?section=deviasi-fisik"
-      },
-      {
-        "label": "Deviasi Keuangan",
-        "href": "/early-warning?section=deviasi-keuangan"
-      },
-      {
-        "label": "Bukti Dukung Tidak Lengkap",
-        "href": "/early-warning?section=evidence"
+        "label": "Pemantauan PAD",
+        "href": "/monitoring?section=monitoring-pad"
       }
     ]
   },
   {
     "key": "apip",
+    "group": "08",
     "path": "apip",
     "label": "APIP, LHP & SPIP",
     "icon": "ShieldCheck",
@@ -276,55 +244,166 @@
     ]
   },
   {
-    "key": "pelayanan",
+    "key": "monitoring",
+    "group": "Monitoring",
     "path": "monitoring",
-    "label": "Pelayanan Publik & SKM",
-    "icon": "ShieldCheck",
+    "label": "Pelaksanaan & Pemantauan",
+    "icon": "ef",
     "children": [
       {
-        "label": "Standar Pelayanan",
-        "href": "/monitoring?section=standar-pelayanan"
+        "label": "Program & Kegiatan",
+        "href": "/monitoring?section=program-kegiatan"
       },
       {
-        "label": "Aduan Masyarakat",
-        "href": "/monitoring?section=aduan"
+        "label": "Progres Fisik",
+        "href": "/monitoring?section=progres-fisik"
       },
       {
-        "label": "SKM",
-        "href": "/monitoring?section=skm"
+        "label": "Progres Keuangan",
+        "href": "/monitoring?section=progres-keuangan"
       },
       {
-        "label": "SLA Layanan",
-        "href": "/monitoring?section=sla"
+        "label": "Bukti Dukung / Dokumen",
+        "href": "/monitoring?section=evidence"
+      },
+      {
+        "label": "Kendala",
+        "href": "/monitoring?section=kendala"
+      },
+      {
+        "label": "Tindakan Korektif",
+        "href": "/monitoring?section=tindakan-korektif"
       }
     ]
   },
   {
-    "key": "asn",
-    "path": "opd",
-    "label": "Manajemen ASN & SKP",
-    "icon": "eb",
+    "key": "keuangan",
+    "group": "Monitoring",
+    "path": "monitoring",
+    "label": "Pengelolaan Keuangan",
+    "icon": "ew",
     "children": [
       {
-        "label": "SKP",
-        "href": "/opd?section=skp"
+        "label": "Anggaran OPD",
+        "href": "/monitoring?section=anggaran-opd"
       },
       {
-        "label": "IKU Pegawai",
-        "href": "/opd?section=iku-pegawai"
+        "label": "Realisasi Anggaran",
+        "href": "/monitoring?section=realisasi-anggaran"
       },
       {
-        "label": "Kompetensi",
-        "href": "/opd?section=kompetensi"
+        "label": "Deviasi Anggaran",
+        "href": "/monitoring?section=deviasi-anggaran"
+      }
+    ]
+  },
+  {
+    "key": "monev",
+    "group": "Monitoring",
+    "path": "monitoring",
+    "label": "Pemantauan & Evaluasi",
+    "icon": "ef",
+    "children": [
+      {
+        "label": "Pemantauan Kegiatan",
+        "href": "/monitoring?section=monitoring-kegiatan"
       },
       {
-        "label": "Kelompok Rencana Suksesi",
-        "href": "/opd?section=talent-pool"
+        "label": "Evaluasi OPD",
+        "href": "/monitoring?section=evaluasi-opd"
+      },
+      {
+        "label": "Deviasi Kinerja",
+        "href": "/monitoring?section=deviasi-kinerja"
+      }
+    ]
+  },
+  {
+    "key": "early-warning",
+    "group": "Monitoring",
+    "path": "early-warning",
+    "label": "Peringatan Dini",
+    "icon": "ep",
+    "children": [
+      {
+        "label": "Semua Peringatan",
+        "href": "/early-warning?section=semua-warning"
+      },
+      {
+        "label": "Tenggat Kritis",
+        "href": "/early-warning?section=deadline-kritis"
+      },
+      {
+        "label": "Deviasi Fisik",
+        "href": "/early-warning?section=deviasi-fisik"
+      },
+      {
+        "label": "Deviasi Keuangan",
+        "href": "/early-warning?section=deviasi-keuangan"
+      },
+      {
+        "label": "Bukti Dukung Tidak Lengkap",
+        "href": "/early-warning?section=evidence"
+      }
+    ]
+  },
+  {
+    "key": "evaluasi",
+    "group": "Evaluasi",
+    "path": "evaluasi",
+    "label": "Evaluasi & Penghargaan",
+    "icon": "award",
+    "children": [
+      {
+        "label": "Laporan KSKK PD",
+        "href": "/evaluasi?tab=laporan"
+      },
+      {
+        "label": "Evaluasi & Peringkat",
+        "href": "/evaluasi?tab=peringkat"
+      },
+      {
+        "label": "Penghargaan & Sanksi",
+        "href": "/evaluasi?tab=keputusan"
+      },
+      {
+        "label": "Tren KSKK",
+        "href": "/evaluasi?tab=tren"
+      }
+    ]
+  },
+  {
+    "key": "scorecard",
+    "group": "Evaluasi",
+    "path": "scorecard",
+    "label": "Kartu Skor KSKK",
+    "icon": "ek",
+    "children": [
+      {
+        "label": "Kartu Skor Kabupaten",
+        "href": "/scorecard?section=kabupaten"
+      },
+      {
+        "label": "Kartu Skor OPD",
+        "href": "/scorecard?section=opd"
+      },
+      {
+        "label": "Skor Kecepatan",
+        "href": "/scorecard?section=kecepatan"
+      },
+      {
+        "label": "Skor Ketepatan",
+        "href": "/scorecard?section=ketepatan"
+      },
+      {
+        "label": "Tren KSKK",
+        "href": "/scorecard?section=tren"
       }
     ]
   },
   {
     "key": "laporan",
+    "group": "Evaluasi",
     "path": "laporan",
     "label": "Pelaporan & Analitik",
     "icon": "ew",
@@ -356,35 +435,8 @@
     ]
   },
   {
-    "key": "scorecard",
-    "path": "scorecard",
-    "label": "Kartu Skor KSKK",
-    "icon": "ek",
-    "children": [
-      {
-        "label": "Kartu Skor Kabupaten",
-        "href": "/scorecard?section=kabupaten"
-      },
-      {
-        "label": "Kartu Skor OPD",
-        "href": "/scorecard?section=opd"
-      },
-      {
-        "label": "Skor Kecepatan",
-        "href": "/scorecard?section=kecepatan"
-      },
-      {
-        "label": "Skor Ketepatan",
-        "href": "/scorecard?section=ketepatan"
-      },
-      {
-        "label": "Tren KSKK",
-        "href": "/scorecard?section=tren"
-      }
-    ]
-  },
-  {
     "key": "master",
+    "group": "Sistem",
     "path": "opd",
     "label": "Data Induk",
     "icon": "eb",
@@ -417,6 +469,7 @@
   },
   {
     "key": "admin",
+    "group": "Sistem",
     "path": "pengaturan",
     "label": "Administrasi Sistem",
     "icon": "eS",
@@ -453,6 +506,7 @@
   },
   {
     "key": "pengaturan",
+    "group": "Sistem",
     "path": "pengaturan",
     "label": "Pengaturan",
     "icon": "eS",

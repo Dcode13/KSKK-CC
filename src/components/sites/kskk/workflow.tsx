@@ -20,6 +20,7 @@ import {
   Send,
   Settings2,
   Upload,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { useStore, date } from "./store";
@@ -125,10 +126,8 @@ const flow = (stage: Stage) =>
  * Kalender tahapan berada di menu tersendiri (/kalender).
  */
 export function WorkflowPage() {
-  const { state } = useStore();
   const params = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
   // Tautan lama /alur-kerja?tab=kalender diteruskan ke menu Kalender KSKK.
   const legacy = params.get("tab") === "kalender";
   useEffect(() => {
@@ -138,10 +137,6 @@ export function WorkflowPage() {
     const search = next.toString();
     router.replace(search ? `${calendarHref}?${search}` : calendarHref);
   }, [legacy, params, router]);
-  const docId = params.get("doc");
-  const linked = docId
-    ? state.stageDocuments.find((d) => d.id === docId)
-    : undefined;
   if (legacy) return null;
   return (
     <>
@@ -164,24 +159,57 @@ export function WorkflowPage() {
       />
       <WorkTimeline />
       <InboxList />
-      {docId && (
-        <StageModal
-          key={docId}
-          stageId={linked?.stageId ?? ""}
-          year={linked?.year ?? ""}
-          opdId={linked?.opdId ?? null}
-          missing={!linked}
-          onClose={() => {
-            const next = new URLSearchParams(params.toString());
-            next.delete("doc");
-            const search = next.toString();
-            router.replace(search ? `${pathname}?${search}` : pathname, {
-              scroll: false,
-            });
-          }}
-        />
-      )}
+      <LinkedDocument />
     </>
+  );
+}
+
+/** Kotak Masuk: yang menunggu akun ini saja, tanpa timeline Alur Kerja. */
+export function InboxPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="RUANG KERJA"
+        title="Kotak Masuk"
+        description="Dokumen, laporan, dan usulan yang menunggu tindakan akun Anda."
+        actions={
+          <Link className="btn" href="/alur-kerja">
+            <Workflow size={15} />
+            Alur Kerja KSKK
+          </Link>
+        }
+      />
+      <InboxList />
+      <LinkedDocument />
+    </>
+  );
+}
+
+/** Dokumen yang dibuka lewat tautan ?doc= pada Alur Kerja atau Kotak Masuk. */
+function LinkedDocument() {
+  const { state } = useStore();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const docId = params.get("doc");
+  if (!docId) return null;
+  const linked = state.stageDocuments.find((d) => d.id === docId);
+  return (
+    <StageModal
+      key={docId}
+      stageId={linked?.stageId ?? ""}
+      year={linked?.year ?? ""}
+      opdId={linked?.opdId ?? null}
+      missing={!linked}
+      onClose={() => {
+        const next = new URLSearchParams(params.toString());
+        next.delete("doc");
+        const search = next.toString();
+        router.replace(search ? `${pathname}?${search}` : pathname, {
+          scroll: false,
+        });
+      }}
+    />
   );
 }
 
@@ -207,6 +235,7 @@ export function CalendarPage() {
 
 function InboxList() {
   const { state, session } = useStore();
+  const pathname = usePathname();
   const items = inbox(state, session);
   const today = todayWita();
   if (!session) return null;
@@ -236,7 +265,12 @@ function InboxList() {
                 )
               : null;
             return (
-              <Link className="inbox-item" key={item.key} href={item.href}>
+              <Link
+                className="inbox-item"
+                key={item.key}
+                // Dokumen dibuka di halaman ini, sehingga menutupnya kembali ke daftar yang sama.
+                href={item.href.replace("/alur-kerja?doc=", `${pathname}?doc=`)}
+              >
                 <span className={`inbox-kind kind-${item.kind}`}>
                   {item.kind}
                 </span>
@@ -470,18 +504,7 @@ function Calendar() {
                       </td>
                       <td>
                         {tally ? (
-                          tally.total ? (
-                            <span className="aggregate">
-                              <b>
-                                {tally.reported}/{tally.total}
-                              </b>{" "}
-                              desa dilaporkan
-                              <Progress value={(tally.reported / tally.total) * 100} />
-                              {tally.late > 0 && <small>{tally.late} terlambat</small>}
-                            </span>
-                          ) : (
-                            <small>Belum ada desa terdaftar</small>
-                          )
+                          <VillageAggregate tally={tally} />
                         ) : single ? (
                           <>
                             <Status value={single.status} />
@@ -598,6 +621,21 @@ function Calendar() {
         <ScheduleModal stage={schedule} onClose={() => setSchedule(null)} />
       )}
     </>
+  );
+}
+
+/** Rekap laporan desa untuk satu tahapan desa. */
+export function VillageAggregate({ tally }: { tally: ReturnType<typeof villageTally> }) {
+  if (!tally.total) return <small>Belum ada desa terdaftar</small>;
+  return (
+    <span className="aggregate">
+      <b>
+        {tally.reported}/{tally.total}
+      </b>{" "}
+      desa dilaporkan
+      <Progress value={(tally.reported / tally.total) * 100} />
+      {tally.late > 0 && <small>{tally.late} terlambat</small>}
+    </span>
   );
 }
 

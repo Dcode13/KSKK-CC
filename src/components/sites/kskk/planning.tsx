@@ -31,6 +31,7 @@ import {
   stageRoleLabels,
   stageTiming,
   todayWita,
+  waitsFor,
   type Slot,
 } from "@/lib/kskk/workflow";
 import type { FlowPage } from "@/lib/kskk/flows";
@@ -58,11 +59,6 @@ type Row = {
 };
 type Track = { title: string; short: string; note: string; steps: readonly StepGuide[] };
 
-const waits = (session: Profile | null, slot: Slot) => {
-  if (slot.status === "Terkunci" || slot.status === "Ditetapkan") return false;
-  const role = pendingRole(slot.stage, slot.document);
-  return !!role && hasStageRole(session, role, slot.opdId, true);
-};
 const complete = (row: Row) =>
   row.slots.length > 0 && row.slots.every((s) => s.status === "Ditetapkan");
 
@@ -204,7 +200,7 @@ function StagePage({
           ["Ditetapkan", rows.filter(complete).length, unitLabel],
           [
             "Menunggu Anda",
-            rows.reduce((n, r) => n + r.slots.filter((s) => waits(session, s)).length, 0),
+            rows.reduce((n, r) => n + r.slots.filter((s) => waitsFor(session, s)).length, 0),
             "Dokumen yang perlu Anda unggah, ajukan, atau tetapkan",
           ],
           [
@@ -331,7 +327,7 @@ export function PlanningDocuments() {
  * Perubahan, dan Data Sektoral (setiap tahun anggaran).
  */
 export function FlowDocuments({ page }: { page: FlowPage }) {
-  const { state, session } = useStore();
+  const { state } = useStore();
   const params = useSearchParams();
   const stages = page.flows.flatMap((flow) =>
     flow.steps.flatMap((step) => state.stages.find((s) => s.id === step.id) ?? []),
@@ -384,27 +380,30 @@ export function FlowDocuments({ page }: { page: FlowPage }) {
         steps: flow.steps,
       }))}
       helper={page.helper}
-      notice={
-        periodic &&
-        !current && (
-          <div className="info-banner">
-            <CalendarDays size={20} />
-            <div>
-              <strong>Tanggal pelantikan KDH belum diisi</strong>
-              <p>
-                Siklus dan tenggat RPJMD serta Renstra PD dihitung dari tanggal ini.
-                Dokumen dapat diunggah setelah Tim Pengendali mengisinya di Pengaturan.
-              </p>
-            </div>
-            {isController(session) && (
-              <Link className="btn" href="/pengaturan">
-                Isi di Pengaturan
-              </Link>
-            )}
-          </div>
-        )
-      }
+      notice={periodic && !current && <InaugurationNotice />}
     />
+  );
+}
+
+/** RPJMD dan Renstra belum memiliki siklus selama tanggal pelantikan KDH kosong. */
+export function InaugurationNotice() {
+  const { session } = useStore();
+  return (
+    <div className="info-banner">
+      <CalendarDays size={20} />
+      <div>
+        <strong>Tanggal pelantikan KDH belum diisi</strong>
+        <p>
+          Siklus dan tenggat RPJMD serta Renstra PD dihitung dari tanggal ini.
+          Dokumen dapat diunggah setelah Tim Pengendali mengisinya di Pengaturan.
+        </p>
+      </div>
+      {isController(session) && (
+        <Link className="btn" href="/pengaturan">
+          Isi di Pengaturan
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -445,7 +444,7 @@ function OwnTasks({
   const tasks = groups.flatMap(({ short, rows }) =>
     rows.flatMap((row) =>
       row.slots
-        .filter((slot) => waits(session, slot))
+        .filter((slot) => waitsFor(session, slot))
         .map((slot) => ({ row, slot, short })),
     ),
   );
@@ -511,10 +510,9 @@ function PlanningRow({
   onOpen: (slot: Slot) => void;
   onOverview: () => void;
 }) {
-  const { state, session } = useStore();
+  const { state } = useStore();
   const single = slots.length === 1 ? slots[0] : null;
   const deadline = slots[0]?.deadline ?? null;
-  const waiting = single && pendingRole(stage, single.document);
   return (
     <tr className={mine ? "planning-mine" : ""}>
       <td>{no}</td>
@@ -538,56 +536,84 @@ function PlanningRow({
       </td>
       <td className="text">{note}</td>
       <td>
-        {single ? (
-          <>
-            <Status value={single.status} />
-            {single.status === "Terkunci" ? (
-              <small>
-                Terbuka setelah{" "}
-                {single.gate.missing.map((m) => m.stage.name).join(", ")}{" "}
-                ditetapkan
-              </small>
-            ) : single.status !== "Ditetapkan" && waiting ? (
-              <small>Menunggu {stageRoleLabels[waiting]}</small>
-            ) : null}
-            {single.gate.unlocked && <small>Dibuka Tim Pengendali</small>}
-          </>
-        ) : slots.length ? (
-          <Aggregate slots={slots} />
-        ) : (
-          <small>Menunggu tanggal pelantikan KDH</small>
-        )}
-        <div className="planning-action">
-          {!slots.length ? null : !single ? (
-            <button className="text-btn" onClick={onOverview}>
-              Per PD
-              <ChevronRight size={13} />
-            </button>
-          ) : single.document ? (
-            <button className="text-btn" onClick={() => onOpen(single)}>
-              Buka
-              <ChevronRight size={13} />
-            </button>
-          ) : single.status === "Terkunci" ? (
-            <button className="text-btn" onClick={() => onOpen(single)}>
-              Lihat prasyarat
-            </button>
-          ) : hasStageRole(session, stage.author, single.opdId) ? (
-            <button
-              className="btn primary planning-upload"
-              onClick={() => onOpen(single)}
-            >
-              <Upload size={13} />
-              Unggah dokumen
-            </button>
-          ) : (
-            <button className="text-btn" onClick={() => onOpen(single)}>
-              Detail
-              <ChevronRight size={13} />
-            </button>
-          )}
-        </div>
+        <StageState
+          stage={stage}
+          slots={slots}
+          onOpen={onOpen}
+          onOverview={onOverview}
+        />
       </td>
     </tr>
+  );
+}
+
+/** Status dokumen satu tahapan beserta tombolnya: satu slot, atau ringkasan seluruh perangkat daerah. */
+export function StageState({
+  stage,
+  slots,
+  onOpen,
+  onOverview,
+}: {
+  stage: Stage;
+  /** Kosong bila siklusnya belum ada: tanggal pelantikan KDH belum diisi. */
+  slots: Slot[];
+  onOpen: (slot: Slot) => void;
+  onOverview: () => void;
+}) {
+  const { session } = useStore();
+  const single = slots.length === 1 ? slots[0] : null;
+  const waiting = single && pendingRole(stage, single.document);
+  return (
+    <>
+      {single ? (
+        <>
+          <Status value={single.status} />
+          {single.status === "Terkunci" ? (
+            <small>
+              Terbuka setelah{" "}
+              {single.gate.missing.map((m) => m.stage.name).join(", ")}{" "}
+              ditetapkan
+            </small>
+          ) : single.status !== "Ditetapkan" && waiting ? (
+            <small>Menunggu {stageRoleLabels[waiting]}</small>
+          ) : null}
+          {single.gate.unlocked && <small>Dibuka Tim Pengendali</small>}
+        </>
+      ) : slots.length ? (
+        <Aggregate slots={slots} />
+      ) : (
+        <small>Menunggu tanggal pelantikan KDH</small>
+      )}
+      <div className="planning-action">
+        {!slots.length ? null : !single ? (
+          <button className="text-btn" onClick={onOverview}>
+            Per PD
+            <ChevronRight size={13} />
+          </button>
+        ) : single.document ? (
+          <button className="text-btn" onClick={() => onOpen(single)}>
+            Buka
+            <ChevronRight size={13} />
+          </button>
+        ) : single.status === "Terkunci" ? (
+          <button className="text-btn" onClick={() => onOpen(single)}>
+            Lihat prasyarat
+          </button>
+        ) : hasStageRole(session, stage.author, single.opdId) ? (
+          <button
+            className="btn primary planning-upload"
+            onClick={() => onOpen(single)}
+          >
+            <Upload size={13} />
+            Unggah dokumen
+          </button>
+        ) : (
+          <button className="text-btn" onClick={() => onOpen(single)}>
+            Detail
+            <ChevronRight size={13} />
+          </button>
+        )}
+      </div>
+    </>
   );
 }
