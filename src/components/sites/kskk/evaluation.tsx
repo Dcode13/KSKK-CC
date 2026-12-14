@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent as ReactFormEvent } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Award, ChevronRight, Gavel, Plus, Send } from "lucide-react";
 import { useStore, date, percent } from "./store";
@@ -31,7 +32,12 @@ const tabs = [
   ["peringkat", "Evaluasi & Peringkat"],
   ["keputusan", "Penghargaan & Sanksi"],
   ["tren", "Tren KSKK"],
+  ["rekap", "Rekap Instrumen Monev"],
 ] as const;
+// Rekapnya membawa isi 173 langkah instrumen, sehingga dimuat hanya saat tab-nya dibuka.
+const InstrumentRecap = dynamic(() => import("./recap"), {
+  loading: () => <p className="muted">Memuat rekap instrumen…</p>,
+});
 const categories: ReportCategory[] = ["Sesuai Rencana", "Perlu Perhatian", "Deviasi"];
 const show = (n: number | null | undefined) =>
   n === null || n === undefined || Number.isNaN(Number(n)) ? "—" : percent(Number(n));
@@ -103,7 +109,7 @@ export function EvaluationPage() {
           </button>
         ))}
       </div>
-      {tab !== "keputusan" && (
+      {tab !== "keputusan" && tab !== "rekap" && (
         <div className="filters">
           <label>
             Tahun
@@ -145,6 +151,7 @@ export function EvaluationPage() {
       {tab === "peringkat" && <Ranking period={period} />}
       {tab === "keputusan" && <Decisions />}
       {tab === "tren" && <Trend year={year} />}
+      {tab === "rekap" && <InstrumentRecap />}
     </>
   );
 }

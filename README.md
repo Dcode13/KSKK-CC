@@ -56,6 +56,8 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
    - `supabase/migrations/202612110012_pembaruan_otomatis.sql` (mendaftarkan tabel aplikasi ke Supabase Realtime untuk pembaruan otomatis)
    - `supabase/migrations/202612120001_tahapan_periode_dan_perubahan.sql` (tahapan RPJMD, Renstra PD, Data Sektoral, SSH Perubahan, dan APBD Perubahan; tanggal pelantikan KDH dan tenggat relatif)
    - `supabase/migrations/202612120002_pemantauan_desa.sql` (daftar desa serta laporan Musdes, RKPDes, dan APBDes per desa). Aplikasi membaca tabel dari migrasi ini saat memuat data, sehingga kedua migrasi harus dijalankan **sebelum** versi aplikasi ini dipasang
+   - `supabase/migrations/202612140001_instrumen_monev.sql` (master 90 langkah Instrumen Monev dan catatan realisasinya). Jalankan **sebelum** versi aplikasi ini dipasang karena tabelnya dibaca saat memuat data
+   - `supabase/migrations/202612140002_skor_instrumen.sql` (skor 100/50/0 Instrumen Monev), juga **sebelum** versi aplikasi ini dipasang
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -121,8 +123,8 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 
 | Role | Akses |
 | --- | --- |
-| Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun. Setiap tindakan tercatat atas nama akun tersebut |
-| Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, pengadaan, submenu operasional; menindaklanjuti LHP; mengatur tenggat tahapan, bobot, parameter EWS, tanggal pelantikan KDH, dan daftar desa beserta PD pembinanya; membuka paksa tahapan dengan alasan; menutup warning; mengevaluasi Laporan KSKK PD; mengusulkan penghargaan/sanksi |
+| Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun; mengubah isi, penanggung jawab, frekuensi, dan tenggat langkah instrumen, serta mengoreksi atau menghapus catatannya walaupun sudah terverifikasi. Setiap tindakan tercatat atas nama akun tersebut |
+| Tim Pengendali KSKK | Seluruh OPD; mengubah kegiatan, milestone, pengadaan, submenu operasional; menindaklanjuti LHP; mengatur tenggat tahapan, bobot, parameter EWS, tanggal pelantikan KDH, dan daftar desa beserta PD pembinanya; membuka paksa tahapan dengan alasan; menutup warning; mengevaluasi Laporan KSKK PD; menetapkan skor instrumen; mengusulkan penghargaan/sanksi |
 | Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; mengunggah dan menetapkan SE Penyusunan Renja; membuka Rancangan Akhir Renja PD yang diajukan Bappeda lalu menetapkannya sebagai Renja PD dengan nomor Keputusan Bupati, atau mengembalikannya kepada Kepala PD untuk diperbaiki (tanpa mengunggah berkas); menetapkan dokumen tahapan lain yang ditetapkan Bupati (Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
 | Sekretaris Daerah | Membaca seluruh OPD serta hasil evaluasi, penghargaan, dan sanksi; tidak mengubah data operasional; menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit |
 | Bappeda | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RPJMD, RKPD, LPPD, LAKIP, LKPJ); memverifikasi Renstra PD dan menyiapkan Perbupnya; menerima Data Sektoral PD; memverifikasi Rancangan Akhir Renja PD hasil Forum Konsultasi Publik & Musrenbang lalu mengajukannya kepada Bupati, atau mengembalikannya kepada Kepala PD untuk revisi. Bappeda tidak menetapkan Rancangan Akhir maupun Renja PD |
@@ -131,13 +133,15 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 | Tim Penyusun Renja | Terikat pada satu OPD dan hanya membaca data OPD tersebut; tidak mengubah data operasional atau Laporan KSKK PD; menyusun dan mengajukan Rancangan Awal Renja PD setelah SK Tim Penyusun ditetapkan, sedangkan penetapannya oleh Kepala OPD. Role opsional untuk anggota tim di luar operator |
 | Inspektorat/APIP | Membaca data seluruh OPD dan audit log; mengelola temuan/LHP dan submenu APIP; mereviu RPJMD dan Renstra PD; memverifikasi RKA PD, RKA Perubahan, RUP, dokumen pemilihan, LPPD, dan LAKIP |
 
-Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyatakan temuan LHP selesai. Pengaturan daerah, bobot, dan parameter EWS dapat diubah Admin dan Tim Pengendali. Status notifikasi dibaca disimpan terpisah untuk setiap pengguna.
+Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyatakan temuan LHP selesai. Temuan baru dicatat lewat **Tambah temuan** di halaman APIP; tenggatnya dihitung dari jenisnya (Administratif 30 hari, TGR 60 hari, Rencana Aksi 10 hari kerja tanpa memperhitungkan libur nasional) dan dapat diubah. Paket pengadaan (**Tambah paket** di Pengadaan) dan tonggak capaian (**Tambah tonggak** pada rincian kegiatan) ditambahkan oleh role yang dapat mengubah kegiatannya; paket selalu terkait dengan satu ROK, dan jumlah bobot tonggak satu kegiatan maksimal 100%. Pengaturan daerah, bobot, dan parameter EWS dapat diubah Admin dan Tim Pengendali. Status notifikasi dibaca disimpan terpisah untuk setiap pengguna.
 
 Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaan langsung ke Supabase Data API. Aplikasi browser tidak memegang kredensial istimewa. Halaman Next.js memuat antarmuka; seluruh pembacaan dan penulisan data dilindungi oleh Auth dan RLS.
 
 ## Menu dan Instrumen Monev
 
-Menu samping dibagi menjadi **Ruang Kerja** (Dasbor, Kotak Masuk, Alur Kerja KSKK, Kalender KSKK), **Instrumen Monev**, **Monitoring**, **Evaluasi**, dan **Sistem**. Instrumen Monev berisi sembilan dimensi. Setiap dimensi membuka submenu kelompok langkahnya, 36 kelompok seluruhnya (`/monev/<dimensi>/<kelompok>`, misalnya `/monev/perencanaan-data/renja-pd`), disusul halaman data yang sudah ada: dokumen perencanaan di dimensi 01, SSH sampai APBD Perubahan di 02, pengadaan di 03, PAD/BERPADU di 07, LHP di 08, dan seterusnya. Alamat halaman data tidak berubah. Administrator melihat seluruh halaman data, role lain hanya halaman utamanya.
+Menu samping dibagi menjadi **Ruang Kerja** (Dasbor, Kotak Masuk, Alur Kerja KSKK, Kalender KSKK), **Instrumen Monev**, **Monitoring**, **Evaluasi**, dan **Sistem**. Instrumen Monev berisi sembilan dimensi. Setiap dimensi membuka submenu kelompok langkahnya, 36 kelompok seluruhnya (`/monev/<dimensi>/<kelompok>`, misalnya `/monev/perencanaan-data/renja-pd`), disusul halaman data yang sudah ada: dokumen perencanaan di dimensi 01, SSH sampai APBD Perubahan di 02, pengadaan di 03, PAD/BERPADU di 07, LHP di 08, dan seterusnya. Alamat halaman data tidak berubah.
+
+Administrator melihat seluruh menu. Role lain hanya melihat pekerjaannya: kelompok instrumen dan halaman dokumen tampil bila role itu menjadi penyusun, verifikator, atau penetap tahapannya (tabel `stages`), atau penanggung jawab/pemeriksa langkahnya (tabel `instrument_steps`), sehingga menu ikut berubah bila administrator mengganti penanggung jawab. Modul di luar instrumen per role ditetapkan pada `roleModules` di `src/components/sites/kskk/menu.ts`. Menu hanya menyaring tampilan; hak baca dan tulis tetap ditegakkan RLS. Pengaturan profil tersedia bagi semua akun lewat menu profil di kanan atas.
 
 Halaman kelompok menampilkan langkah instrumen dengan nomor asli, variabel/sub-indikator, bukti, batas waktu, dan target ketepatannya. Dari 173 langkah:
 
@@ -146,11 +150,28 @@ Halaman kelompok menampilkan langkah instrumen dengan nomor asli, variabel/sub-i
 | Dokumennya dicatat pada tahapan pedoman | 58 | Status, tenggat, dan tombol unggah. Dokumennya sama dengan yang tampil di Kalender KSKK dan halaman dokumen, sehingga tidak diunggah dua kali |
 | Tercakup dalam tahapan lain | 18 | "Dicatat bersama tahapan …" dan tautan ke tahapan itu; bukti dan tanggalnya belum dicatat sendiri |
 | Dikerjakan di halaman modulnya | 7 | Tautan ke APIP & LHP atau Evaluasi & Penghargaan |
-| Belum dapat dicatat | 90 | Hanya menampilkan acuan instrumen |
+| Dicatat pada halaman instrumen | 90 | Status catatan dan tombol **Catat realisasi** |
 
-Halaman yang langkahnya tercatat dapat disaring menurut perangkat daerah dan status; akun PD hanya melihat PD-nya sendiri. Tahapan pedoman di luar instrumen tampil sebagai **Tahapan pendukung**. Nomor asli tidak unik (nomor 19 ganda pada APBD Perubahan, satu langkah PAD tanpa nomor, penomoran ulang di APIP), sehingga relasi data memakai ID seperti `D02.04.04`. Batas waktu dan target yang kosong pada lembar Excel ditandai "Perlu konfirmasi". Realisasi per periode (bulanan, triwulan, semester) dan penilaian Indeks KSKK per langkah belum tersedia.
+Sembilan puluh langkah terakhir dicatat pada tabel `instrument_records` mengikuti tiga kolom isian instrumen: realisasi waktu pelaksanaan, realisasi dokumen/bukti, dan keterangan/tindak lanjut, beserta berkasnya. Alurnya Dilaporkan → Terverifikasi, atau Dikembalikan dengan catatan wajib. Penanggung jawab mencatat dan pemeriksa memverifikasi setelah buktinya diunggah; langkah PD umumnya diperiksa Kepala PD, SPIP oleh Inspektorat, target PAD oleh BPKAD/TAPD, dan langkah se-kabupaten oleh Tim Pengendali. Langkah triwulan, semester, caturwulan, dan bulanan dicatat per periode; langkah PBJ per paket pekerjaan dan Pertanggungjawaban APBDes per desa. Catatan yang menunggu pemeriksaan, dikembalikan, atau mendekati tenggat tampil di Kotak Masuk.
 
-Isi langkah berada di `src/lib/kskk/monev-steps.json`; dimensi, kelompok, dan kaitannya dengan tahapan berada di `src/lib/kskk/monev-catalog.ts`.
+Isi 90 langkah itu disimpan di tabel `instrument_steps` dan diubah Administrator lewat tombol **Ubah** pada barisnya: nama, variabel, bukti, target, batas waktu, penanggung jawab, pemeriksa, cakupan, frekuensi, objek, dan tanggal tenggat. Langkah yang tidak berlaku dapat dinonaktifkan. Cakupan, frekuensi, objek, dan siklus terkunci setelah langkahnya dicatat. Penanggung jawab awal mengikuti kolom Penanggung Jawab pada pedoman; pemeriksanya ditetapkan dalam migrasi dan perlu dikonfirmasi Tim Pengendali. Tanggal tenggat hanya diisi bila instrumen menyebut tanggal dan tahunnya dengan pasti; tenggat SPIP, misalnya, tidak menyebut tahun sehingga belum dihitung terlambat.
+
+Halaman dapat disaring menurut perangkat daerah dan status; akun PD hanya melihat PD-nya sendiri. Tahapan pedoman di luar instrumen tampil sebagai **Tahapan pendukung**. Nomor asli tidak unik (nomor 19 ganda pada APBD Perubahan, satu langkah PAD tanpa nomor, penomoran ulang di APIP), sehingga relasi data memakai ID seperti `D02.04.04`. Batas waktu dan target yang kosong pada lembar Excel ditandai "Perlu konfirmasi".
+
+### Skor dan rekap sembilan dimensi
+
+Tab **Rekap Instrumen Monev** pada Evaluasi (`/evaluasi?tab=rekap`) menampilkan nilai setiap perangkat daerah pada tahun kerja aktif. Memilih satu unit membuka rekap sembilan dimensinya (rata-rata kecepatan, rata-rata ketepatan, nilai dimensi, kategori, dan jumlah indikator yang sudah dinilai), dan memilih satu dimensi membuka lembar penilaiannya. Rekap dapat diunduh sebagai CSV.
+
+- Tim Pengendali (dan Administrator) menetapkan skornya; PD membaca skornya sendiri, Bupati dan Sekda membaca semuanya. Skor disimpan di tabel `instrument_scores` beserta riwayatnya.
+- **Kecepatan**: 100 tepat waktu, 50 terlambat sampai 7 hari kalender, 0 lebih dari itu. **Ketepatan**: 100 bukti lengkap dan sesuai, 50 sebagian, 0 tidak ada; di bawah 100 wajib bercatatan.
+- **Isi dari saran** mengisi skor yang dapat dihitung dari tanggal penetapan dokumen atau realisasi terverifikasi terhadap tenggat yang pasti, dan 0 untuk dokumen yang belum ada lebih dari 7 hari setelah tenggat. Ketepatan tidak pernah disarankan 100 hanya karena berkas sudah diunggah. Saran baru tersimpan setelah pemeriksa menekan **Simpan penilaian**.
+- Langkah berkala dinilai per periode dan langkah PBJ atau desa per catatannya; rata-ratanya dihitung sebagai satu indikator. Langkah yang tidak berlaku dikeluarkan dari penyebut dengan alasan wajib.
+- 47 langkah se-kabupaten (RPJMD, RKPD, APBD, LKPD, dan sebagainya) dinilai sekali pada unit **Kabupaten** dan tidak masuk nilai PD; 126 langkah lainnya dinilai per PD.
+- Kategori: ≥85 Sangat Baik, ≥70 Baik, ≥55 Cukup, ≥40 Kurang, di bawahnya Sangat Kurang. Yang belum dinilai ditulis **Belum Dinilai**, bukan nol, dan nilai dengan indikator yang belum lengkap diberi keterangan sementara.
+
+Tiga hal belum ditetapkan instrumen dan menunggu keputusan Tim Pengendali: bobot kecepatan dan ketepatan (sementara 50:50), satuan 7 hari (sementara hari kalender), dan cara menghitung nilai keseluruhan. Lembar Sampul menyebut rata-rata seluruh indikator (metode A), sedangkan lembar Rekap merata-ratakan sembilan dimensi (metode B), sehingga keduanya ditampilkan. Nilai ini terpisah dari Nilai KSKK pada Laporan KSKK PD dan tidak otomatis menjadi dasar penghargaan atau sanksi. Perhitungannya berada di `src/lib/kskk/monev-score.ts`.
+
+Teks asli 173 langkah berada di `src/lib/kskk/monev-steps.json` (untuk 90 langkah di atas, isi pada database yang ditampilkan); dimensi, kelompok, dan kaitannya dengan tahapan berada di `src/lib/kskk/monev-catalog.ts`.
 
 ## Alur kerja KSKK
 
@@ -171,7 +192,7 @@ Halaman dokumen berikut memakai jendela dokumen dan gerbang yang sama. APBD Peru
 - **Dokumen Data Sektoral** (`section=data-sektoral`): 7 langkah dari rencana dan metadata sampai penyerahan dataset ke Bappeda dan Kominfo, untuk tahun anggaran berjalan.
 - **Musdes & APBDes** (`section=desa`): matriks desa × 7 langkah (Musdes, RKPDes, rancangan APBDes, pembahasan BPD, evaluasi Camat, Perdes, Perkades). Pemerintah desa tidak memiliki akun. Tim Pengendali mengisi daftar desa (dapat ditempel dari Excel, satu desa per baris "Nama desa, Kecamatan") beserta PD pembinanya. Kepala/Operator PD pembina mencatat tanggal, nomor dokumen, dan bukti tiap langkah secara berurutan; Kepala PD memverifikasi atau mengembalikannya dengan catatan. Keterlambatan dihitung dari tanggal pelaksanaan, bukan tanggal pencatatan. Kalender, kotak masuk, dan daftar tenggat meringkasnya per langkah ("12/30 desa dilaporkan"). Data dapat diekspor ke CSV.
 
-Dokumen pada halaman ini dapat berupa PDF, JPG, PNG, DOCX, atau XLSX. Timeline Penganggaran di Alur Kerja tetap berisi SSH, KUA-PPAS, RKA, APBD, dan DPA tahun berikutnya. Langkah RKPD Perubahan, Renja Perubahan, dan Pertanggungjawaban APBDes sudah tampil di submenu instrumen, tetapi dokumennya belum dapat dicatat.
+Dokumen pada halaman ini dapat berupa PDF, JPG, PNG, DOCX, atau XLSX. Timeline Penganggaran di Alur Kerja tetap berisi SSH, KUA-PPAS, RKA, APBD, dan DPA tahun berikutnya. Langkah RKPD Perubahan, Renja Perubahan, dan Pertanggungjawaban APBDes dicatat di submenu instrumennya masing-masing, bukan sebagai dokumen tahapan, sehingga tidak tampil di Kalender KSKK.
 
 Kalender, kotak masuk, daftar tenggat, dan dashboard memakai **tahun kerja**, yaitu tahun saat pekerjaan dilakukan, dan hanya menampilkan tahun anggaran aktif di Pengaturan. Dashboard tahapan Renja PD, RKPD, dan penganggaran menampilkan TA berikutnya yang disusun pada tahun kerja tersebut; Evaluasi menampilkan periode tahun anggaran aktif. Pada tahun kerja 2027 seluruh tenggat jatuh di 2027: perencanaan dan penganggaran untuk TA 2028 (SE Bupati 1 Feb 2027 sampai Penetapan Renja PD 30 Jul 2027), pelaksanaan TA 2027, dan pelaporan TA 2026. Setiap baris kalender mencantumkan siklus TA-nya, dan judul dokumen memakai TA siklus tersebut.
 
@@ -208,10 +229,12 @@ Pada basis data yang memakai data contoh, pemeriksaan EWS pertama akan membuat w
 | `settings` | Identitas daerah, tahun anggaran, tanggal pelantikan KDH, bobot scorecard, parameter EWS, batas kirim laporan |
 | `stages`, `stage_documents`, `stage_unlocks` | Kalender tahapan pedoman, dokumen tahapan per tahun (atau periode KDH)/OPD beserta riwayatnya, dan pembukaan paksa |
 | `villages`, `village_progress` | Daftar desa dengan PD pembinanya, dan laporan Musdes, RKPDes, serta APBDes per desa, langkah, dan tahun |
+| `instrument_steps`, `instrument_records` | Master 90 langkah instrumen yang tidak memiliki tahapan sendiri, dan catatan realisasinya per PD, tahun, periode, dan objek |
+| `instrument_scores` | Skor kecepatan dan ketepatan 173 langkah per unit dan tahun kerja |
 | `kskk_reports`, `kskk_decisions` | Laporan KSKK PD bulanan dan usulan/penetapan penghargaan atau sanksi |
 | `ews_runs` | Penanda pemeriksaan EWS harian |
 | `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |
-| `evidence` | Metadata berkas yang merujuk pada kegiatan, LHP, dokumen tahapan, laporan, keputusan, atau laporan desa |
+| `evidence` | Metadata berkas yang merujuk pada kegiatan, LHP, dokumen tahapan, laporan, keputusan, laporan desa, atau catatan instrumen |
 | `audit_logs` | Catatan perubahan dengan identitas pelaku, waktu, dan nilai sebelum/sesudah |
 
 Supabase menyediakan REST API `/rest/v1/<tabel>`. Aplikasi menggunakan SDK pada `src/lib/supabase/repository.ts` dan RPC `kskk_apply_changes` untuk menyimpan perubahan secara atomik. RPC berjalan sebagai pengguna pemanggil sehingga RLS tetap berlaku. Kolom `version` mendeteksi konflik penyimpanan; bila konflik terjadi, muat ulang data sebelum mencoba lagi. Penulisan, validasi rentang persentase/tanggal/anggaran, dan audit berada di database.

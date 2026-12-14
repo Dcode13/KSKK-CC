@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
-import { mockSupabase, renjaStages, signIn, stage, stageDocument, tables } from "./support/supabase-mock";
+import { instrumentStep, mockSupabase, renjaStages, signIn, stage, stageDocument, tables } from "./support/supabase-mock";
 
 const opd = organizations.filter((o) => ["pupr", "pendidikan"].includes(o.id));
 const admin = {
@@ -21,6 +21,10 @@ test("the sidebar opens every dimension with its submenus next to the pages that
     opd,
     stages: [...renjaStages, ...budgetStages],
     stage_documents: [stageDocument("se", "se-renja", null, { approvedAt: "2026-01-28T00:00:00Z" })],
+    instrument_steps: [
+      instrumentStep("D01.04.05", "Penyusunan Rancangan Renja PD Perubahan", { dueMonth: 5, dueDay: 15 }),
+      instrumentStep("D01.04.06", "Penetapan Renja PD Perubahan"),
+    ],
   });
   const { errors } = await mockSupabase(page, { ...admin, data });
   await signIn(page, admin.email);
@@ -54,7 +58,9 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   await expect(steps.locator("td:first-child")).toHaveText(["24", "25", "26", "27", "28", "29"]);
   await expect(steps.locator(".monev-part")).toHaveText(["Renja PD", "Renja PD Perubahan"]);
   await expect(page.getByRole("table").last()).toContainText("Penetapan SOP Penyusunan Renja PD");
-  await expect(page.getByRole("row", { name: /^28 / })).toContainText("Belum ada pencatatan");
+  // Langkah tanpa tahapan dicatat pada tabel instrumen; tenggatnya dari master.
+  await expect(page.getByRole("row", { name: /^28 / })).toContainText("0/2 PD dilaporkan");
+  await expect(page.getByRole("row", { name: /^28 / })).toContainText("15 Mei 2026 · TA 2026");
   // Dokumen yang sama dengan halaman Dokumen Perencanaan, termasuk riwayatnya.
   const letter = page.getByRole("row", { name: /^24 SE Bupati Penyusunan Renja PD/ });
   await expect(letter).toContainText("Ditetapkan");
@@ -68,8 +74,8 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   // Saringan status menyisakan langkah yang cocok.
   await page.getByLabel("Status", { exact: true }).selectOption({ label: "Selesai" });
   await expect(steps.locator("td:first-child")).toHaveText(["24"]);
-  await page.getByLabel("Status", { exact: true }).selectOption({ label: "Belum ada pencatatan" });
-  await expect(steps.locator("td:first-child")).toHaveText(["28", "29"]);
+  await page.getByLabel("Status", { exact: true }).selectOption({ label: "Belum selesai" });
+  await expect(steps.locator("td:first-child")).toHaveText(["25", "26", "27", "28", "29"]);
 
   // Halaman lama tetap terbuka dan menandai dimensi barunya.
   await nav.getByRole("link", { name: "Dokumen Perencanaan" }).click();
@@ -119,6 +125,10 @@ test("a PD operator works from the submenu on its own documents only", async ({ 
       stageDocument("sop", "sop-rkpd-renja", null),
       stageDocument("sk", "sk-tim-renja-pd", "pupr"),
     ],
+    instrument_steps: [
+      instrumentStep("D06.01.01", "Perencanaan Pengadaan BMD"),
+      instrumentStep("D07.03.01", "Identifikasi & Pemetaan Potensi PAD Baru"),
+    ],
   });
   const { saved, errors } = await mockSupabase(page, {
     email: "pupr@example.test",
@@ -160,10 +170,8 @@ test("a PD operator works from the submenu on its own documents only", async ({ 
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/kotak-masuk");
 
-  // Kelompok tanpa pencatatan menjelaskan keadaannya dan menautkan data yang ada.
+  // Halaman data terkait tetap terjangkau dari kelompoknya dan menandai dimensinya.
   await page.goto("/monev/pad/ekstensifikasi");
-  await expect(page.getByText("Realisasi langkah ini belum dapat dicatat di aplikasi")).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
   await expect(page.getByRole("row", { name: /^— Identifikasi & Pemetaan Potensi PAD Baru/ })).toBeVisible();
   await page.getByRole("navigation", { name: "Akses terkait" }).getByRole("link", { name: "Pemanfaatan Aset" }).click();
   await expect(page).toHaveURL("/opd?section=pemanfaatan-aset");

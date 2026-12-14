@@ -51,6 +51,13 @@ import { EvidenceFiles } from "./evidence";
 import { CalendarPage, InboxPage, WorkflowPage } from "./workflow";
 import { EvaluationPage, aspects } from "./evaluation";
 import {
+  FindingForm,
+  MilestoneForm,
+  PackageForm,
+  ownActivities,
+  packageStages as stages,
+} from "./entries";
+import {
   Field,
   KPIs,
   Modal,
@@ -621,7 +628,10 @@ function ActivityDetail({
   const { state, setState, notify, session, saving } = useStore();
   const editable = operational(session);
   const [tab, setTab] = useState("Ringkasan"),
-    [edit, setEdit] = useState(false);
+    [edit, setEdit] = useState(false),
+    // Tonggak yang sedang diisi: "baru" atau ID tonggak yang diubah.
+    [milestone, setMilestone] = useState<string | null>(null);
+  const milestones = state.milestones.filter((m) => m.activityId === a.id);
   if (edit) return <ActivityForm activity={a} onClose={() => setEdit(false)} />;
   const update = (patch: Partial<Activity>) =>
     setState((s) => ({
@@ -691,10 +701,20 @@ function ActivityDetail({
         </>
       )}
       {tab === "Tonggak Capaian" && (
-        <Table headers={["Tonggak Capaian", "Tenggat", "Bobot", "Target", "Aktual"]}>
-          {state.milestones
-            .filter((m) => m.activityId === a.id)
-            .map((m) => (
+        <>
+          <div className="village-list-head">
+            <h3>
+              Total bobot {percent(milestones.reduce((sum, m) => sum + m.weight, 0))}
+            </h3>
+            {editable && (
+              <button className="btn primary" onClick={() => setMilestone("baru")}>
+                <Plus size={15} />
+                Tambah tonggak
+              </button>
+            )}
+          </div>
+          <Table headers={["Tonggak Capaian", "Tenggat", "Bobot", "Target", "Aktual", ""]}>
+            {milestones.map((m) => (
               <tr key={m.id}>
                 <td>{m.name}</td>
                 <td>{date(m.deadline)}</td>
@@ -728,9 +748,36 @@ function ActivityDetail({
                   />
                   %
                 </td>
+                <td>
+                  {editable && (
+                    <button
+                      className="text-btn"
+                      aria-label={`Ubah tonggak ${m.name}`}
+                      onClick={() => setMilestone(m.id)}
+                    >
+                      <Pencil size={12} />
+                      Ubah
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
-        </Table>
+            {!milestones.length && (
+              <tr>
+                <td colSpan={6} className="empty">
+                  Belum ada tonggak capaian untuk kegiatan ini.
+                </td>
+              </tr>
+            )}
+          </Table>
+          {milestone && (
+            <MilestoneForm
+              activity={a}
+              item={milestones.find((m) => m.id === milestone)}
+              onClose={() => setMilestone(null)}
+            />
+          )}
+        </>
       )}
       {tab === "Perbarui Progres" && (
         <form
@@ -833,16 +880,6 @@ function ActivityDetail({
     </Modal>
   );
 }
-const stages = [
-  "RUP",
-  "KAK",
-  "HPS",
-  "Tender",
-  "Kontrak",
-  "Mobilisasi",
-  "Pelaksanaan",
-  "Serah Terima",
-];
 function ControlModule({ module }: { module: string }) {
   const { getOPD } = useOrganizations();
   const { state, setState, notify, session, saving } = useStore();
@@ -857,12 +894,17 @@ function ControlModule({ module }: { module: string }) {
   const [query, setQuery] = useState(params.get("q") || ""),
     [unit, setUnit] = useState(""),
     [status, setStatus] = useState(""),
-    [detail, setDetail] = useState<string | null>(null);
+    [detail, setDetail] = useState<string | null>(null),
+    [form, setForm] = useState<"baru" | "ubah" | null>(null);
   const warning = module === "early-warning",
     apip = module === "apip";
   const selectedWarning = state.warnings.find((x) => x.id === detail),
     selectedPackage = state.procurement.find((x) => x.id === detail),
     selectedLhp = state.lhp.find((x) => x.id === detail);
+  // Temuan hanya dibuat dan diubah Inspektorat atau Administrator (private.guard_lhp).
+  const findingAuthor = ["Admin KSKK", "Inspektorat/APIP"].includes(session?.role ?? "");
+  const canAdd = apip ? findingAuthor : !warning && operational(session);
+  const noActivity = !apip && !ownActivities(state, session).length;
   const active = state.warnings.filter((w) => !w.resolved);
   const counts = warning
     ? [
@@ -932,7 +974,22 @@ function ControlModule({ module }: { module: string }) {
   );
   return (
     <>
-      <Heading module={module} />
+      <Heading
+        module={module}
+        actions={
+          canAdd && (
+            <button
+              className="btn primary"
+              disabled={noActivity}
+              title={noActivity ? "Buat ROK kegiatannya dahulu di Perencanaan" : ""}
+              onClick={() => setForm("baru")}
+            >
+              <Plus size={15} />
+              {apip ? "Tambah temuan" : "Tambah paket"}
+            </button>
+          )
+        }
+      />
       <div className="five-kpis">
         <KPIs items={counts} />
       </div>
@@ -1331,6 +1388,7 @@ function ControlModule({ module }: { module: string }) {
             </div>
           </div>
           <form
+            key={selectedPackage.version}
             onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -1370,6 +1428,12 @@ function ControlModule({ module }: { module: string }) {
               />
             </Field>
             <div className="form-actions">
+              {canAdd && (
+                <button type="button" className="btn" onClick={() => setForm("ubah")}>
+                  <Pencil size={15} />
+                  Ubah data paket
+                </button>
+              )}
               <button className="btn primary" disabled={!editable || saving}>
                 Simpan Tahapan
               </button>
@@ -1440,6 +1504,12 @@ function ControlModule({ module }: { module: string }) {
               </select>
             </Field>
             <div className="form-actions">
+              {findingAuthor && (
+                <button type="button" className="btn" onClick={() => setForm("ubah")}>
+                  <Pencil size={15} />
+                  Ubah data temuan
+                </button>
+              )}
               <button className="btn primary" disabled={!editable || saving}>
                 Simpan Tindak Lanjut
               </button>
@@ -1447,6 +1517,18 @@ function ControlModule({ module }: { module: string }) {
           </form>
         </Modal>
       )}
+      {form &&
+        (apip ? (
+          <FindingForm
+            item={form === "ubah" ? selectedLhp : undefined}
+            onClose={() => setForm(null)}
+          />
+        ) : (
+          <PackageForm
+            item={form === "ubah" ? selectedPackage : undefined}
+            onClose={() => setForm(null)}
+          />
+        ))}
     </>
   );
 }

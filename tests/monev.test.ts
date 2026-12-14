@@ -4,7 +4,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createDatabase } from "./support/database";
 import source from "../docs/prd/monev-kskk/katalog-indikator.json";
 import sectionData from "../src/components/sites/kskk/section-data.json";
-import { menuFor, placeOf, visiblePages } from "../src/components/sites/kskk/menu";
+import { menuFor, placeOf, visiblePages, type MenuSource } from "../src/components/sites/kskk/menu";
 import { instrumentDeadline, stageRecord } from "../src/lib/kskk/monev";
 import {
   dimensions,
@@ -15,11 +15,14 @@ import {
   recordedIn,
   type MonevStep,
 } from "../src/lib/kskk/monev-catalog";
+import { roles } from "../src/lib/supabase/types";
 import stepsByGroup from "../src/lib/kskk/monev-steps.json";
-import { cycleFor, stageDeadline } from "../src/lib/kskk/workflow";
+import { cycleFor, inbox, instrumentSummary, periodsOf, stageDeadline } from "../src/lib/kskk/workflow";
 import {
   emptyState,
   type AppState,
+  type InstrumentRecord,
+  type InstrumentStep,
   type Profile,
   type Role,
   type Stage,
@@ -32,8 +35,17 @@ const groups = dimensions.flatMap((dimension) =>
 const catalog: Record<string, MonevStep[]> = stepsByGroup;
 const steps = Object.values(catalog).flat();
 const step = (id: string) => steps.find((s) => s.id === id)!;
+let menuSource: MenuSource;
+before(async () => {
+  const db = await createDatabase();
+  menuSource = {
+    stages: (await db.query<Stage>("select * from public.stages")).rows,
+    instrumentSteps: (await db.query<InstrumentStep>("select * from public.instrument_steps order by id")).rows,
+  };
+  await db.close();
+});
 const links = (role: Role) =>
-  menuFor(role).flatMap((section) =>
+  menuFor(role, menuSource).flatMap((section) =>
     section.items.flatMap((item) => [
       ...(item.href ? [item.href] : []),
       ...(item.blocks ?? []).flatMap((block) => block.links.map((link) => link.href)),
@@ -245,41 +257,128 @@ test("five-year and village stages are read from their own cycle and reports", (
   assert.equal(stageRecord(data, operator, "musdes", "dikbud", "2027-10-16")?.waiting, true);
 });
 
-test("the sidebar lists every submenu once and keeps every page that existed before", () => {
-  const instrument = groups.map(({ href }) => href);
-  for (const role of ["Admin KSKK", "Operator OPD", "Pimpinan Daerah"] as const) {
+test("every step is recorded in exactly one place and the master repeats the instrument text", () => {
+  const { instrumentSteps } = menuSource;
+  const elsewhere = [recordedIn, partOfStage, handledAt].flatMap(Object.keys);
+  assert.equal(instrumentSteps.length, 90);
+  assert.deepEqual([...elsewhere, ...instrumentSteps.map((s) => s.id)].sort(), steps.map((s) => s.id).sort());
+  for (const s of instrumentSteps) {
+    const original = step(s.id);
+    assert.deepEqual(
+      [s.no, s.name, s.variable, s.evidence, s.deadline, s.target],
+      [original.no, original.name, original.variable, original.evidence, original.deadline, original.target],
+      s.id,
+    );
+    // Tenggat yang pasti pada teks instrumen sama dengan tenggat yang dihitung dari master.
+    const due = instrumentDeadline(s.deadline, "2027");
+    const year = cycleFor(s, "2027");
+    if (due) assert.deepEqual({ date: stageDeadline(s, year), year }, due, s.id);
+  }
+});
+
+test("the administrator keeps every page and each role sees only the groups it works on", () => {
+  const admin = links("Admin KSKK");
+  assert.equal(new Set(admin).size, admin.length);
+  assert.deepEqual(admin.filter((href) => href.startsWith("/monev/")), groups.map(({ href }) => href));
+  assert.deepEqual(Object.keys(sectionData).filter((href) => !admin.includes(href)), []);
+
+  const instrument = (role: Role) =>
+    links(role).filter((href) => href.startsWith("/monev/")).map((href) => href.slice("/monev/".length));
+  const workspace = ["/dashboard", "/kotak-masuk", "/alur-kerja", "/kalender"];
+  for (const role of roles) {
     const hrefs = links(role);
     assert.equal(new Set(hrefs).size, hrefs.length, role);
-    assert.deepEqual(hrefs.filter((href) => href.startsWith("/monev/")), instrument, role);
-    assert.deepEqual(
-      menuFor(role).map((section) => section.label),
-      ["Ruang Kerja", "Instrumen Monev", "Monitoring", "Evaluasi", "Sistem"],
-    );
+    assert.deepEqual(hrefs.slice(0, 4), workspace, role);
+    if (role !== "Admin KSKK") assert.ok(instrument(role).length < groups.length, role);
   }
-  const admin = links("Admin KSKK");
-  assert.deepEqual(Object.keys(sectionData).filter((href) => !admin.includes(href)), []);
-  const operator = links("Operator OPD");
-  for (const href of [
-    "/dashboard",
-    "/kotak-masuk",
-    "/alur-kerja",
-    "/kalender",
-    "/perencanaan",
-    "/perencanaan?section=dokumen-perencanaan",
-    "/perencanaan?section=rpjmd-renstra",
-    "/perencanaan?section=apbd-perubahan",
-    "/perencanaan?section=data-sektoral",
-    "/perencanaan?section=desa",
-    "/monitoring",
-    "/early-warning",
-    "/pengadaan",
-    "/apip",
-    "/opd",
-    "/scorecard",
-    "/laporan",
-    "/pengaturan",
-  ])
-    assert.ok(operator.includes(href), href);
+  assert.deepEqual(instrument("Sekretaris Daerah"), ["perencanaan-data/rkpd", "pelaporan/evaluasi-kskk"]);
+  assert.deepEqual(instrument("BPKAD/TAPD"), [
+    "penganggaran/ssh-reguler",
+    "penganggaran/ssh-perubahan",
+    "penganggaran/kua-ppas-apbd",
+    "penganggaran/apbd-perubahan",
+    "pad/target",
+    "pelaporan/lkpd",
+  ]);
+  assert.ok(instrument("Inspektorat/APIP").includes("apip/spip"));
+  for (const href of ["pelayanan-publik/transparansi", "manajemen-asn/sistem-merit", "pbj/kontrak"]) {
+    assert.ok(instrument("Operator OPD").includes(href), href);
+    for (const role of ["Inspektorat/APIP", "Bappeda", "Pimpinan Daerah", "Tim Pengendali KSKK"] as const)
+      assert.ok(!instrument(role).includes(href), `${role} ${href}`);
+  }
+  assert.ok(!instrument("Operator OPD").includes("perencanaan-data/rpjmd"));
+  assert.ok(links("Operator OPD").includes("/monitoring"));
+  for (const role of ["Operator OPD", "Bappeda", "Pimpinan Daerah"] as const)
+    assert.ok(!links(role).includes("/pengaturan"), role);
+  assert.ok(links("Tim Pengendali KSKK").includes("/pengaturan"));
+});
+
+test("the sidebar follows the responsible role set by the administrator", () => {
+  const spip = "/monev/apip/spip";
+  const moved = {
+    ...menuSource,
+    instrumentSteps: menuSource.instrumentSteps.map((s) =>
+      s.groupId === "D04.01" ? { ...s, approver: "BAPPEDA" as const } : s.groupId === "D08.02" ? { ...s, active: false } : s,
+    ),
+  };
+  const hrefs = (role: Role) =>
+    menuFor(role, moved).flatMap((s) => s.items.flatMap((i) => (i.blocks ?? []).flatMap((b) => b.links.map((l) => l.href))));
+  assert.ok(hrefs("Bappeda").includes("/monev/pelayanan-publik/transparansi"));
+  assert.ok(!hrefs("Inspektorat/APIP").includes(spip));
+  assert.ok(hrefs("Admin KSKK").includes(spip));
+});
+
+const entry = (patch: Partial<InstrumentRecord> & Pick<InstrumentRecord, "id" | "stepId">): InstrumentRecord => ({
+  year: "2027",
+  opdId: "pupr",
+  period: "",
+  object: "",
+  completedOn: "2027-01-05",
+  document: "Dokumen",
+  note: "",
+  status: "Dilaporkan",
+  reviewNote: "",
+  history: [],
+  evidence: [],
+  ...patch,
+});
+test("instrument status counts every PD and period, and packages are not counted as missing periods", () => {
+  const find = (id: string) => menuSource.instrumentSteps.find((s) => s.id === id)!;
+  assert.deepEqual(
+    (["tahunan", "semester", "caturwulan", "triwulan", "bulanan"] as const).map((f) => periodsOf(f).length),
+    [1, 2, 3, 4, 12],
+  );
+  const data = state({
+    instrumentSteps: menuSource.instrumentSteps,
+    instrumentRecords: [
+      entry({ id: "t1", stepId: "D04.01.05", period: "T1", status: "Terverifikasi" }),
+      entry({ id: "t2", stepId: "D04.01.05", period: "T2" }),
+      entry({ id: "p1", stepId: "D03.04.04", period: "03", object: "Jalan A", status: "Terverifikasi" }),
+      entry({ id: "h", stepId: "D03.06.02", status: "Dikembalikan" }),
+    ],
+  });
+  const kepala = profile("Kepala OPD", "pupr");
+  const quarterly = instrumentSummary(data, kepala, find("D04.01.05"), "pupr", "2027-04-01");
+  assert.deepEqual(
+    [quarterly.slots.length, quarterly.reported, quarterly.verified, quarterly.done, quarterly.waiting],
+    [4, 2, 1, false, true],
+  );
+  assert.equal(instrumentSummary(data, kepala, find("D04.01.05"), "", "2027-04-01").slots.length, 8);
+  assert.equal(instrumentSummary(data, kepala, find("D03.04.04"), "pupr", "2027-04-01").done, true);
+  // Catatan yang dikembalikan tetap dihitung terlambat setelah tenggat 1 Maret.
+  const returned = instrumentSummary(data, kepala, find("D03.06.02"), "pupr", "2027-03-02");
+  assert.deepEqual([returned.deadline, returned.late, returned.done], ["2027-03-01", true, false]);
+
+  const items = (p: Profile, today = "2027-03-02") =>
+    inbox(data, p, today).filter((i) => i.key.startsWith("instrumen-")).map((i) => [i.key, i.href]);
+  assert.ok(items(kepala).some(([key, href]) =>
+    key === "instrumen-periksa-D04.01.05" && href === "/monev/pelayanan-publik/transparansi?step=D04.01.05"));
+  assert.ok(items(kepala).some(([key]) => key === "instrumen-revisi-D03.06.02"));
+  // Pengajuan SK penerima bertenggat 1 April: ditagih mulai 30 hari sebelumnya.
+  assert.ok(items(kepala).some(([key]) => key === "instrumen-catat-2027-D03.06.03"));
+  assert.ok(!items(kepala, "2027-02-01").some(([key]) => key === "instrumen-catat-2027-D03.06.03"));
+  assert.deepEqual(items(profile("Pimpinan Daerah")), []);
+  assert.deepEqual(items(profile("Admin KSKK")), []);
 });
 
 test("the Renja drafting team sees only the Renja submenu", () => {
@@ -300,7 +399,7 @@ test("the Renja drafting team sees only the Renja submenu", () => {
 
 test("every page is placed under the menu that covers it", () => {
   const place = (role: Role, href: string, module: string) => {
-    const found = placeOf(role, href, module);
+    const found = placeOf(menuFor(role, menuSource), href, module);
     return found && `${found.section.label} > ${found.item.label}`;
   };
   const spip = "/monev/apip/spip";
@@ -309,6 +408,7 @@ test("every page is placed under the menu that covers it", () => {
   // Halaman data yang dibuka operator dari "Akses terkait" tetap menandai dimensinya.
   assert.equal(place("Operator OPD", "/monitoring?section=target-pad", "monitoring"), "Instrumen Monev > Optimalisasi PAD");
   assert.equal(place("Operator OPD", "/laporan?section=kinerja", "laporan"), "Evaluasi > Laporan");
-  assert.equal(place("Operator OPD", "/opd?section=master-opd", "opd"), "Sistem > Perangkat Daerah");
+  assert.equal(place("Tim Pengendali KSKK", "/opd?section=master-opd", "opd"), "Sistem > Perangkat Daerah");
+  assert.equal(place("Operator OPD", "/opd?section=master-opd", "opd"), null);
   assert.equal(place("Tim Penyusun Renja", "/pengadaan", "pengadaan"), null);
 });

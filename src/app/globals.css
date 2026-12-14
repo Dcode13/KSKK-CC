@@ -5481,6 +5481,199 @@ td.wrap {
   line-height: 1.4;
   display: block;
 }
+/* Catatan langkah instrumen */
+.monev-table .planning-action .text-btn + .text-btn {
+  margin-left: 12px;
+}
+.instrument-facts dd,
+.instrument-facts p,
+.instrument-evidence {
+  white-space: pre-line;
+}
+.instrument-facts dd small {
+  color: #748397;
+  margin-top: 2px;
+  font-weight: 400;
+  display: block;
+}
+.instrument-back {
+  margin-bottom: 14px;
+}
+.instrument-active {
+  align-items: center;
+  gap: 9px;
+  margin: 4px 0 12px;
+  font-size: 13px;
+  display: flex;
+}
+.monev-table td > small.monev-score {
+  color: var(--navy);
+  border-top: 1px solid #edf1f5;
+  margin-top: 10px;
+  padding-top: 8px;
+  font-weight: 600;
+}
+/* Rekap Instrumen Monev dan lembar penilaian 100/50/0 */
+.badge-cukup {
+  color: #a9761b;
+  background: #fdf5e3;
+}
+.badge-kurang,
+.badge-sangat-kurang {
+  color: #d25e6a;
+  background: #fdeef0;
+}
+.badge-belum-dinilai,
+.badge-tidak-berlaku {
+  color: #5f7286;
+  background: #eef2f6;
+}
+.recap-table,
+.recap-sheet {
+  margin-bottom: 14px;
+}
+.recap-table tr.recap-total td {
+  background: #f5f8fb;
+}
+.recap-table th,
+.recap-table td {
+  padding-left: 12px;
+  padding-right: 8px;
+}
+.recap-table th:first-child,
+.recap-table td:first-child {
+  padding-left: 18px;
+}
+.recap-sheet th {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.recap-sheet th:first-child {
+  padding-left: 18px;
+}
+.recap-sheet .panel-heading .text-btn {
+  margin-bottom: 8px;
+}
+.recap-sheet td {
+  vertical-align: top;
+  white-space: normal;
+  padding: 12px 10px;
+}
+.recap-sheet td:first-child {
+  min-width: 230px;
+  max-width: 300px;
+  padding-left: 18px;
+}
+.recap-sheet td:nth-child(2) {
+  min-width: 190px;
+  max-width: 270px;
+}
+.recap-sheet td small {
+  line-height: 1.5;
+  display: block;
+}
+.recap-sheet td .text-btn {
+  text-align: left;
+  margin: 6px 12px 0 0;
+}
+.recap-sheet td select,
+.recap-sheet td textarea {
+  color: #35495e;
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 5px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.recap-sheet td select {
+  width: 168px;
+}
+.recap-sheet td select:disabled {
+  color: #8a96a5;
+  background: #f4f6f9;
+}
+.recap-sheet td textarea {
+  resize: vertical;
+  width: 210px;
+}
+.recap-sheet td textarea[aria-invalid="true"] {
+  border-color: #d25e6a;
+}
+.recap-sheet tr.monev-part th {
+  color: var(--navy);
+  text-align: left;
+  letter-spacing: 0;
+  text-transform: none;
+  background: #f2f6fa;
+  padding: 9px 18px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.recap-sheet td > b {
+  display: block;
+}
+.recap-sheet .panel-heading .row-actions {
+  flex-wrap: wrap;
+}
+.recap-sheet tr.recap-step td {
+  border-bottom: 0;
+}
+.recap-sheet tr.recap-part td:first-child {
+  color: #475a70;
+  padding-left: 34px;
+}
+.recap-sheet tr.recap-changed td {
+  background: #fffaf0;
+}
+.recap-criteria {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.recap-criteria summary {
+  color: #2f5f8a;
+  cursor: pointer;
+}
+.recap-criteria p {
+  color: #5f7286;
+  white-space: pre-line;
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+.recap-exclude {
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  display: flex;
+}
+.recap-save {
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 8px;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  display: flex;
+  position: sticky;
+  bottom: 14px;
+  box-shadow: 0 6px 22px rgb(35 60 90 / 14%);
+}
+.recap-save > span {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .recap-save {
+    flex-wrap: wrap;
+  }
+  .recap-save > span {
+    width: 100%;
+  }
+}
 /* Musdes & APBDes: matriks desa × langkah dan daftar desa */
 .filters input {
   color: #475a70;

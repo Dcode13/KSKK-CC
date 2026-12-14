@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import seed from "../../src/components/sites/kskk/seed.json";
+import instrument from "../../src/lib/kskk/monev-steps.json";
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
@@ -28,6 +29,9 @@ export function tables(rows: Partial<Tables>): Tables {
     kskk_decisions: [],
     villages: [],
     village_progress: [],
+    instrument_steps: [],
+    instrument_records: [],
+    instrument_scores: [],
     ...rows,
   } as Tables;
 }
@@ -100,6 +104,7 @@ export async function mockSupabase(
         reportId: null,
         decisionId: null,
         villageProgressId: null,
+        instrumentRecordId: null,
         ...request.postDataJSON(),
       });
       return reply(null, 201);
@@ -155,6 +160,33 @@ export function stageDocument(id: string, stageId: string, opdId: string | null,
     status: "Ditetapkan",
     history: [],
     sourceId: null,
+    version: 1,
+    ...patch,
+  };
+}
+
+/** Langkah instrumen yang dicatat di aplikasi, seperti isi migrasi 202612140001; nomornya nomor asli instrumen. */
+export function instrumentStep(id: string, name: string, patch: Row = {}) {
+  return {
+    id,
+    dimension: id.slice(1, 3),
+    groupId: id.slice(0, 6),
+    sort: 10,
+    no: Object.values(instrument).flat().find((s) => s.id === id)!.no,
+    name,
+    variable: "",
+    evidence: `Dokumen ${name}`,
+    deadline: "Berkelanjutan",
+    target: "",
+    scope: "opd",
+    author: "OPD",
+    approver: "KEPALA_OPD",
+    frequency: "tahunan",
+    objectLabel: "",
+    yearOffset: 0,
+    dueMonth: null,
+    dueDay: null,
+    active: true,
     version: 1,
     ...patch,
   };

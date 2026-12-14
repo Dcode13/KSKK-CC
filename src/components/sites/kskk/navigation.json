@@ -369,6 +369,10 @@
       {
         "label": "Tren KSKK",
         "href": "/evaluasi?tab=tren"
+      },
+      {
+        "label": "Rekap Instrumen Monev",
+        "href": "/evaluasi?tab=rekap"
       }
     ]
   },

@@ -49,22 +49,19 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
     `Dasbor ${account.label} · Dinas PUPR`,
   );
 
-  // Operator memakai menu lengkap; akun anggota tambahan hanya alur Renja.
+  // Operator melihat pekerjaan PD-nya; akun anggota tambahan hanya alur Renja. Pengaturan bukan tugas keduanya.
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
   for (const label of ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK", "Perencanaan dan Data"])
     await expect(nav).toContainText(label);
-  for (const label of ["Pengadaan Barang dan Jasa", "Peringatan Dini", "Evaluasi & Penghargaan", "Pengaturan"])
+  for (const label of ["Pengadaan Barang dan Jasa", "Peringatan Dini", "Evaluasi & Penghargaan"])
     if (account.focused) await expect(nav).not.toContainText(label);
     else await expect(nav).toContainText(label);
+  await expect(nav).not.toContainText("Pengaturan");
   await nav.getByRole("button", { name: "Perencanaan dan Data" }).click();
   await expect(nav.locator(".nav-subitem")).toHaveText(
     account.focused
       ? ["Renja PD & Perubahan", "Dokumen Perencanaan"]
-      : [
-          "RPJMD", "Renstra PD", "RKPD & RKPD Perubahan", "Renja PD & Perubahan", "Pokir DPRD & Dana Desa",
-          "Data Sektoral", "Dokumen Perencanaan", "Dokumen RPJMD & Renstra", "Dokumen Data Sektoral",
-          "Musdes & APBDes", "ROK & Tonggak Capaian",
-        ],
+      : ["Renja PD & Perubahan", "Dokumen Perencanaan", "ROK & Tonggak Capaian"],
   );
 
   // Dokumen Perencanaan: langkah 4 menjadi tugas Tim Penyusun.

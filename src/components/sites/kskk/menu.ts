@@ -1,11 +1,11 @@
-// Menu samping per role, sesuai peta submenu KSKK: Ruang Kerja, Instrumen Monev, Monitoring, Evaluasi, dan
+// Menu samping per role, sesuai peta submenu KSKK dan pekerjaannya: Ruang Kerja, Instrumen Monev, Monitoring, Evaluasi, dan
 // Sistem. Setiap dimensi instrumen menaungi kelompoknya serta modul data yang sudah ada (pengadaan, aset,
 // PAD/BERPADU, dan seterusnya), sehingga halaman lama tetap terjangkau.
 import navigation from "./navigation.json";
-import { flowHref, flowPages, villagesSection } from "@/lib/kskk/flows";
-import { dimensions, monevHref } from "@/lib/kskk/monev-catalog";
-import { planningDocumentsHref } from "@/lib/kskk/workflow";
-import type { Role } from "@/lib/supabase/types";
+import { flowHref, flowPages, villageSteps, villagesSection } from "@/lib/kskk/flows";
+import { dimensions, handledAt, monevHref, recordedIn } from "@/lib/kskk/monev-catalog";
+import { hasStageRole, planningDocumentsHref, renjaSteps } from "@/lib/kskk/workflow";
+import type { AppState, Profile, Role, StageRole } from "@/lib/supabase/types";
 
 export type MenuLink = { label: string; href: string };
 export type MenuItem = {
@@ -51,21 +51,21 @@ export const moduleLabels: Record<string, string> = {
 const instrumentLabel = moduleLabels.monev;
 const sectionLabels = ["Ruang Kerja", instrumentLabel, "Monitoring", "Evaluasi", "Sistem"];
 /** `groups` membatasi kelompok instrumen yang tampil; tanpa itu seluruh 36 kelompok. */
-function build(entries: readonly Entry[], groups?: readonly string[]): MenuSection[] {
+function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSection[] {
   const instrument = dimensions.flatMap((dimension): MenuItem[] => {
     const links = dimension.groups
-      .filter((group) => !groups || groups.includes(group.id))
+      .filter((group) => !groups || groups.has(group.id))
       .map((group) => ({ label: group.title, href: monevHref(dimension, group) }));
-    if (!links.length) return [];
     const data = entries
-      .filter((e) => e.group === dimension.no)
+      .filter((e) => e.group === dimension.no && e.children?.length)
       .map((e) => ({ label: e.label, links: e.children ?? [] }));
+    if (!links.length && !data.length) return [];
     return [
       {
         key: `dimensi-${dimension.no}`,
         label: dimension.title,
         icon: dimension.no,
-        blocks: [{ links }, ...data],
+        blocks: [...(links.length ? [{ links }] : []), ...data],
       },
     ];
   });
@@ -89,50 +89,97 @@ function build(entries: readonly Entry[], groups?: readonly string[]): MenuSecti
 const entries: readonly Entry[] = navigation;
 const entry = (key: string) => entries.find((e) => e.key === key)!;
 const workspace = entries.filter((e) => e.group === "Ruang Kerja");
-/** Halaman kerja dokumen tahapan, satu-satunya halaman ?section= yang juga ada di menu role lain. */
-const documentPages = [
-  planningDocumentsHref,
-  ...flowPages.map((page) => flowHref(page.id)),
-  flowHref(villagesSection),
-];
-const withPages = (key: string, hrefs: readonly string[], ...more: MenuLink[]): Entry => ({
-  ...entry(key),
-  children: [...(entry(key).children ?? []).filter((c) => hrefs.includes(c.href)), ...more],
-});
-const modulePage = (path: string, group: string): Entry => ({
-  key: path,
-  group,
-  path,
-  label: moduleLabels[path],
-  icon: entries.find((e) => e.key === path)?.icon ?? "eb",
-});
-const moduleLink = (path: string) => ({ label: moduleLabels[path], href: `/${path}` });
-
 const adminMenu = build(entries);
-const roleMenu = build([
-  ...workspace,
-  withPages("perencanaan", documentPages, {
-    label: "ROK & Tonggak Capaian",
-    href: "/perencanaan",
-  }),
-  withPages("penganggaran", documentPages),
-  withPages("pengadaan", [], moduleLink("pengadaan")),
-  withPages("apip", [], moduleLink("apip")),
-  modulePage("monitoring", "Monitoring"),
-  modulePage("early-warning", "Monitoring"),
-  entry("evaluasi"),
-  modulePage("scorecard", "Evaluasi"),
-  modulePage("laporan", "Evaluasi"),
-  modulePage("opd", "Sistem"),
-  modulePage("pengaturan", "Sistem"),
-]);
-/** Tim Penyusun Renja hanya bekerja pada alur Renja PD-nya. */
-const teamMenu = build(
-  [...workspace, withPages("perencanaan", [planningDocumentsHref])],
-  ["D01.04"],
-);
-export const menuFor = (role: Role): readonly MenuSection[] =>
-  role === "Admin KSKK" ? adminMenu : role === "Tim Penyusun Renja" ? teamMenu : roleMenu;
+
+// Menu role selain administrator hanya memuat pekerjaannya: kelompok instrumen dan halaman dokumen dibaca dari
+// penyusun, verifikator, dan penetap tahapan serta langkah instrumen, sehingga ikut berubah bila administrator
+// mengganti penanggung jawabnya. Modul di luar instrumen ditetapkan di bawah ini.
+type StaffRole = Exclude<Role, "Admin KSKK">;
+const evaluationTab = (tab: string) => `/evaluasi?tab=${tab}`;
+export const recapHref = evaluationTab("rekap");
+const organization = ["/perencanaan", "/pengadaan", "/apip", "/monitoring", "/early-warning", evaluationTab("laporan"), evaluationTab("tren"), recapHref, "/laporan"];
+const leader = [evaluationTab("peringkat"), evaluationTab("keputusan"), evaluationTab("tren"), recapHref, "/scorecard", "/laporan"];
+const roleModules: Record<StaffRole, readonly string[]> = {
+  "Kepala OPD": organization,
+  "Operator OPD": organization,
+  "Tim Penyusun Renja": [],
+  "Tim Pengendali KSKK": [
+    "/perencanaan", "/pengadaan", "/apip", "/monitoring", "/early-warning",
+    evaluationTab("laporan"), ...leader, "/opd", "/pengaturan",
+  ],
+  "Pimpinan Daerah": leader,
+  "Sekretaris Daerah": leader,
+  Bappeda: ["/laporan"],
+  "BPKAD/TAPD": ["/laporan"],
+  "Inspektorat/APIP": ["/apip", "/laporan"],
+};
+/** Role yang punya rekap instrumen di menunya. */
+export const opensRecap = (role: Role) =>
+  role === "Admin KSKK" || roleModules[role].includes(recapHref);
+/** Halaman dokumen tahapan beserta tahapannya. */
+const documentPages: readonly { href: string; stages: readonly string[] }[] = [
+  { href: planningDocumentsHref, stages: renjaSteps.map((s) => s.id) },
+  ...flowPages.map((page) => ({
+    href: flowHref(page.id),
+    stages: page.flows.flatMap((flow) => flow.steps.map((s) => s.id)),
+  })),
+  { href: flowHref(villagesSection), stages: villageSteps.map((s) => s.id) },
+];
+
+export type MenuSource = Pick<AppState, "stages" | "instrumentSteps">;
+export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): readonly MenuSection[] {
+  if (role === "Admin KSKK") return adminMenu;
+  const actor: Profile = { id: "", name: "", role, opdId: "*", active: true };
+  const involves = (...codes: (StageRole | null)[]) =>
+    codes.some((code) => !!code && hasStageRole(actor, code, "*", true));
+  const duties = new Set(
+    stages.filter((s) => involves(s.author, s.verifier, s.approver)).map((s) => s.id),
+  );
+  const modules = roleModules[role];
+  const opens = (path: string) => modules.includes(`/${path}`);
+  const groups = new Set([
+    ...instrumentSteps.filter((s) => s.active && involves(s.author, s.approver)).map((s) => s.groupId),
+    ...Object.keys(recordedIn)
+      .filter((id) => recordedIn[id].some((stage) => duties.has(stage)))
+      .map(groupOf),
+    ...Object.keys(handledAt)
+      .filter((id) => modules.includes(handledAt[id]))
+      .map(groupOf),
+  ]);
+  const pages = new Set(
+    documentPages.filter((page) => page.stages.some((id) => duties.has(id))).map((page) => page.href),
+  );
+  const links = (key: string, hrefs: { has: (href: string) => boolean }, ...more: MenuLink[]): Entry => ({
+    ...entry(key),
+    children: [...(entry(key).children ?? []).filter((c) => hrefs.has(c.href)), ...more],
+  });
+  const modulePage = (path: string, group: string): Entry[] =>
+    opens(path)
+      ? [{ key: path, group, path, label: moduleLabels[path], icon: entries.find((e) => e.key === path)?.icon ?? "eb" }]
+      : [];
+  const moduleLink = (path: string, label = moduleLabels[path]) =>
+    opens(path) ? [{ label, href: `/${path}` }] : [];
+  const evaluation = links("evaluasi", new Set(modules));
+  return build(
+    [
+      ...workspace,
+      links("perencanaan", pages, ...moduleLink("perencanaan", "ROK & Tonggak Capaian")),
+      links("penganggaran", pages),
+      links("pengadaan", new Set(), ...moduleLink("pengadaan")),
+      links("apip", new Set(), ...moduleLink("apip")),
+      ...modulePage("monitoring", "Monitoring"),
+      ...modulePage("early-warning", "Monitoring"),
+      ...(evaluation.children?.length ? [evaluation] : []),
+      ...modulePage("scorecard", "Evaluasi"),
+      ...modulePage("laporan", "Evaluasi"),
+      ...modulePage("opd", "Sistem"),
+      ...modulePage("pengaturan", "Sistem"),
+    ],
+    groups,
+  );
+}
+/** "D04.01.03" → "D04.01". */
+const groupOf = (stepId: string) => stepId.slice(0, 6);
 
 const locate = (menu: readonly MenuSection[], matches: (item: MenuItem) => boolean) => {
   for (const section of menu)
@@ -146,8 +193,7 @@ const holds = (href: string) => (item: MenuItem) =>
  * Letak halaman di menu role ini. Halaman data yang tidak ada di menunya (mis. Target PAD untuk operator)
  * mengikuti butir yang menaunginya di menu administrator, lalu halaman utama modulnya.
  */
-export function placeOf(role: Role, href: string, module: string) {
-  const menu = menuFor(role);
+export function placeOf(menu: readonly MenuSection[], href: string, module: string) {
   const parent = locate(adminMenu, holds(href))?.item.key;
   return (
     locate(menu, holds(href)) ??
@@ -162,6 +208,7 @@ const pageLabels = new Map([
   ["/alur-kerja?timeline=penganggaran", "Timeline Penganggaran"] as const,
 ]);
 export const pageLabel = (href: string) => pageLabels.get(href) ?? href;
-/** Halaman terkait yang dapat ditawarkan; Tim Penyusun Renja hanya diarahkan ke halaman di menunya. */
+/** Halaman terkait yang dapat ditawarkan; Tim Penyusun Renja hanya diarahkan ke halaman kerjanya. */
+const teamPages = [...workspace.map((e) => `/${e.path}`), planningDocumentsHref];
 export const visiblePages = (role: Role, hrefs: readonly string[]) =>
-  hrefs.filter((href) => menuFor(role) !== teamMenu || locate(teamMenu, holds(href)));
+  hrefs.filter((href) => role !== "Tim Penyusun Renja" || teamPages.includes(href));

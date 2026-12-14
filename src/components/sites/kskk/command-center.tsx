@@ -4,6 +4,7 @@ import {
   Fragment,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -185,6 +186,12 @@ function Shell({
     if (item && (item.top < box.top || item.bottom > box.bottom))
       menu.scrollTop += item.top - box.top - (box.height - item.height) / 2;
   }, [href]);
+  const role = session?.role;
+  const { stages, instrumentSteps } = state;
+  const menu = useMemo(
+    () => (role ? menuFor(role, { stages, instrumentSteps }) : []),
+    [role, stages, instrumentSteps],
+  );
   if (!session) return null;
   const results = [
     ...opd.map((o) => ({
@@ -223,7 +230,7 @@ function Shell({
     "kotak-masuk": pending > 0 && <em>{pending}</em>,
     "early-warning": <em>{openWarnings}</em>,
   };
-  const place = placeOf(session.role, href, module);
+  const place = placeOf(menu, href, module);
   const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
     const active = place?.item.key === key;
     const Icon = icons[icon];
@@ -328,7 +335,7 @@ function Shell({
             menuScroll = e.currentTarget.scrollTop;
           }}
         >
-          {menuFor(session.role).map((section) => (
+          {menu.map((section) => (
             <div
               key={section.label}
               className="nav-section"
@@ -385,7 +392,7 @@ function Shell({
           </div>
           <div className="topbar-tools">
             <CalendarButton />
-,            <div className="global-search">
+            <div className="global-search">
               <Search size={17} />
               <input
                 aria-label="Pencarian global"

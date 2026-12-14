@@ -3,9 +3,13 @@
 // apa yang ditampilkan dan tombol mana yang tersedia bagi pengguna.
 import { allowedTypes, organizationScores } from "@/lib/supabase/repository";
 import { flowHref, flowStep, villageStep, villagesSection } from "./flows";
+import { findGroup, monevHref } from "./monev-catalog";
 import type {
   AppState,
   DocumentStatus,
+  Frequency,
+  InstrumentRecord,
+  InstrumentStep,
   KskkReport,
   Organization,
   Profile,
@@ -19,8 +23,9 @@ import type {
   VillageProgress,
 } from "@/lib/supabase/types";
 
-export const todayWita = () =>
-  new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" });
+const witaDate = (at: string | Date) =>
+  new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" });
+export const todayWita = () => witaDate(new Date());
 
 const roleLabels: Record<Role, string> = {
   "Pimpinan Daerah": "Bupati",
@@ -394,9 +399,7 @@ export function deadlineFor(
         year,
         anchor.scope === "daerah" ? null : opdId,
       )?.approvedAt;
-    from = approved
-      ? new Date(approved).toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" })
-      : null;
+    from = approved ? witaDate(approved) : null;
   }
   return from ? addToDate(from, stage.dueOffset ?? 0, stage.dueUnit ?? "hari") : null;
 }
@@ -461,6 +464,17 @@ export type Slot = {
   days: number | null;
   late: boolean;
 };
+/**
+ * Tanggal dokumen selesai (WITA): tanggal penetapannya. Rancangan Akhir selesai di tingkat PD saat diverifikasi
+ * Bappeda; penetapannya mengikuti tenggat Penetapan Renja PD.
+ */
+export function finishedOn(stage: Pick<Stage, "id">, document?: StageDocument) {
+  const forwarded =
+    stage.id === forwardedStage &&
+    (document?.status === "Diverifikasi" || document?.status === "Ditetapkan");
+  const at = (forwarded && document?.verifiedAt) || document?.approvedAt;
+  return at ? witaDate(at) : null;
+}
 type SlotState = Pick<
   AppState,
   "stages" | "stageDocuments" | "stageUnlocks" | "opd" | "settings"
@@ -482,13 +496,7 @@ export function slotFor(
       : "Terkunci"
     : (document?.status ?? (gate.open ? "Belum dimulai" : "Terkunci"));
   const deadline = deadlineFor(state, stage, year, opdId);
-  // Rancangan Akhir selesai di tingkat PD saat diverifikasi Bappeda; penetapannya mengikuti tenggat
-  // Penetapan Renja PD.
-  const forwarded =
-    stage.id === forwardedStage &&
-    (document?.status === "Diverifikasi" || document?.status === "Ditetapkan");
-  const finished =
-    ((forwarded && document?.verifiedAt) || document?.approvedAt)?.slice(0, 10) ?? null;
+  const finished = finishedOn(stage, document);
   const late = !!deadline && (finished ? finished > deadline : deadline < today);
   return {
     stage,
@@ -695,6 +703,114 @@ export function parseVillages(
     }
   }
   return { rows, invalid, duplicates };
+}
+
+/** Periode catatan menurut frekuensi langkah instrumen; kunci periodenya sama dengan database. */
+const numbered = (prefix: string, label: string, count: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i + 1}`, label: `${label} ${i + 1}` }));
+export const frequencyLabels: Record<Frequency, string> = {
+  tahunan: "Sekali setahun",
+  semester: "Setiap semester",
+  caturwulan: "Setiap caturwulan",
+  triwulan: "Setiap triwulan",
+  bulanan: "Setiap bulan",
+};
+export function periodsOf(frequency: Frequency): { id: string; label: string }[] {
+  switch (frequency) {
+    case "semester":
+      return numbered("S", "Semester", 2);
+    case "caturwulan":
+      return numbered("C", "Caturwulan", 3);
+    case "triwulan":
+      return numbered("T", "Triwulan", 4);
+    case "bulanan":
+      return monthNames.map((label, i) => ({ id: pad(i + 1), label }));
+    default:
+      return [{ id: "", label: "Sepanjang tahun" }];
+  }
+}
+/** Cermin private.guard_instrument_record: siapa yang mencatat dan siapa yang memeriksa. */
+export const canRecord = (profile: Profile | null, step: InstrumentStep, opdId: string | null) =>
+  hasStageRole(profile, step.author, opdId);
+export const canReview = (profile: Profile | null, step: InstrumentStep, opdId: string | null) =>
+  hasStageRole(profile, step.approver, opdId);
+export const instrumentHref = (step: Pick<InstrumentStep, "id" | "groupId">) => {
+  const found = findGroup(step.groupId);
+  return found ? `${monevHref(found.dimension, found.group)}?step=${step.id}` : "/kotak-masuk";
+};
+export type InstrumentSlot = {
+  opdId: string | null;
+  /** Null untuk langkah per objek: jumlah paket atau desanya tidak tetap, sehingga periodenya tidak ditagih. */
+  period: string | null;
+  records: InstrumentRecord[];
+  done: boolean;
+};
+export type InstrumentSummary = {
+  step: InstrumentStep;
+  year: string;
+  deadline: string | null;
+  days: number | null;
+  /** Catatan yang diharapkan: tiap PD dan periode, atau tiap PD untuk langkah per objek. */
+  slots: InstrumentSlot[];
+  records: InstrumentRecord[];
+  reported: number;
+  verified: number;
+  done: boolean;
+  late: boolean;
+  /** Menunggu tindakan akun ini: dicatat, diperbaiki, atau diperiksa. */
+  waiting: boolean;
+};
+/** Keadaan satu langkah instrumen pada tahun kerja, untuk satu perangkat daerah atau seluruhnya (""). */
+export function instrumentSummary(
+  state: Pick<AppState, "instrumentRecords" | "opd" | "settings">,
+  profile: Profile | null,
+  step: InstrumentStep,
+  unit: string,
+  today = todayWita(),
+  work = state.settings.year,
+): InstrumentSummary {
+  const year = cycleFor(step, work);
+  const units: (string | null)[] = step.scope === "daerah" ? [null] : unit ? [unit] : state.opd.map((o) => o.id);
+  const records = state.instrumentRecords.filter(
+    (r) => r.stepId === step.id && r.year === year && units.includes(r.opdId),
+  );
+  const periods = step.objectLabel ? [null] : periodsOf(step.frequency).map((p) => p.id);
+  const slots = units.flatMap((opdId) =>
+    periods.map((period): InstrumentSlot => {
+      const own = records.filter(
+        (r) => r.opdId === opdId && (period === null || r.period === period),
+      );
+      return {
+        opdId,
+        period,
+        records: own,
+        done: own.length > 0 && own.every((r) => r.status === "Terverifikasi"),
+      };
+    }),
+  );
+  const deadline = stageDeadline(step, year);
+  // Catatan yang dikembalikan belum dianggap selesai, sehingga tenggatnya tetap berjalan.
+  const settled = (s: InstrumentSlot) =>
+    s.records.some((r) => r.status !== "Dikembalikan" && (!deadline || r.completedOn <= deadline));
+  return {
+    step,
+    year,
+    deadline,
+    days: deadline ? daysBetween(today, deadline) : null,
+    slots,
+    records,
+    reported: slots.filter((s) => s.records.length > 0).length,
+    verified: slots.filter((s) => s.done).length,
+    done: slots.length > 0 && slots.every((s) => s.done),
+    late: !!deadline && deadline < today && slots.some((s) => !settled(s)),
+    waiting: slots.some(
+      (s) =>
+        (hasStageRole(profile, step.author, s.opdId, true) &&
+          (!s.records.length || s.records.some((r) => r.status === "Dikembalikan"))) ||
+        (hasStageRole(profile, step.approver, s.opdId, true) &&
+          s.records.some((r) => r.status === "Dilaporkan")),
+    ),
+  };
 }
 
 /** Tahapan penganggaran tahunan (SSH, KUA-PPAS, RKA, APBD, DPA); Perubahan dan APBDes punya halamannya sendiri. */
@@ -999,6 +1115,34 @@ function villageInbox(
     });
   });
 }
+/** Catatan instrumen diringkas per langkah: yang dikembalikan, yang menunggu pemeriksaan, dan yang mendekati tenggat. */
+function instrumentInbox(state: AppState, profile: Profile, today: string): InboxItem[] {
+  if (profile.role === "Admin KSKK") return [];
+  const work = Number(state.settings.year);
+  const own = (code: StageRole, opdId: string | null) => hasStageRole(profile, code, opdId, true);
+  return state.instrumentSteps.filter((s) => s.active).flatMap((step) => {
+    const items: InboxItem[] = [];
+    const add = (key: string, kind: InboxItem["kind"], subtitle: string, action: string, deadline: string | null) =>
+      items.push({ key: `instrumen-${key}-${step.id}`, kind, title: step.name, subtitle, action, deadline, href: instrumentHref(step) });
+    const records = state.instrumentRecords.filter((r) => r.stepId === step.id);
+    const returned = records.filter((r) => r.status === "Dikembalikan" && own(step.author, r.opdId)).length;
+    const review = records.filter((r) => r.status === "Dilaporkan" && own(step.approver, r.opdId)).length;
+    if (returned) add("revisi", "dokumen", `${returned} catatan dikembalikan`, "Perbaiki catatan", null);
+    if (review) add("periksa", "dokumen", `${review} catatan menunggu pemeriksaan`, "Verifikasi", null);
+    for (const year of [String(work), String(work + 1)]) {
+      const { deadline, days, year: cycle, slots } = instrumentSummary(state, profile, step, "", today, year);
+      const missing = slots.filter((s) => !s.records.length && own(step.author, s.opdId)).length;
+      if (
+        missing &&
+        days !== null &&
+        days <= 30 &&
+        (days >= -60 || deadline?.slice(0, 4) === today.slice(0, 4))
+      )
+        add(`catat-${cycle}`, "tahapan", `TA ${cycle} · belum dicatat`, "Catat realisasi", deadline);
+    }
+    return items;
+  });
+}
 /**
  * Kotak masuk per role (FR-04): dokumen yang menunggu pengguna, tahapan baru yang
  * terbuka dan mendekati tenggat, laporan KSKK PD, serta usulan penghargaan/sanksi.
@@ -1070,6 +1214,7 @@ export function inbox(
       }
   }
   items.push(...villageInbox(state, profile, today));
+  items.push(...instrumentInbox(state, profile, today));
   const period = previousPeriod(today);
   // Laporan KSKK PD disusun Kepala/Operator OPD; Tim Penyusun Renja tidak ditagih.
   if (profile.opdId && hasStageRole(profile, "OPD", profile.opdId, true)) {

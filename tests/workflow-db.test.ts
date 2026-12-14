@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDatabase } from "./support/database";
+import { linkedScope } from "../src/lib/kskk/monev-score";
+import steps from "../src/lib/kskk/monev-steps.json";
 import { organizationScores } from "../src/lib/supabase/repository";
-import type { Activity, Organization } from "../src/lib/supabase/types";
+import type { Activity, Organization, Stage } from "../src/lib/supabase/types";
 
 const users = {
   admin: ["Admin KSKK", null],
@@ -695,6 +697,195 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         () => insert("stage_documents", { id: "perda", stageId: "apbdp-perda", year: "2026", title: "Perda" }),
         "P0001",
       );
+    });
+
+    await check("instrument: the responsible role records, its reviewer verifies, and other PD see nothing", async () => {
+      await authenticated();
+      const record = (id: string, stepId: string, patch: Record<string, unknown> = {}) => ({
+        id, stepId, year: "2027", opdId: "pupr", period: "", object: "",
+        completedOn: "2026-12-10", document: "Dokumen uji", ...patch,
+      });
+      const add = (...args: Parameters<typeof record>) => insert("instrument_records", record(...args));
+      const standard = "D04.01.01"; // Standar Pelayanan Publik: PD → Kepala PD
+      await as("bupati");
+      await reject(() => add("a", standard), "42501");
+      await as("operator");
+      await reject(() => add("a", standard, { opdId: "pendidikan" }), "42501");
+      await reject(() => add("a", standard, { opdId: null }), "23514");
+      await reject(() => add("a", standard, { completedOn: "2999-01-01" }), "23514");
+      await reject(() => add("a", standard, { document: " " }), "23514");
+      await reject(() => add("a", standard, { status: "Terverifikasi" }), "23514");
+      await add("a", standard);
+      await reject(() => add("ganda", standard), "23505");
+      await reject(() => update("instrument_records", "a", { year: "2028" }), "42501");
+      await update("instrument_records", "a", { document: "SPP 2027" });
+      await reject(() => update("instrument_records", "a", { status: "Terverifikasi" }), "42501");
+
+      // Periode mengikuti frekuensi; objek wajib untuk langkah yang dicatat per paket atau desa.
+      await reject(() => add("t", "D04.01.05"), "23514");
+      await reject(() => add("t", "D04.01.05", { period: "T5" }), "23514");
+      await add("t1", "D04.01.05", { period: "T1" });
+      await add("t2", "D04.01.05", { period: "T2" });
+      await reject(() => add("p", "D03.04.04", { period: "03" }), "23514");
+      await add("p1", "D03.04.04", { period: "03", object: "Jalan A" });
+      await add("p2", "D03.04.04", { period: "03", object: "Jalan B" });
+      await reject(() => add("p3", "D03.04.04", { period: "03", object: "jalan a " }), "23505");
+      await reject(() => add("o", standard, { object: "Tidak perlu" }), "23514");
+
+      await as("kepala");
+      await reject(() => update("instrument_records", "a", { status: "Terverifikasi" }), "23514");
+      await as("operator");
+      await attach("instrumentRecordId", "a", "instruments");
+      await as("kepala");
+      await reject(() => update("instrument_records", "a", { status: "Dikembalikan", reviewNote: " " }), "23514");
+      await update("instrument_records", "a", { status: "Dikembalikan", reviewNote: "Lengkapi biaya layanan." });
+      assert.equal(
+        await count(`select 1 from public.notifications where text like '%Lengkapi biaya layanan.%' and "opdId" = 'pupr'`),
+        1,
+      );
+      await as("operator");
+      await update("instrument_records", "a", { status: "Dilaporkan" });
+      await as("kepala");
+      await reject(
+        () => update("instrument_records", "a", { status: "Terverifikasi", document: "Diganti" }),
+        "42501",
+      );
+      await update("instrument_records", "a", { status: "Terverifikasi" });
+      await reject(() => update("instrument_records", "a", { document: "Ubah" }), "42501");
+      await reject(() => db.query("delete from public.instrument_records where id = 'a'"), "42501");
+      const file = await db.query("delete from public.evidence where id = 'file-a'");
+      assert.equal(file.affectedRows, 0);
+
+      // SPIP diperiksa Inspektorat, bukan Kepala PD.
+      await as("operator");
+      await add("s", "D08.02.01");
+      await attach("instrumentRecordId", "s", "instruments");
+      await as("kepala");
+      await reject(() => update("instrument_records", "s", { status: "Terverifikasi" }), "42501");
+      await as("apip");
+      await update("instrument_records", "s", { status: "Terverifikasi" });
+
+      await as("other");
+      assert.equal(await count("select 1 from public.instrument_records"), 0);
+      assert.equal(await count(`select 1 from public.evidence where "instrumentRecordId" is not null`), 0);
+
+      // Langkah se-kabupaten terbaca semua akun.
+      await as("sekda");
+      await add("k", "D01.03.08", { opdId: null });
+      await as("other");
+      assert.equal(await count("select 1 from public.instrument_records"), 1);
+    });
+
+    await check("instrument: only the administrator edits steps and corrects verified records", async () => {
+      await authenticated();
+      for (const user of ["tim", "kepala", "bupati"] as const) {
+        await as(user);
+        await reject(() => update("instrument_steps", "D04.01.01", { name: "Ubah" }), "40001");
+      }
+      await as("admin");
+      await update("instrument_steps", "D04.01.01", { name: "Standar Pelayanan", approver: "TIM", dueMonth: 3, dueDay: 1 });
+      await reject(() => update("instrument_steps", "D04.01.01", { scope: "daerah" }), "23514");
+      await reject(() => update("instrument_steps", "D04.01.01", { sort: 1 }), "42501");
+      await reject(() => db.query("delete from public.instrument_steps where id = 'D04.01.01'"), "42501");
+
+      await as("operator");
+      await insert("instrument_records", {
+        id: "a", stepId: "D04.01.01", year: "2027", opdId: "pupr", completedOn: "2026-12-10", document: "SPP",
+      });
+      await attach("instrumentRecordId", "a", "instruments");
+      await as("kepala");
+      await reject(() => update("instrument_records", "a", { status: "Terverifikasi" }), "42501");
+      await as("tim");
+      await update("instrument_records", "a", { status: "Terverifikasi" });
+      await as("admin");
+      await reject(() => update("instrument_steps", "D04.01.01", { frequency: "triwulan" }), "23514");
+      await update("instrument_records", "a", { document: "SPP dikoreksi", note: "Nomor diperbaiki" });
+      const fixed = await row("select status, document, history from public.instrument_records where id = 'a'");
+      assert.deepEqual([fixed.status, fixed.document], ["Terverifikasi", "SPP dikoreksi"]);
+      assert.match(JSON.stringify(fixed.history), /dikoreksi Administrator/);
+      await db.query("delete from public.evidence where id = 'file-a'");
+      await db.query("delete from public.instrument_records where id = 'a'");
+      assert.equal(await count("select 1 from public.instrument_records"), 0);
+      assert.equal(await count("select 1 from public.audit_logs where table_name = 'instrument_records'"), 4);
+      // Langkah yang dinonaktifkan tidak dapat dicatat lagi.
+      await update("instrument_steps", "D04.01.02", { active: false });
+      await as("operator");
+      await reject(
+        () => insert("instrument_records", {
+          id: "b", stepId: "D04.01.02", year: "2027", opdId: "pupr", completedOn: "2026-12-10", document: "Foto",
+        }),
+        "23514",
+      );
+    });
+
+    await check("instrument scores: only Tim Pengendali scores, and blanks never become zero", async () => {
+      await authenticated();
+      const add = (id: string, stepId: string, patch: Record<string, unknown> = {}) =>
+        insert("instrument_scores", { id, stepId, year: "2027", opdId: "pupr", speed: 100, accuracy: 100, ...patch });
+      for (const user of ["operator", "kepala", "bupati", "apip"] as const) {
+        await as(user);
+        await reject(() => add("a", "D04.01.01"), "42501");
+      }
+      await as("tim");
+      // Skor hanya 100, 50, atau 0; ketepatan di bawah 100 dan langkah yang tidak berlaku wajib beralasan.
+      await reject(() => add("a", "D04.01.01", { speed: 75 }), "23514");
+      await reject(() => add("a", "D04.01.01", { speed: null, accuracy: null }), "23514");
+      await reject(() => add("a", "D04.01.01", { accuracy: 50 }), "23514");
+      await reject(() => add("a", "D04.01.01", { applicable: false, speed: null, accuracy: null }), "23514");
+      await reject(() => add("a", "D04.01.01", { applicable: false, note: "Bukan unit layanan" }), "23514");
+      await add("a", "D04.01.01", { accuracy: null });
+      await reject(() => add("ganda", "D04.01.01"), "23505");
+      assert.equal((await row("select accuracy from public.instrument_scores where id = 'a'")).accuracy, null);
+      await update("instrument_scores", "a", { accuracy: 50, note: "Biaya layanan belum dimuat." });
+      const scored = await row("select history from public.instrument_scores where id = 'a'");
+      assert.match(JSON.stringify(scored.history), /Kecepatan 100 · Ketepatan 50/);
+      await reject(() => update("instrument_scores", "a", { opdId: "pendidikan" }), "42501");
+
+      // Cakupan langkah menentukan unitnya, termasuk langkah yang dicatat pada tahapan lain.
+      await reject(() => add("k", "D01.01.01"), "23514");
+      await add("k", "D01.01.01", { opdId: null });
+      await reject(() => add("r", "D01.02.01", { opdId: null }), "23514");
+      await add("r", "D01.02.01", { speed: null, accuracy: null, applicable: false, note: "Tenggat di luar tahun kerja" });
+      await reject(() => add("x", "D10.01.01"), "23514");
+
+      // Langkah berkala dinilai per periode, langkah per paket dinilai per catatannya.
+      await reject(() => add("t", "D04.01.05", { period: "S1" }), "23514");
+      await reject(() => add("t", "D01.02.02", { period: "T1" }), "23514");
+      await add("t1", "D04.01.05", { period: "T1" });
+      await as("operator");
+      for (const [id, year] of [["p1", "2027"], ["p0", "2026"]])
+        await insert("instrument_records", {
+          id, stepId: "D03.04.04", year, opdId: "pupr", period: "03", object: "Jalan A",
+          completedOn: "2026-12-10", document: "Laporan",
+        });
+      await as("tim");
+      await reject(() => add("p", "D03.04.04", { recordId: "p0" }), "23514");
+      await reject(() => add("p", "D04.01.01", { recordId: "p1" }), "23514");
+      await add("p", "D03.04.04", { recordId: "p1" });
+      await as("admin");
+      await reject(() => update("instrument_steps", "D04.01.05", { frequency: "tahunan" }), "23514");
+
+      // PD membaca skornya sendiri dan skor se-kabupaten, tanpa dapat mengubahnya.
+      await as("operator");
+      assert.equal(await count("select 1 from public.instrument_scores"), 5);
+      await reject(() => update("instrument_scores", "a", { accuracy: 100 }), "40001");
+      // Skor ikut terhapus bersama catatannya.
+      await db.query("delete from public.instrument_records where id = 'p1'");
+      assert.equal(await count("select 1 from public.instrument_scores"), 4);
+      await as("other");
+      assert.equal(await count("select 1 from public.instrument_scores"), 1);
+      await as("tim");
+      await db.query("delete from public.instrument_scores where id = 'a'");
+      assert.equal(await count("select 1 from public.instrument_scores"), 3);
+    });
+
+    await check("instrument scores: the scope list covers every linked step exactly once", async () => {
+      const stages = (await db.query<{ id: string; scope: string }>("select id, scope from public.stages")).rows;
+      const links = (await db.query<{ id: string; scope: string }>("select id, scope from private.instrument_links")).rows;
+      const own = (await db.query<{ id: string }>("select id from public.instrument_steps")).rows.map((r) => r.id);
+      const all = Object.values(steps).flat().map((s) => s.id);
+      assert.deepEqual([...own, ...links.map((l) => l.id)].sort(), [...all].sort());
+      for (const { id, scope } of links) assert.equal(linkedScope(id, stages as Stage[]), scope, id);
     });
 
     await check("villages: the assigned PD reports step by step and its Kepala verifies with evidence", async () => {

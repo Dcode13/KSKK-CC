@@ -5,6 +5,9 @@ import {
   type AppState,
   type Evidence,
   type EvidenceTarget,
+  type InstrumentRecord,
+  type InstrumentScore,
+  type InstrumentStep,
   type KskkDecision,
   type KskkReport,
   type Organization,
@@ -109,6 +112,9 @@ export async function loadState(): Promise<AppState> {
     decisions,
     villages,
     villageProgress,
+    instrumentSteps,
+    instrumentRecords,
+    instrumentScores,
   ] = await Promise.all([
     all<Activity>("activities"),
     all<AppState["milestones"][number]>("milestones"),
@@ -128,6 +134,9 @@ export async function loadState(): Promise<AppState> {
     all<KskkDecision>("kskk_decisions"),
     all<Village>("villages"),
     all<VillageProgress>("village_progress"),
+    all<InstrumentStep>("instrument_steps"),
+    all<InstrumentRecord>("instrument_records"),
+    all<InstrumentScore>("instrument_scores"),
   ]);
   if (!settings[0])
     throw new Error(
@@ -176,6 +185,12 @@ export async function loadState(): Promise<AppState> {
       ...p,
       evidence: files("villageProgressId", p.id),
     })),
+    instrumentSteps,
+    instrumentRecords: instrumentRecords.map((r) => ({
+      ...r,
+      evidence: files("instrumentRecordId", r.id),
+    })),
+    instrumentScores,
   };
 }
 /** Evaluasi EWS harian (sekali per hari WITA); Tim Pengendali dapat memaksa ulang. */
@@ -192,11 +207,14 @@ type Change = {
   version?: number;
   record?: Record<string, unknown>;
 };
+/** Kolom yang disimpan. Daftar berkas (`evidence` berupa larik) punya tabelnya sendiri; pada master
+ * instrumen `evidence` adalah teks bukti dan ikut disimpan. */
 function writable(row: RecordData) {
   return Object.fromEntries(
     Object.entries(row).filter(
-      ([key]) =>
-        !["version", "created_at", "updated_at", "evidence"].includes(key),
+      ([key, value]) =>
+        !["version", "created_at", "updated_at"].includes(key) &&
+        !(key === "evidence" && Array.isArray(value)),
     ),
   );
 }
@@ -217,6 +235,9 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["decisions", "kskk_decisions"],
     ["villages", "villages"],
     ["villageProgress", "village_progress"],
+    ["instrumentSteps", "instrument_steps"],
+    ["instrumentRecords", "instrument_records"],
+    ["instrumentScores", "instrument_scores"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
@@ -276,6 +297,7 @@ const evidenceFolders: Record<string, string> = {
   reportId: "reports",
   decisionId: "decisions",
   villageProgressId: "villages",
+  instrumentRecordId: "instruments",
 };
 export function evidencePath(target: EvidenceTarget, id: string) {
   const [key, parent] = Object.entries(target)[0] as [string, string];

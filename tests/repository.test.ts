@@ -22,6 +22,18 @@ test("state diffs preserve versions and strip read-only fields", () => {
   assert.equal(changes[0].record?.evidence, undefined);
   assert.deepEqual(stateChanges(before, structuredClone(before)), []);
 });
+test("the administrator's edit of an instrument step keeps its evidence text", () => {
+  const step = {
+    id: "D04.01.01", dimension: "04", groupId: "D04.01", sort: 1, no: "1", name: "SPP", variable: "",
+    evidence: "Dokumen SPP", deadline: "", target: "", scope: "opd", author: "OPD", approver: "KEPALA_OPD",
+    frequency: "tahunan", objectLabel: "", yearOffset: 0, dueMonth: null, dueDay: null, active: true, version: 2,
+  } as const;
+  const before = { ...emptyState(), instrumentSteps: [step] };
+  const after = { ...before, instrumentSteps: [{ ...step, evidence: "Dokumen SPP dan foto papan" }] };
+  const [change] = stateChanges(before, after);
+  assert.deepEqual([change.table, change.operation, change.version], ["instrument_steps", "update", 2]);
+  assert.equal(change.record?.evidence, "Dokumen SPP dan foto papan");
+});
 test("empty organizations yield finite scores", () => {
   const [org] = organizationScores(
     [

@@ -32,6 +32,7 @@ export type Evidence = {
   reportId?: string | null;
   decisionId?: string | null;
   villageProgressId?: string | null;
+  instrumentRecordId?: string | null;
 };
 export type EvidenceTarget =
   | { activityId: string }
@@ -39,7 +40,8 @@ export type EvidenceTarget =
   | { documentId: string }
   | { reportId: string }
   | { decisionId: string }
-  | { villageProgressId: string };
+  | { villageProgressId: string }
+  | { instrumentRecordId: string };
 /** Peran pada tahapan KSKK; dipetakan ke role akun oleh private.has_stage_role. */
 export type StageRole =
   | "BUPATI"
@@ -141,6 +143,66 @@ export type VillageProgress = Versioned & {
   history: HistoryEntry[];
   evidence: Evidence[];
 };
+export const frequencies = ["tahunan", "semester", "caturwulan", "triwulan", "bulanan"] as const;
+export type Frequency = (typeof frequencies)[number];
+/** Langkah Instrumen Monev yang dicatat di aplikasi (tabel instrument_steps); isinya diubah Administrator. */
+export type InstrumentStep = Versioned & {
+  id: string;
+  dimension: string;
+  groupId: string;
+  sort: number;
+  no: string;
+  name: string;
+  variable: string;
+  evidence: string;
+  deadline: string;
+  target: string;
+  scope: "daerah" | "opd";
+  author: StageRole;
+  approver: StageRole;
+  frequency: Frequency;
+  /** Objek yang dicatat berulang, mis. "Paket pekerjaan"; kosong bila satu catatan per periode. */
+  objectLabel: string;
+  yearOffset: number;
+  dueMonth: number | null;
+  dueDay: number | null;
+  active: boolean;
+};
+export type InstrumentRecord = Versioned & {
+  id: string;
+  stepId: string;
+  year: string;
+  opdId: string | null;
+  period: string;
+  object: string;
+  completedOn: string;
+  document: string;
+  note: string;
+  status: "Dilaporkan" | "Dikembalikan" | "Terverifikasi";
+  reviewNote: string;
+  verifiedAt?: string | null;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
+/** Skor instrumen: 100 tepat waktu/lengkap, 50 terlambat s.d. 7 hari/sebagian, 0 lebih dari 7 hari/tidak ada. */
+export type Score = 0 | 50 | 100;
+/** Skor satu pelaksanaan langkah instrumen. Tanpa periode dan catatan, skornya berlaku untuk seluruh langkah. */
+export type InstrumentScore = Versioned & {
+  id: string;
+  stepId: string;
+  /** Tahun kerja penilaian, bukan siklus TA dokumennya. */
+  year: string;
+  opdId: string | null;
+  period: string;
+  recordId: string | null;
+  /** Salah: tidak berlaku bagi unit ini dan dikeluarkan dari penyebut. */
+  applicable: boolean;
+  /** Null berarti belum dinilai, bukan nol. */
+  speed: Score | null;
+  accuracy: Score | null;
+  note: string;
+  history: HistoryEntry[];
+};
 export type ReportCategory = "Sesuai Rencana" | "Perlu Perhatian" | "Deviasi";
 export type KskkReport = Versioned & {
   id: string;
@@ -231,6 +293,9 @@ export type AppState = {
   decisions: KskkDecision[];
   villages: Village[];
   villageProgress: VillageProgress[];
+  instrumentSteps: InstrumentStep[];
+  instrumentRecords: InstrumentRecord[];
+  instrumentScores: InstrumentScore[];
 };
 export const defaultSettings: Settings = {
   region: "Pemerintah Daerah",
@@ -259,6 +324,9 @@ export function emptyState(): AppState {
     decisions: [],
     villages: [],
     villageProgress: [],
+    instrumentSteps: [],
+    instrumentRecords: [],
+    instrumentScores: [],
     settings: { ...defaultSettings },
   };
 }

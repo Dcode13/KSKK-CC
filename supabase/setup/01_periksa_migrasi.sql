@@ -8,6 +8,8 @@
 --   5. migrasi 202612110012 (pembaruan otomatis lewat Supabase Realtime)
 --   6. migrasi 202612120001 (RPJMD, Renstra PD, Data Sektoral, SSH Perubahan, APBD Perubahan)
 --      dan 202612120002 (Musdes, RKPDes, dan APBDes per desa)
+--   7. migrasi 202612140001 (master dan catatan 90 langkah Instrumen Monev)
+--      dan 202612140002 (skor Instrumen Monev)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -40,6 +42,12 @@ select
   to_regclass('public.villages') is not null
     and to_regprocedure('private.guard_village_progress()') is not null
     and (select count(*) from public.stages where scope = 'desa') = 7              as pemantauan_desa,
+  to_regclass('public.instrument_records') is not null
+    and to_regprocedure('private.guard_instrument_record()') is not null
+    and (select count(*) from public.instrument_steps) = 90                        as instrumen_monev,
+  to_regclass('public.instrument_scores') is not null
+    and to_regprocedure('private.guard_instrument_score()') is not null
+    and (select count(*) from private.instrument_links) = 83                       as skor_instrumen,
   (select count(*) from public.stages where id in ('se-renja', 'sop-rkpd-renja', 'sk-tim-renja-pd',
      'rancangan-renja-pd', 'rancangan-akhir-renja-pd', 'renja-pd'))  = 6             as alur_renja_6_langkah,
   exists (select 1 from public.stage_unlocks where "stageId" = 'rok')               as rok_transisi_tercatat,
