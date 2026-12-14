@@ -42,6 +42,7 @@ import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
+import { CalendarButton } from "./calendar";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
 import { menuFor, moduleLabels, placeOf, type MenuItem } from "./menu";
@@ -383,9 +384,7 @@ function Shell({
             <strong>{place?.item.label ?? moduleLabels[module]}</strong>
           </div>
           <div className="topbar-tools">
-            <span className="fiscal">
-              <CalendarDays size={14} /> TA {state.settings.year}
-            </span>
+            <CalendarButton />
             <div className="global-search">
               <Search size={17} />
               <input

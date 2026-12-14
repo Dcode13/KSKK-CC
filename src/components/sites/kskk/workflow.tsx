@@ -26,6 +26,7 @@ import {
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
 import { WorkTimeline } from "./timeline";
+import { CalendarYearOptions } from "./calendar";
 import { FilePicker, fileSize } from "./upload";
 import { errorMessage, persistState, uploadEvidence } from "@/lib/supabase/repository";
 import {
@@ -213,7 +214,7 @@ function LinkedDocument() {
   );
 }
 
-/** Kalender KSKK: timeline tahapan pedoman yang bertenggat pada tahun kerja aktif. */
+/** Kalender KSKK: timeline tahapan pedoman yang bertenggat pada tahun kerja pilihan. */
 export function CalendarPage() {
   return (
     <>
@@ -306,11 +307,11 @@ function InboxList() {
 function Calendar() {
   const { state, session } = useStore();
   const params = useSearchParams();
-  const base = Number(state.settings.year);
+  const router = useRouter();
   const own = !crossOpd(session) ? (session?.opdId ?? "") : "";
-  // Kalender hanya menampilkan tahun kerja aktif (tahun anggaran aktif di Pengaturan).
-  // Tautan ke satu tahapan membawa siklus TA-nya (year) dan membuka tahapan itu langsung.
-  const work = String(base);
+  // workYear menyaring kalender; year pada tautan tahapan tetap berarti siklus TA dokumen.
+  const requested = params.get("workYear") ?? "";
+  const work = /^[1-9]\d{3}$/.test(requested) ? requested : state.settings.year;
   const linked = state.stages.find(
     (s) => s.id === params.get("stage") && s.scope !== "desa",
   );
@@ -352,10 +353,18 @@ function Calendar() {
           <select
             aria-label="Tahun Kerja"
             value={work}
-            disabled
-            title="Mengikuti tahun anggaran aktif di Pengaturan"
+            onChange={(e) => {
+              const next = new URLSearchParams(params.toString());
+              next.set("workYear", e.target.value);
+              next.delete("stage");
+              next.delete("year");
+              setOpen(null);
+              setOverview(null);
+              setSchedule(null);
+              router.replace(`${calendarHref}?${next}`, { scroll: false });
+            }}
           >
-            <option value={work}>{work}</option>
+            <CalendarYearOptions value={work} />
           </select>
         </label>
         <label>
