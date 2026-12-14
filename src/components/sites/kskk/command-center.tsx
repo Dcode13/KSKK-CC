@@ -385,7 +385,7 @@ function Shell({
           </div>
           <div className="topbar-tools">
             <CalendarButton />
-            <div className="global-search">
+,            <div className="global-search">
               <Search size={17} />
               <input
                 aria-label="Pencarian global"

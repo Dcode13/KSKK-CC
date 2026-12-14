@@ -5022,6 +5022,141 @@ textarea::placeholder {
 .backend-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 button:disabled, input:disabled, select:disabled { opacity: .6; cursor: not-allowed; }
 
+/* Alur menyeluruh berdasarkan Pedoman Teknis KSKK. */
+.workflow-journey {
+  margin-bottom: 24px;
+}
+.journey-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 24px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 12px 12px 0 0;
+}
+.journey-intro h2 {
+  margin: 6px 0 8px;
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+.journey-intro p {
+  max-width: 720px;
+  color: #c8d6e4;
+  font-size: 13px;
+}
+.journey-intro .eyebrow {
+  color: #f6b27e;
+}
+.journey-intro .btn {
+  flex-shrink: 0;
+  background: #fff;
+  color: var(--navy);
+}
+.journey-context {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.journey-context label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #647589;
+}
+.journey-context select {
+  max-width: 250px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+}
+.journey-year-note {
+  padding: 14px 24px;
+  background: #eef3f8;
+  border-radius: 0 0 10px 10px;
+  color: #51677d;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.journey-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 24px; }
+.journey-card { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.journey-card .timeline-card-icon { align-self: start; }
+.journey-card .timeline-card-text { align-self: start; }
+.journey-card .timeline-card-text small { display: block; color: #8696a8; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.journey-card .timeline-card-text .timeline-date { color: #c2355f; }
+.journey-card-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid #f0f3f6; }
+.journey-card-status { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.journey-card-status .timeline-badge { flex-shrink: 0; }
+.journey-card-status b { display: block; font-size: 12px; }
+.journey-card-status small { display: block; color: #6b7d90; font-size: 11px; line-height: 1.4; }
+.journey-card.tone-late .journey-card-status b { color: #c44552; }
+.workflow-journey :is(a, button, select):focus-visible {
+  outline: 2px solid #3979b8;
+  outline-offset: 3px;
+}
+.journey-feedback,
+.journey-document-heading { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #60758a; padding: 16px 0; }
+.journey-feedback svg,
+.journey-document-heading svg { flex-shrink: 0; }
+.journey-detail { margin-top: 8px; scroll-margin-top: 90px; }
+.journey-detail .panel-heading p { max-width: 900px; }
+.journey-live { display: grid; gap: 6px; margin: 0 24px 12px; padding: 14px 18px; background: #f3f7fb; border: 1px solid #dce6ef; border-radius: 8px; font-size: 13px; }
+.journey-live > span { color: #60758a; font-size: 12px; }
+.journey-detail .timeline-more { margin-top: auto; }
+.journey-step { display: flex; gap: 16px; margin: 8px 24px 20px; padding: 18px 20px; background: #fbfcfe; border: 1px solid #cfe3f3; border-radius: 12px; scroll-margin: 90px 0 20px; }
+.journey-step-marker { flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; background: #edf2f7; color: #4f6680; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: 700; }
+.kind-decision > .journey-step-marker { background: #e0edfc; color: #2d65a4; }
+.kind-check > .journey-step-marker { background: #fff2ce; color: #8a650c; }
+.kind-warning > .journey-step-marker { background: #ffeadb; color: #aa541c; }
+.journey-step-content { flex: 1; min-width: 0; }
+.journey-step-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.journey-step h3 { font-size: 15px; color: var(--navy); }
+.journey-source { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #587b9e; white-space: nowrap; }
+.journey-source:hover { text-decoration: underline; }
+.journey-actor { color: #516f8b; font-size: 12px; }
+.journey-step-content > p { margin: 8px 0; color: #60758a; font-size: 13px; line-height: 1.8; }
+.journey-step-content > .journey-timing { color: #876237; background: #fcf7ee; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
+.journey-records { display: grid; gap: 8px; margin-top: 12px; }
+.journey-record { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.journey-record > div { display: grid; gap: 4px; }
+.journey-record strong { font-size: 12px; }
+.journey-record span,
+.journey-record small { font-size: 11px; color: #6b8095; }
+.journey-record .btn { flex-shrink: 0; font-size: 12px; }
+.journey-mine { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 4px; color: #167660; background: #e4f5ef; font-size: 10px; }
+.journey-branches { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); padding: 18px 24px; background: #f8fafc; border-block: 1px solid var(--border); }
+.journey-branch-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.journey-branches p { margin: 8px 0; font-size: 12px; color: #60758a; line-height: 1.8; }
+.journey-related { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 20px 24px; }
+.journey-related > strong { font-size: 12px; width: 100%; }
+.journey-related .btn { font-size: 12px; }
+.journey-caveat { margin: 0 24px 20px; font-size: 12px; color: #60758a; line-height: 1.8; }
+@media (max-width: 1050px) {
+  .journey-intro { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .journey-intro,
+  .journey-context,
+  .journey-year-note { padding: 18px; }
+  .journey-context label { flex-direction: column; align-items: flex-start; width: 100%; }
+  .journey-context select { max-width: 100%; width: 100%; }
+  .journey-step { gap: 10px; margin-inline: 15px; padding: 14px; }
+  .journey-record { flex-direction: column; align-items: stretch; }
+  .journey-record .btn { justify-content: center; }
+  .journey-branches { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .journey-live { margin-inline: 15px; }
+  .journey-related { padding: 16px; }
+  .journey-related .btn { white-space: normal; text-align: left; }
+}
 /* Workflow KSKK: kotak masuk, kalender tahapan, alur dokumen, evaluasi */
 .badge-draf,
 .badge-belum-dimulai,
@@ -5668,12 +5803,12 @@ td.wrap {
 }
 /* Alur Kerja: timeline pengerjaan bertahap (kartu ikon, panah, dan sambungan antarbaris) */
 .work-timeline {
-  --gap: 34px;
-  --card: calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row));
-  --line: #a9d4f0;
   margin-bottom: 20px;
 }
 .timeline-body {
+  --gap: 34px;
+  --card: calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row));
+  --line: #a9d4f0;
   padding: 22px 24px 8px;
 }
 .timeline-row {

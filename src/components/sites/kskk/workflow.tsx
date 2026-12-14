@@ -26,6 +26,7 @@ import {
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
 import { WorkTimeline } from "./timeline";
+import { WorkflowJourney } from "./journey";
 import { CalendarYearOptions } from "./calendar";
 import { FilePicker, fileSize } from "./upload";
 import { errorMessage, persistState, uploadEvidence } from "@/lib/supabase/repository";
@@ -144,7 +145,7 @@ export function WorkflowPage() {
       <PageHeader
         eyebrow="ALUR KERJA KSKK"
         title="Alur Kerja KSKK"
-        description="Pilih kartu perencanaan atau penganggaran untuk melihat timelinenya. Setiap langkah terbuka setelah langkah sebelumnya ditetapkan."
+        description="Ikuti alur pedoman dari perencanaan, penganggaran, dan pelaksanaan hingga monev, evaluasi, serta pertanggungjawaban. Buka setiap tahap untuk melihat tugas, dokumen, dan penanggung jawabnya."
         actions={
           <>
             <Link className="btn" href={calendarHref}>
@@ -158,6 +159,7 @@ export function WorkflowPage() {
           </>
         }
       />
+      <WorkflowJourney />
       <WorkTimeline />
       <InboxList />
       <LinkedDocument />

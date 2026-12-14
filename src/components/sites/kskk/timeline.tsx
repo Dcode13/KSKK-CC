@@ -76,6 +76,100 @@ const tones: Record<StepTone, { icon: LucideIcon; label: string }> = {
   locked: { icon: Clock, label: "Menunggu langkah sebelumnya" },
 };
 
+/** Susunan berkelok: baris seimbang, paling banyak `max` langkah per baris (6 → 3+3, 8 → 4+4). */
+export function TimelineRows({
+  items,
+  label,
+  max = 5,
+}: {
+  items: { id: string; content: ReactNode }[];
+  label: string;
+  max?: number;
+}) {
+  const perRow = Math.ceil(items.length / Math.ceil(items.length / max));
+  const rows = Array.from({ length: Math.ceil(items.length / perRow) }, (_, r) =>
+    items.slice(r * perRow, (r + 1) * perRow),
+  );
+  return (
+    <div
+      className="timeline-body"
+      role="group"
+      aria-label={label}
+      style={{ "--per-row": perRow } as CSSProperties}
+    >
+      {rows.map((row, r) => (
+        <Fragment key={r}>
+          {r > 0 && (
+            <div className="timeline-turn" aria-hidden="true">
+              <ChevronDown size={16} />
+            </div>
+          )}
+          <ol className="timeline-row" start={r * perRow + 1}>
+            {row.map(({ id, content }) => (
+              <li className="timeline-cell" key={id}>
+                {content}
+              </li>
+            ))}
+          </ol>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** Lencana status; tanpa `label` hanya hiasan bagi teks status di sebelahnya. */
+export function TimelineBadge({ tone, label }: { tone: StepTone; label?: string }) {
+  const Icon = tones[tone].icon;
+  return (
+    <span
+      className="timeline-badge"
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <Icon size={11} strokeWidth={3} />
+    </span>
+  );
+}
+
+/** Ikon langkah dengan lencana statusnya; tanpa lencana bila statusnya tidak tercatat. */
+export function TimelineIcon({
+  icon: Icon,
+  tone,
+  label,
+}: {
+  icon: LucideIcon;
+  tone: StepTone | null;
+  label?: string;
+}) {
+  return (
+    <span className="timeline-icon">
+      <Icon size={30} strokeWidth={1.6} />
+      {tone && <TimelineBadge tone={tone} label={label ?? tones[tone].label} />}
+    </span>
+  );
+}
+
+export function TimelineLegend({
+  labels,
+}: {
+  labels?: Partial<Record<StepTone, string>>;
+}) {
+  return (
+    <ul className="timeline-legend" aria-label="Keterangan status">
+      {(Object.keys(labels ?? tones) as StepTone[]).map((tone) => {
+        const { icon: Icon, label } = tones[tone];
+        return (
+          <li key={tone} className={`tone-${tone}`}>
+            <span className="timeline-badge">
+              <Icon size={10} strokeWidth={3} />
+            </span>
+            {labels?.[tone] ?? label}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 type Step = { stage: Stage; title: string; pic: string; slots: Slot[] };
 type TrackData = {
   id: "perencanaan" | "penganggaran";
@@ -88,10 +182,12 @@ type TrackData = {
 };
 
 /** Kartu dan mode yang terbuka disimpan di URL: tombol Kembali dari halaman unggah memulihkannya. */
-function setQuery(key: string, value: string | null) {
+export function setQuery(changes: Record<string, string | null>) {
   const query = new URLSearchParams(window.location.search);
-  if (value) query.set(key, value);
-  else query.delete(key);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) query.set(key, value);
+    else query.delete(key);
+  }
   const search = query.toString();
   window.history.replaceState(
     null,
@@ -172,7 +268,7 @@ export function WorkTimeline() {
             track={track}
             open={track === open}
             onToggle={() =>
-              setQuery("timeline", track === open ? null : track.id)
+              setQuery({ timeline: track === open ? null : track.id })
             }
           />
         ))}
@@ -182,7 +278,7 @@ export function WorkTimeline() {
           key={open.id}
           track={open}
           info={info}
-          onInfo={() => setQuery("info", info ? null : "1")}
+          onInfo={() => setQuery({ info: info ? null : "1" })}
           onDetail={setDetailId}
         />
       )}
@@ -252,18 +348,9 @@ function Track({
   onInfo: () => void;
   onDetail: (stageId: string) => void;
 }) {
-  // Baris seimbang, paling banyak lima langkah per baris (6 → 3+3, 8 → 4+4).
-  const perRow = Math.ceil(steps.length / Math.ceil(steps.length / 5));
-  const rows = Array.from({ length: Math.ceil(steps.length / perRow) }, (_, r) =>
-    steps.slice(r * perRow, (r + 1) * perRow),
-  );
   const active = steps.findIndex((s) => stepTone(s.slots) !== "done");
   return (
-    <section
-      id={`timeline-${id}`}
-      className="panel work-timeline"
-      style={{ "--per-row": perRow } as CSSProperties}
-    >
+    <section id={`timeline-${id}`} className="panel work-timeline">
       <div className="panel-heading">
         <div>
           <h2>
@@ -294,38 +381,20 @@ function Track({
           </Link>
         </div>
       </div>
-      <div className="timeline-body">
-        {rows.map((row, r) => (
-          <Fragment key={r}>
-            {r > 0 && (
-              <div className="timeline-turn" aria-hidden="true">
-                <ChevronDown size={16} />
-              </div>
-            )}
-            <ol className="timeline-row" start={r * perRow + 1}>
-              {row.map((s, i) => (
-                <li className="timeline-cell" key={s.stage.id}>
-                  <StepCard
-                    step={s}
-                    active={r * perRow + i === active}
-                    onDetail={info ? () => onDetail(s.stage.id) : undefined}
-                  />
-                </li>
-              ))}
-            </ol>
-          </Fragment>
-        ))}
-      </div>
-      <ul className="timeline-legend" aria-label="Keterangan status">
-        {Object.entries(tones).map(([tone, { icon: Icon, label }]) => (
-          <li key={tone} className={`tone-${tone}`}>
-            <span className="timeline-badge">
-              <Icon size={10} strokeWidth={3} />
-            </span>
-            {label}
-          </li>
-        ))}
-      </ul>
+      <TimelineRows
+        label={`Langkah ${name}`}
+        items={steps.map((s, i) => ({
+          id: s.stage.id,
+          content: (
+            <StepCard
+              step={s}
+              active={i === active}
+              onDetail={info ? () => onDetail(s.stage.id) : undefined}
+            />
+          ),
+        }))}
+      />
+      <TimelineLegend />
     </section>
   );
 }
@@ -353,20 +422,13 @@ function StepCard({
   const { state, session } = useStore();
   const { stage, title, pic, slots } = step;
   const tone = stepTone(slots);
-  const Icon = stepIcons[stage.id] ?? FileText;
-  const Badge = tones[tone].icon;
   const single = slots.length === 1 ? slots[0] : null;
   const More = onDetail ? Info : ExternalLink;
   const className = `timeline-step tone-${tone} ${active ? "active" : ""}`;
   const hint = `${tones[tone].label} · ${pic}`;
   const content = (
     <>
-      <span className="timeline-icon">
-        <Icon size={30} strokeWidth={1.6} />
-        <span className="timeline-badge" role="img" aria-label={tones[tone].label}>
-          <Badge size={11} strokeWidth={3} />
-        </span>
-      </span>
+      <TimelineIcon icon={stepIcons[stage.id] ?? FileText} tone={tone} />
       <strong>{title}</strong>
       <span className="timeline-date">
         {windowLabel(stageWindow(state.stages, stage, slots[0]?.year ?? ""))}
