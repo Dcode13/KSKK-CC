@@ -1158,18 +1158,19 @@ export function inbox(
   state: AppState,
   profile: Profile | null,
   today = todayWita(),
+  pd = "",
 ): InboxItem[] {
   if (!profile) return [];
   const admin = profile.role === "Admin KSKK";
   const items: InboxItem[] = [];
-  const opdIds = crossOpd(profile)
-    ? state.opd.map((o) => o.id)
-    : profile.opdId
-      ? [profile.opdId]
-      : [];
+  const selected = crossOpd(profile) ? pd : profile.opdId;
+  const visible = (id: string | null) => id === null || (selected ? id === selected : crossOpd(profile));
+  const opd = state.opd.filter((o) => visible(o.id));
+  const opdIds = opd.map((o) => o.id);
   const unit = (id: string | null) =>
     id ? (state.opd.find((o) => o.id === id)?.short ?? id) : "Kabupaten";
   for (const doc of state.stageDocuments) {
+    if (!visible(doc.opdId)) continue;
     const stage = state.stages.find((s) => s.id === doc.stageId);
     const role = stage && pendingRole(stage, doc);
     if (!stage || !role || decidedElsewhere(stage, doc)) continue;
@@ -1219,8 +1220,14 @@ export function inbox(
         });
       }
   }
-  items.push(...villageInbox(state, profile, today));
-  items.push(...instrumentInbox(state, profile, today));
+  const scoped = {
+    ...state,
+    opd,
+    villages: state.villages.filter((v) => visible(v.opdId)),
+    instrumentRecords: state.instrumentRecords.filter((r) => visible(r.opdId)),
+  };
+  items.push(...villageInbox(scoped, profile, today));
+  items.push(...instrumentInbox(scoped, profile, today));
   const period = previousPeriod(today);
   // Laporan KSKK PD disusun Kepala/Operator OPD; Tim Penyusun Renja tidak ditagih.
   if (profile.opdId && hasStageRole(profile, "OPD", profile.opdId, true)) {
@@ -1245,7 +1252,7 @@ export function inbox(
       });
   }
   if (hasStageRole(profile, "D09", null, !admin))
-    for (const report of state.reports.filter((r) => r.status === "Dikirim"))
+    for (const report of state.reports.filter((r) => visible(r.opdId) && r.status === "Dikirim"))
       items.push({
         key: "evaluate-" + report.id,
         kind: "evaluasi",
@@ -1253,11 +1260,11 @@ export function inbox(
         subtitle: unit(report.opdId),
         action: "Evaluasi",
         deadline: null,
-        href: `/evaluasi?tab=laporan&period=${report.period}`,
+        href: `/evaluasi?tab=laporan&period=${report.period}&opd=${encodeURIComponent(report.opdId)}`,
       });
   if (hasStageRole(profile, "BUPATI", null, !admin))
     for (const decision of state.decisions.filter(
-      (d) => d.status === "Diusulkan",
+      (d) => visible(d.opdId) && d.status === "Diusulkan",
     ))
       items.push({
         key: "decision-" + decision.id,
@@ -1266,7 +1273,7 @@ export function inbox(
         subtitle: decision.basis,
         action: "Tetapkan atau tolak",
         deadline: null,
-        href: "/evaluasi?tab=keputusan",
+        href: `/evaluasi?tab=keputusan&opd=${encodeURIComponent(decision.opdId)}`,
       });
   return items.sort(
     (a, b) =>

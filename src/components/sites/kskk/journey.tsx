@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import {
   guidePath, journeys, journeyMetrics, phaseTone, phaseWindow, slotsWindow, type JourneyId, type JourneyStep,
 } from "@/lib/kskk/journey";
 import { stageRecord, type StageRecord } from "@/lib/kskk/monev";
-import { crossOpd, cycleLabel, roleLabel, stepTone, todayWita, type Slot, type StepTone } from "@/lib/kskk/workflow";
+import { cycleLabel, roleLabel, stepTone, todayWita, type Slot, type StepTone } from "@/lib/kskk/workflow";
 import { date, useStore } from "./store";
 import { visiblePages } from "./menu";
 import { setQuery, TimelineBadge, TimelineIcon, TimelineLegend, TimelineRows } from "./timeline";
@@ -47,7 +48,7 @@ const toneLabels: Record<StepTone, string> = {
 export function WorkflowJourney() {
   const { state, session } = useStore();
   const params = useSearchParams();
-  const [chosenUnit, setChosenUnit] = useState("");
+  const { unit } = usePdFilter();
   const [document, setDocument] = useState<Slot | null>(null);
   const [overview, setOverview] = useState<StageRecord | null>(null);
   const detailRef = useRef<HTMLElement>(null);
@@ -58,8 +59,6 @@ export function WorkflowJourney() {
     if (reveal.current) (reveal.current === "step" ? stepRef : detailRef).current?.scrollIntoView({ block: "nearest" });
     reveal.current = null;
   }, [params]);
-  const own = !crossOpd(session);
-  const unit = own ? (session?.opdId ?? "") : chosenUnit;
   if (!session) return null;
   const team = session.role === "Tim Penyusun Renja";
   const phases = team ? journeys.filter((p) => p.id === "perencanaan") : journeys;
@@ -140,10 +139,7 @@ export function WorkflowJourney() {
         <span><b>Tahun kerja {work}</b> · {roleLabel(session.role)}</span>
         <label>
           Perangkat Daerah
-          <select aria-label="Perangkat Daerah alur kerja" value={unit} disabled={own} onChange={(e) => setChosenUnit(e.target.value)}>
-            {!own && <option value="">Seluruh perangkat daerah</option>}
-            {state.opd.filter((o) => !own || o.id === unit).map((o) => <option key={o.id} value={o.id}>{o.short}</option>)}
-          </select>
+          <PdSelect label="Perangkat Daerah alur kerja" all="Seluruh perangkat daerah" />
         </label>
       </div>
       <p className="journey-year-note">

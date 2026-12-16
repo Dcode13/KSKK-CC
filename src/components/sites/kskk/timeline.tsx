@@ -1,4 +1,5 @@
 "use client";
+import { usePdFilter } from "./pd-filter";
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -31,7 +32,6 @@ import { useStore } from "./store";
 import { Modal } from "./shared";
 import {
   calendarHref,
-  crossOpd,
   cycleFor,
   involvedIn,
   mainBudgetStages,
@@ -208,7 +208,7 @@ export function WorkTimeline() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const today = todayWita();
   const work = state.settings.year;
-  const own = crossOpd(session) ? null : (session?.opdId ?? null);
+  const { unit: own } = usePdFilter();
   const opdIds = own ? [own] : state.opd.map((o) => o.id);
   const step = (stage: Stage, title = stage.name, pic?: string): Step => {
     const year = cycleFor(stage, work);

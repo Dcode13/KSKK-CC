@@ -51,6 +51,8 @@ const StoreContext = createContext<{
   state: AppState;
   setState: (update: SetStateAction<AppState>) => Promise<boolean>;
   session: Profile | null;
+  selectedPd: string;
+  setSelectedPd: (id: string) => void;
   ready: boolean;
   saving: boolean;
   error: string;
@@ -64,6 +66,7 @@ const StoreContext = createContext<{
 } | null>(null);
 export function Store({ children }: { children: ReactNode }) {
   const [state, renderState] = useState<AppState>(emptyState);
+  const [selectedPd, setSelectedPd] = useState("");
   const [session, setSession] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false),
     [saving, setSaving] = useState(false),
@@ -93,6 +96,8 @@ export function Store({ children }: { children: ReactNode }) {
         );
         const data = await loadState(profile.role);
         if (request !== generation.current) return;
+        const savedPd = sessionStorage.getItem("kskk:pd:" + id);
+        setSelectedPd(data.opd.find((o) => o.id === savedPd)?.id ?? "");
         setSession(profile);
         stateRef.current = data;
         renderState(data);
@@ -151,6 +156,12 @@ export function Store({ children }: { children: ReactNode }) {
     });
   }, [role]);
   const signedIn = session?.id;
+  useEffect(() => {
+    if (!signedIn) return;
+    const key = "kskk:pd:" + signedIn;
+    if (selectedPd) sessionStorage.setItem(key, selectedPd);
+    else sessionStorage.removeItem(key);
+  }, [signedIn, selectedPd]);
   useEffect(() => {
     if (!configured || !signedIn) return;
     const supabase = getSupabase();
@@ -262,12 +273,14 @@ export function Store({ children }: { children: ReactNode }) {
     }
   };
   const logout = async () => {
+    const id = userId.current;
     await queue.current;
     const { error } = await getSupabase().auth.signOut({ scope: "local" });
     if (error) {
       setToast(errorMessage(error));
       return false;
     }
+    sessionStorage.removeItem("kskk:pd:" + id);
     await hydrate(null);
     return true;
   };
@@ -293,6 +306,8 @@ export function Store({ children }: { children: ReactNode }) {
         state,
         setState,
         session,
+        selectedPd,
+        setSelectedPd,
         ready,
         saving,
         error,

@@ -1,4 +1,5 @@
 "use client";
+import { usePdFilter } from "./pd-filter";
 // Form tambah dan ubah paket pengadaan, temuan LHP, dan tonggak capaian. Batas aksesnya ditegakkan database:
 // paket dan tonggak mengikuti hak ubah kegiatannya, temuan hanya dibuat Inspektorat atau Administrator.
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -78,7 +79,8 @@ const upsert = <T extends { id: string }>(rows: T[], row: T) =>
 export function PackageForm({ item, onClose }: { item?: Package; onClose: () => void }) {
   const { state, session, setState, notify } = useStore();
   const { getOPD } = useOrganizations();
-  const activities = ownActivities(state, session);
+  const { unit } = usePdFilter();
+  const activities = ownActivities(state, session).filter((a) => !unit || a.opdId === unit);
   const [activityId, setActivityId] = useState(
     item?.activityId ?? (activities.length === 1 ? activities[0].id : ""),
   );
@@ -177,7 +179,7 @@ export function PackageForm({ item, onClose }: { item?: Package; onClose: () => 
 
 export function FindingForm({ item, onClose }: { item?: Finding; onClose: () => void }) {
   const { state, setState, notify } = useStore();
-  const { opd } = useOrganizations();
+  const { opd, unit } = usePdFilter();
   const today = todayWita();
   const [type, setType] = useState(item?.type ?? "Administratif");
   const [received, setReceived] = useState(item?.date ?? today);
@@ -242,7 +244,7 @@ export function FindingForm({ item, onClose }: { item?: Finding; onClose: () => 
           />
         </Field>
         <Field label="Perangkat Daerah">
-          <select name="opdId" required defaultValue={item?.opdId ?? ""}>
+          <select name="opdId" required defaultValue={item?.opdId ?? unit}>
             <option value="">Pilih perangkat daerah</option>
             {opd.map((o) => (
               <option key={o.id} value={o.id}>

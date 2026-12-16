@@ -21,6 +21,36 @@ const score = (id: string, stepId: string, patch: Row): Row => ({
   note: "", history: [], version: 1, ...patch,
 });
 
+test("dua tahapan yang terkunci tetap tampil tanpa key React ganda", async ({ page }) => {
+  const duplicateKeys: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Encountered two children with the same key"))
+      duplicateKeys.push(message.text());
+  });
+  const email = "admin@example.test";
+  const stages = [
+    stage("data-sektoral-pengumpulan", 522, "Pengumpulan", { yearOffset: 0 }),
+    stage("data-sektoral-verifikasi", 523, "Verifikasi", {
+      yearOffset: 0, prerequisites: ["data-sektoral-pengumpulan"],
+    }),
+    stage("data-sektoral-rekonsiliasi", 524, "Rekonsiliasi", {
+      yearOffset: 0, prerequisites: ["data-sektoral-verifikasi"],
+    }),
+  ];
+  await mockSupabase(page, {
+    email, profile: { name: "Admin", role: "Admin KSKK", opdId: null }, data: tables({ opd, stages }),
+  });
+  await signIn(page, email);
+  await page.goto("/evaluasi?tab=rekap&unit=pupr&dimensi=01");
+  const row = page.getByRole("row", { name: /D01\.06\.03/ });
+  const locked = "Terkunci, menunggu tahapan sebelumnya";
+  await expect(row.locator("td").nth(1).locator("small")).toHaveCount(2);
+  expect(duplicateKeys).toEqual([]);
+  await expect(row.locator("td").nth(1).locator("small")).toHaveText([
+    `Verifikasi: ${locked}`, `Rekonsiliasi: ${locked}`,
+  ]);
+});
+
 test("Administrator scores a dimension from the sheet and reads the recap", async ({ page }) => {
   const { saved, errors } = await mockSupabase(page, {
     email: "admin@example.test", profile: { name: "Tim", role: "Admin KSKK", opdId: null }, data: rows(),

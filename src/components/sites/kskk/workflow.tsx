@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -181,7 +182,7 @@ export function InboxPage() {
     return (
       <>
         <PageHeader eyebrow={reviewer.title} title="Menunggu pemeriksaan" description="Buka catatan untuk memeriksa bukti yang dikirim." />
-        <InboxList />
+        <InboxList showFilter />
         {reviewer.code === "D01" && <LinkedDocument />}
       </>
     );
@@ -198,7 +199,7 @@ export function InboxPage() {
           </Link>
         }
       />
-      <InboxList />
+      <InboxList showFilter />
       <LinkedDocument />
     </>
   );
@@ -252,11 +253,12 @@ export function CalendarPage() {
   );
 }
 
-function InboxList() {
+function InboxList({ showFilter = false }: { showFilter?: boolean }) {
   const { state, session } = useStore();
   const pathname = usePathname();
-  const items = inbox(state, session);
+  const { unit, locked } = usePdFilter();
   const today = todayWita();
+  const items = inbox(state, session, today, unit);
   if (!session) return null;
   return (
     <>
@@ -267,6 +269,11 @@ function InboxList() {
           <p>{responsibilities[session.role]}</p>
         </div>
       </div>
+      {showFilter && !locked && (
+        <div className="filters">
+          <label>Perangkat Daerah<PdSelect /></label>
+        </div>
+      )}
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -761,6 +768,7 @@ export function StageModal({
   const { state, session } = useStore();
   // PD yang dituju lewat "lanjut ke PD berikutnya"; jendela tetap terbuka pada tahapan yang sama.
   const [movedTo, setMovedTo] = useState<string | null>(null);
+  const { unit: selectedPd } = usePdFilter();
   const opdId = movedTo ?? openedOpdId;
   const stage = state.stages.find((s) => s.id === stageId);
   if (missing || !stage)
@@ -824,7 +832,7 @@ export function StageModal({
           stage={stage}
           doc={slot.document}
           unit={unit}
-          next={nextOpd(state, stage, year, opdId, session)}
+          next={selectedPd ? null : nextOpd(state, stage, year, opdId, session)}
           onNext={setMovedTo}
         />
       ) : slot.status === "Terkunci" ? (

@@ -36,6 +36,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { PdScope, usePdFilter } from "./pd-filter";
 import { useStore } from "./store";
 import { Login } from "./login";
 import { Dashboard } from "./dashboard";
@@ -125,27 +126,29 @@ function Center({ module, path, children }: Props) {
   const flow =
     module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
   return (
-    <Shell module={module} href={href}>
-      {children ? (
-        children
-      ) : module === "perencanaan" && section === "dokumen-perencanaan" ? (
-        <PlanningDocuments />
-      ) : flow ? (
-        <FlowDocuments key={flow.id} page={flow} />
-      ) : module === "perencanaan" && section === villagesSection ? (
-        <VillagesPage />
-      ) : section ? (
-        <AdminSection
-          key={module + section}
-          module={module}
-          section={section}
-        />
-      ) : module === "dashboard" ? (
-        <Dashboard />
-      ) : (
-        <ModulePage key={module} module={module} />
-      )}
-    </Shell>
+    <PdScope key={module} module={module}>
+      <Shell module={module} href={href}>
+        {children ? (
+          children
+        ) : module === "perencanaan" && section === "dokumen-perencanaan" ? (
+          <PlanningDocuments />
+        ) : flow ? (
+          <FlowDocuments key={flow.id} page={flow} />
+        ) : module === "perencanaan" && section === villagesSection ? (
+          <VillagesPage />
+        ) : section ? (
+          <AdminSection
+            key={module + section}
+            module={module}
+            section={section}
+          />
+        ) : module === "dashboard" ? (
+          <Dashboard />
+        ) : (
+          <ModulePage key={module} module={module} />
+        )}
+      </Shell>
+    </PdScope>
   );
 }
 /** Posisi gulir menu samping; Shell dipasang ulang setiap kali berpindah halaman. */
@@ -161,6 +164,7 @@ function Shell({
 }) {
   const { state, setState, session, logout, refresh, saving } = useStore();
   const params = useSearchParams();
+  const { unit } = usePdFilter();
   const uploadsOpen = module === "kotak-masuk" && params.get("tab") === "unggahan";
   const opd = state.opd;
   const router = useRouter();
@@ -229,8 +233,10 @@ function Shell({
     )
     .slice(0, 9);
   const initials = session.name.slice(0, 2).toUpperCase();
-  const pending = inbox(state, session).length;
-  const openWarnings = state.warnings.filter((w) => !w.resolved).length;
+  const pending = inbox(state, session, undefined, unit).length;
+  const openWarnings = state.warnings.filter((w) =>
+    !w.resolved && (!unit || state.activities.some((a) => a.id === w.activityId && a.opdId === unit)),
+  ).length;
   const badges: Record<string, ReactNode> = {
     "kotak-masuk": pending > 0 && <em>{pending}</em>,
     "early-warning": <em>{openWarnings}</em>,

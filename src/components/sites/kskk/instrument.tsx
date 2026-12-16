@@ -1,4 +1,5 @@
 "use client";
+import { usePdFilter } from "./pd-filter";
 // Pencatatan langkah Instrumen Monev yang tidak memiliki tahapan atau modul sendiri: realisasi waktu, dokumen,
 // dan tindak lanjut per perangkat daerah, periode, dan objek, lalu diperiksa. Administrator mengubah isi langkah
 // dan mengoreksi catatannya.
@@ -224,6 +225,7 @@ function RecordList({
   onView: (view: View) => void;
 }) {
   const { state, session } = useStore();
+  const { setUnit } = usePdFilter();
   const columns = slotColumns(step, crossOpd(session));
   const name = (opdId: string | null) => state.opd.find((o) => o.id === opdId)?.short ?? "Kabupaten";
   const rows: { slot: InstrumentSlot; record?: InstrumentRecord }[] = step.objectLabel
@@ -274,7 +276,10 @@ function RecordList({
               {record ? (
                 <button
                   className="text-btn"
-                  onClick={() => onView({ kind: "record", id: record.id })}
+                  onClick={() => {
+                    if (record.opdId) setUnit(record.opdId);
+                    onView({ kind: "record", id: record.id });
+                  }}
                 >
                   Buka
                   <ChevronRight size={13} />
@@ -415,7 +420,7 @@ function NewRecord({
 }) {
   const { state, session, run, notify } = useStore();
   const units =
-    step.scope === "opd" ? state.opd.filter((o) => canRecord(session, step, o.id)) : [];
+    step.scope === "opd" ? state.opd.filter((o) => (!unit || o.id === unit) && canRecord(session, step, o.id)) : [];
   const [opdId, setOpdId] = useState<string | null>(
     step.scope === "daerah" ? null : unit || (units.length === 1 ? units[0].id : ""),
   );

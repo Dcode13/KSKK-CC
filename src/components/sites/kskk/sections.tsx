@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useState } from "react";
 import { Download, Eye, Plus, RefreshCw, Search } from "lucide-react";
 import rawSections from "./sections.json";
@@ -33,13 +34,13 @@ export function AdminSection({
   section: string;
 }) {
   const { state, setState, notify, saving, session } = useStore();
-  const opd = state.opd;
+  const { unit, shared, opd } = usePdFilter();
   const editable =
     !readsOnly(session) &&
     (session?.role !== "Inspektorat/APIP" || module === "apip") &&
     (module !== "pengaturan" || session?.role === "Admin KSKK");
   const rows = state.sections.filter(
-    (row) => row.module === module && row.section === section,
+    (row) => row.module === module && row.section === section && (!unit || row.opdId === unit),
   );
   const config = sections[module + ":" + section] ?? sections[section];
   const snapshot = snapshots[`/${module}?section=${section}`];
@@ -143,6 +144,7 @@ export function AdminSection({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+          {shared && <PdSelect />}
           <select
             aria-label="Saring status"
             value={status}
@@ -291,7 +293,7 @@ export function AdminSection({
             </Field>
             <Field label="OPD / Unit">
               <select name="unit">
-                {[
+                {!unit && [
                   "Admin KSKK",
                   "Inspektorat/APIP",
                 ].includes(session?.role ?? "") && (

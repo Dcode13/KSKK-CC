@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +16,6 @@ import { KPIs, PageHeader, Status, Table } from "./shared";
 import { Aggregate, OverviewModal, StageModal, countdown } from "./workflow";
 import {
   calendarHref,
-  crossOpd,
   cycleLabel,
   documentName,
   hasStageRole,
@@ -93,8 +93,7 @@ function StagePage({
   const { state, session } = useStore();
   const params = useSearchParams();
   const today = todayWita();
-  const own = crossOpd(session) ? "" : (session?.opdId ?? "");
-  const [unit, setUnit] = useState(own || params.get("opd") || "");
+  const { unit, locked: own } = usePdFilter();
   const linked = state.stages.find((s) => s.id === params.get("stage"));
   const [open, setOpen] = useState<{
     stageId: string;
@@ -103,7 +102,7 @@ function StagePage({
   } | null>(() => {
     const cycleYear = params.get("year") ?? year;
     return linked && cycleYear
-      ? { stageId: linked.id, opdId: params.get("opd"), year: cycleYear }
+      ? { stageId: linked.id, opdId: linked.scope === "daerah" ? null : unit || null, year: cycleYear }
       : null;
   });
   const [overview, setOverview] = useState<Stage | null>(null);
@@ -179,19 +178,7 @@ function StagePage({
         {yearFilter}
         <label>
           Perangkat Daerah
-          <select
-            aria-label="Perangkat Daerah"
-            value={unit}
-            disabled={!!own}
-            onChange={(e) => setUnit(e.target.value)}
-          >
-            <option value="">Seluruh PD (ringkasan)</option>
-            {state.opd.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.short}
-              </option>
-            ))}
-          </select>
+          <PdSelect all="Seluruh PD (ringkasan)" />
         </label>
       </div>
       <KPIs

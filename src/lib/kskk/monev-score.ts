@@ -357,20 +357,23 @@ function linkedFindings(
   const outside = slots.find(
     (s) => s.stage.cycle === "periode" && s.deadline && s.deadline.slice(0, 4) !== work,
   );
-  const findings = slots.map((slot) =>
-    slot.status === "Terkunci"
-      ? { text: "Terkunci, menunggu tahapan sebelumnya", speed: null, missing: false }
-      : judge(
-          slots.length > 1 ? slot.stage.name : "",
-          {
-            status: slot.document ? slot.status : "Belum ada dokumen",
-            deadline: slot.deadline,
-            finished: finishedOn(slot.stage, slot.document),
-            started: !!slot.document,
-          },
-          today,
-        ),
-  );
+  const findings = slots.map((slot) => {
+    const name = slots.length > 1 ? slot.stage.name : "";
+    if (slot.status === "Terkunci") {
+      const text = "Terkunci, menunggu tahapan sebelumnya";
+      return { text: name ? `${name}: ${text}` : text, speed: null, missing: false };
+    }
+    return judge(
+      name,
+      {
+        status: slot.document ? slot.status : "Belum ada dokumen",
+        deadline: slot.deadline,
+        finished: finishedOn(slot.stage, slot.document),
+        started: !!slot.document,
+      },
+      today,
+    );
+  });
   return {
     facts: [
       ...(parent ? [`Bagian dari tahapan ${slots[0].stage.name}`] : []),

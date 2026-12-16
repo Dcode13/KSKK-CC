@@ -1,4 +1,5 @@
 "use client";
+import { usePdFilter } from "./pd-filter";
 // Rekap Instrumen Monev: nilai sembilan dimensi per unit dan lembar penilaian 100/50/0 setiap dimensi. Skor
 // ditetapkan pemeriksa dimensi; role lain membaca hasilnya. Modul ini dimuat saat tab-nya dibuka karena membawa isi
 // 173 langkah instrumen.
@@ -11,7 +12,7 @@ import { pageLabel, reviewerDimension } from "./menu";
 import { exportCSV, Field, KPIs, Modal, Status, Table } from "./shared";
 import { InstrumentModal, InstrumentStepForm } from "./instrument";
 import { History, StageModal } from "./workflow";
-import { canScore, crossOpd, frequencyLabels } from "@/lib/kskk/workflow";
+import { canScore, frequencyLabels } from "@/lib/kskk/workflow";
 import { dimensions, type MonevDimension, type MonevStep } from "@/lib/kskk/monev-catalog";
 import stepsByGroup from "@/lib/kskk/monev-steps.json";
 import {
@@ -66,16 +67,14 @@ export default function RecapView() {
   const router = useRouter();
   const pathname = usePathname();
   const [dirty, setDirty] = useState(false);
+  const { unit: pd, setUnit, locked: own, options } = usePdFilter();
   const assigned = reviewerDimension(session?.role);
   const book = useMemo(() => indicatorBook(
     state, assigned ? steps.filter((step) => step.id.startsWith("D" + assigned.no + ".")) : steps,
   ), [state, assigned]);
   if (!session) return null;
-  const own = crossOpd(session) ? "" : (session.opdId ?? "");
-  const requested = own || (params.get("unit") ?? "");
-  const unit =
-    (requested === regency && (!assigned || book(null).length > 0)) || state.opd.some((o) => o.id === requested)
-      ? requested : "";
+  const unit = !own && params.get("unit") === regency && (!assigned || book(null).length > 0)
+    ? regency : pd;
   const dimension = unit ? assigned ?? dimensions.find((d) => d.no === params.get("dimensi")) : undefined;
   const opdId = unit === regency ? null : unit;
   const name =
@@ -83,6 +82,7 @@ export default function RecapView() {
   const go = (next: { unit?: string; dimensi?: string }) => {
     const query = new URLSearchParams({ tab: "rekap" });
     const target = { unit, dimensi: dimension?.no ?? "", ...next };
+    if (next.unit !== undefined) setUnit(next.unit === regency ? "" : next.unit);
     if (target.unit) query.set("unit", target.unit);
     if (target.unit && (assigned || target.dimensi)) query.set("dimensi", assigned?.no ?? target.dimensi);
     router.replace(`${pathname}?${query}`, { scroll: false });
@@ -111,9 +111,9 @@ export default function RecapView() {
             title={locked}
             onChange={(e) => go({ unit: e.target.value })}
           >
-            <option value="">Seluruh unit (ringkasan)</option>
-            {(!assigned || book(null).length > 0) && <option value={regency}>Kabupaten (langkah se-kabupaten)</option>}
-            {state.opd.map((o) => (
+            {!own && <option value="">Seluruh unit (ringkasan)</option>}
+            {!own && (!assigned || book(null).length > 0) && <option value={regency}>Kabupaten (langkah se-kabupaten)</option>}
+            {options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.short}
               </option>
@@ -739,8 +739,8 @@ function ScoreRow({
     <tr className={`${title === undefined ? "" : "recap-part"} ${changed ? "recap-changed" : ""}`}>
       <td className="wrap">{title === undefined ? <StepName indicator={indicator} /> : title}</td>
       <td className="wrap">
-        {facts.map((fact) => (
-          <small key={fact}>{fact}</small>
+        {facts.map((fact, index) => (
+          <small key={`${execution.key}:fact:${index}`}>{fact}</small>
         ))}
         <SourceButton source={source} onOpen={onOpen} />
         {offer && (
@@ -812,12 +812,16 @@ function SourceButton({
       </Link>
     );
   // Langkah yang dicatat pada dua tahapan punya satu tombol untuk setiap dokumennya.
-  const parts: { name: string; source: Source }[] =
+  const parts: { key: string; name: string; source: Source }[] =
     source.kind === "stage" && source.slots.length > 1
-      ? source.slots.map((slot) => ({ name: `: ${slot.stage.name}`, source: { kind: "stage", slots: [slot] } }))
-      : [{ name: "", source }];
+      ? source.slots.map((slot) => ({
+          key: `${slot.stage.id}:${slot.opdId}`,
+          name: `: ${slot.stage.name}`,
+          source: { kind: "stage", slots: [slot] },
+        }))
+      : [{ key: source.kind, name: "", source }];
   return parts.map((part) => (
-    <button className="text-btn" key={part.name} onClick={() => onOpen(part.source)}>
+    <button className="text-btn" key={part.key} onClick={() => onOpen(part.source)}>
       Periksa bukti{part.name}
       <ChevronRight size={13} />
     </button>

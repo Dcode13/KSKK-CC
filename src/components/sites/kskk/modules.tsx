@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -165,8 +166,7 @@ export function ModulePage({ module }: { module: string }) {
 function Filters({
   query,
   setQuery,
-  unit,
-  setUnit,
+  onUnitChange,
   status,
   setStatus,
   month,
@@ -175,15 +175,13 @@ function Filters({
 }: {
   query: string;
   setQuery: (v: string) => void;
-  unit: string;
-  setUnit: (v: string) => void;
+  onUnitChange?: () => void;
   status: string;
   setStatus: (v: string) => void;
   month?: string;
   setMonth?: (v: string) => void;
   options?: string[];
 }) {
-  const { opd } = useOrganizations();
   return (
     <div className="filters">
       <div className="table-search">
@@ -197,18 +195,7 @@ function Filters({
       </div>
       <label>
         OPD
-        <select
-          aria-label="OPD"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-        >
-          <option value="">Semua OPD</option>
-          {opd.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.short}
-            </option>
-          ))}
-        </select>
+        <PdSelect label="OPD" all="Semua OPD" onChange={onUnitChange} />
       </label>
       <label>
         Status
@@ -252,16 +239,16 @@ function Activities({ module }: { module: string }) {
   const rokOpen = useRokGate()(session?.opdId ?? "", state.settings.year);
   const params = useSearchParams();
   const planning = module === "perencanaan";
+  const { unit } = usePdFilter();
   const [query, setQuery] = useState(params.get("q") || ""),
-    [unit, setUnit] = useState(""),
     [status, setStatus] = useState(""),
     [month, setMonth] = useState(""),
     [page, setPage] = useState(1),
     [detail, setDetail] = useState<string | null>(null),
     [adding, setAdding] = useState(false);
-  const filtered = state.activities.filter(
+  const activities = state.activities.filter((a) => !unit || a.opdId === unit);
+  const filtered = activities.filter(
     (a) =>
-      (!unit || a.opdId === unit) &&
       (!status || a.status === status) &&
       (!month || a.deadline.slice(5, 7) === month) &&
       (a.name + " " + a.code + " " + getOPD(a.opdId).short)
@@ -271,7 +258,7 @@ function Activities({ module }: { module: string }) {
   const pages = Math.max(1, Math.ceil(filtered.length / 10)),
     current = Math.min(page, pages),
     visible = filtered.slice((current - 1) * 10, current * 10);
-  const selected = state.activities.find((a) => a.id === detail);
+  const selected = activities.find((a) => a.id === detail);
   return (
     <>
       <Heading
@@ -308,32 +295,29 @@ function Activities({ module }: { module: string }) {
       {planning && (
         <KPIs
           items={[
-            ["Jumlah ROK", state.activities.length],
+            ["Jumlah ROK", activities.length],
             [
               "ROK Aktif",
-              state.activities.filter((a) => a.physical < 100).length,
+              activities.filter((a) => a.physical < 100).length,
             ],
             [
               "Selesai",
-              state.activities.filter((a) => a.physical >= 100).length,
+              activities.filter((a) => a.physical >= 100).length,
             ],
             [
               "Bermasalah",
-              state.activities.filter((a) => a.status !== "On Track").length,
+              activities.filter((a) => a.status !== "On Track").length,
             ],
           ]}
         />
       )}
       <Filters
-        {...{ query, unit, status, month }}
+        {...{ query, status, month }}
         setQuery={(v) => {
           setQuery(v);
           setPage(1);
         }}
-        setUnit={(v) => {
-          setUnit(v);
-          setPage(1);
-        }}
+        onUnitChange={() => setPage(1)}
         setStatus={(v) => {
           setStatus(v);
           setPage(1);
@@ -478,7 +462,8 @@ function ActivityForm({
   activity?: Activity;
   onClose: () => void;
 }) {
-  const { opd, getOPD } = useOrganizations();
+  const { getOPD } = useOrganizations();
+  const { opd } = usePdFilter();
   const { state, setState, notify, saving } = useStore();
   const rokOpen = useRokGate();
   return (
@@ -892,20 +877,24 @@ function ControlModule({ module }: { module: string }) {
   });
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || ""),
-    [unit, setUnit] = useState(""),
     [status, setStatus] = useState(""),
     [detail, setDetail] = useState<string | null>(null),
     [form, setForm] = useState<"baru" | "ubah" | null>(null);
+  const { unit } = usePdFilter();
   const warning = module === "early-warning",
     apip = module === "apip";
-  const selectedWarning = state.warnings.find((x) => x.id === detail),
-    selectedPackage = state.procurement.find((x) => x.id === detail),
-    selectedLhp = state.lhp.find((x) => x.id === detail);
+  const activityIds = new Set(state.activities.filter((a) => a.opdId === unit).map((a) => a.id));
+  const unitWarnings = state.warnings.filter((w) => !unit || activityIds.has(w.activityId));
+  const unitPackages = state.procurement.filter((p) => !unit || activityIds.has(p.activityId));
+  const unitFindings = state.lhp.filter((l) => !unit || l.opdId === unit);
+  const active = unitWarnings.filter((w) => !w.resolved);
+  const selectedWarning = unitWarnings.find((x) => x.id === detail),
+    selectedPackage = unitPackages.find((x) => x.id === detail),
+    selectedLhp = unitFindings.find((x) => x.id === detail);
   // Temuan hanya dibuat dan diubah Inspektorat atau Administrator (private.guard_lhp).
   const findingAuthor = ["Admin KSKK", "Inspektorat/APIP"].includes(session?.role ?? "");
   const canAdd = apip ? findingAuthor : !warning && operational(session);
-  const noActivity = !apip && !ownActivities(state, session).length;
-  const active = state.warnings.filter((w) => !w.resolved);
+  const noActivity = !apip && !ownActivities(state, session).some((a) => !unit || a.opdId === unit);
   const counts = warning
     ? [
         ["Total Peringatan Aktif", active.length],
@@ -916,28 +905,28 @@ function ControlModule({ module }: { module: string }) {
       ]
     : apip
       ? [
-          ["Total Temuan", state.lhp.length],
-          ["Terbuka", state.lhp.filter((l) => l.status === "Open").length],
+          ["Total Temuan", unitFindings.length],
+          ["Terbuka", unitFindings.filter((l) => l.status === "Open").length],
           [
             "Dalam Proses",
-            state.lhp.filter((l) => l.status === "Dalam Proses").length,
+            unitFindings.filter((l) => l.status === "Dalam Proses").length,
           ],
-          ["Selesai", state.lhp.filter((l) => l.status === "Selesai").length],
+          ["Selesai", unitFindings.filter((l) => l.status === "Selesai").length],
           [
             "Terlambat",
-            state.lhp.filter(
+            unitFindings.filter(
               (l) => l.status !== "Selesai" && l.deadline < today,
             ).length,
           ],
         ]
       : [
-          ["Total Paket", state.procurement.length],
-          ["Belum Tender", state.procurement.filter((p) => p.stage < 3).length],
-          ["Proses", state.procurement.filter((p) => p.stage === 3).length],
-          ["Kontrak", state.procurement.filter((p) => p.stage >= 4).length],
+          ["Total Paket", unitPackages.length],
+          ["Belum Tender", unitPackages.filter((p) => p.stage < 3).length],
+          ["Proses", unitPackages.filter((p) => p.stage === 3).length],
+          ["Kontrak", unitPackages.filter((p) => p.stage >= 4).length],
           [
             "Terlambat",
-            state.procurement.filter((p) => p.stage < 7 && p.deadline < today)
+            unitPackages.filter((p) => p.stage < 7 && p.deadline < today)
               .length,
           ],
         ];
@@ -947,30 +936,19 @@ function ControlModule({ module }: { module: string }) {
       opdId: "",
       id,
     };
-  const matches = (text: string, opdId: string, s: string) =>
-    text.toLowerCase().includes(query.toLowerCase()) &&
-    (!unit || opdId === unit) &&
-    (!status || s === status);
-  const warnings = state.warnings.filter((w) =>
+  const matches = (text: string, s: string) =>
+    text.toLowerCase().includes(query.toLowerCase()) && (!status || s === status);
+  const warnings = unitWarnings.filter((w) =>
     matches(
       w.id + " " + warningTypeLabel(w.type) + " " + activity(w.activityId).name,
-      activity(w.activityId).opdId,
       w.resolved ? "Selesai" : w.status,
     ),
   );
-  const packages = state.procurement.filter((p) =>
-    matches(
-      p.id + " " + p.name,
-      activity(p.activityId).opdId,
-      p.stage < 6 ? "Warning" : "On Track",
-    ),
+  const packages = unitPackages.filter((p) =>
+    matches(p.id + " " + p.name, p.stage < 6 ? "Warning" : "On Track"),
   );
-  const findings = state.lhp.filter((l) =>
-    matches(
-      l.id + " " + l.finding + " " + getOPD(l.opdId).short,
-      l.opdId,
-      l.status,
-    ),
+  const findings = unitFindings.filter((l) =>
+    matches(l.id + " " + l.finding + " " + getOPD(l.opdId).short, l.status),
   );
   return (
     <>
@@ -1047,7 +1025,7 @@ function ControlModule({ module }: { module: string }) {
         </div>
       )}
       <Filters
-        {...{ query, setQuery, unit, setUnit, status, setStatus }}
+        {...{ query, setQuery, status, setStatus }}
         options={
           apip
             ? ["Open", "Dalam Proses", "Selesai"]
@@ -1534,14 +1512,11 @@ function ControlModule({ module }: { module: string }) {
 }
 /** BR-03: tahapan yang tenggatnya ≤ batas warning atau terlambat dan belum ditetapkan. */
 function StageDeadlines() {
-  const { state, session } = useStore();
+  const { state } = useStore();
   const today = todayWita();
   const year = Number(state.settings.year);
-  const opdIds = crossOpd(session)
-    ? state.opd.map((o) => o.id)
-    : session?.opdId
-      ? [session.opdId]
-      : [];
+  const { opd } = usePdFilter();
+  const opdIds = opd.map((o) => o.id);
   if (!state.stages.length) return null;
   const unit = (id: string | null) =>
     id ? (state.opd.find((o) => o.id === id)?.short ?? id) : "Kabupaten";
@@ -1637,21 +1612,26 @@ function StageDeadlines() {
   );
 }
 function Organizations({ module }: { module: string }) {
-  const { opd } = useOrganizations();
+  const { opd, unit, setUnit } = usePdFilter();
   const { state } = useStore(),
     params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || ""),
     [selected, setSelected] = useState<string | null>(null);
-  const orgs = opd
-    .filter((o) =>
-      (o.name + " " + o.short).toLowerCase().includes(query.toLowerCase()),
-    )
+  const ranked = state.opd.slice()
     .sort(
       (a, b) =>
         score(b, state.settings.weights) - score(a, state.settings.weights),
     );
-  const isScore = module === "scorecard",
-    current = opd.find((o) => o.id === selected);
+  const isScore = module === "scorecard";
+  const orgs = ranked.filter((o) =>
+    (!unit || o.id === unit) &&
+    (o.name + " " + o.short).toLowerCase().includes(query.toLowerCase()),
+  );
+  const current = opd.find((o) => o.id === selected);
+  const openOrganization = (id: string) => {
+    setUnit(id);
+    setSelected(id);
+  };
   const aspect = aspects;
   const trend = (opdId: string) => {
     const values = state.reports
@@ -1667,7 +1647,7 @@ function Organizations({ module }: { module: string }) {
         <>
           <div className="score-banner">
             <div>
-              <span className="eyebrow">INDEKS KINERJA DAERAH</span>
+              <span className="eyebrow">{unit ? opd[0]?.short : "INDEKS KINERJA DAERAH"}</span>
               <h2>
                 {(
                   opd.reduce(
@@ -1677,7 +1657,7 @@ function Organizations({ module }: { module: string }) {
                 ).toFixed(1)}
                 <small>/ 100</small>
               </h2>
-              <p>Rata-rata nilai KSKK · {opd.length} perangkat daerah</p>
+              <p>{unit ? "Nilai KSKK" : `Rata-rata nilai KSKK · ${opd.length} perangkat daerah`}</p>
             </div>
             <div className="weight-grid">
               {aspect.map((s, i) => (
@@ -1706,6 +1686,7 @@ function Organizations({ module }: { module: string }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        {isScore && <label>Perangkat Daerah<PdSelect /></label>}
         <span className="muted">{orgs.length} perangkat daerah</span>
       </div>
       {isScore ? (
@@ -1724,7 +1705,8 @@ function Organizations({ module }: { module: string }) {
               "",
             ]}
           >
-            {orgs.map((o, i) => {
+            {orgs.map((o) => {
+              const i = ranked.indexOf(o);
               const value = score(o, state.settings.weights);
               return (
                 <tr key={o.id}>
@@ -1769,7 +1751,7 @@ function Organizations({ module }: { module: string }) {
                   <td>
                     <button
                       className="text-btn"
-                      onClick={() => setSelected(o.id)}
+                      onClick={() => openOrganization(o.id)}
                     >
                       Rincian
                       <ArrowUpRight size={14} />
@@ -1792,7 +1774,7 @@ function Organizations({ module }: { module: string }) {
               <button
                 className="panel org-card"
                 key={o.id}
-                onClick={() => setSelected(o.id)}
+                onClick={() => openOrganization(o.id)}
               >
                 <div className="card-top">
                   <span className="org-icon">
@@ -1844,6 +1826,10 @@ function Organizations({ module }: { module: string }) {
           wide
         >
           <p className="muted">{current.head}</p>
+          <div className="monev-links">
+            <Link className="btn" href={`/monitoring?opd=${encodeURIComponent(current.id)}`}>Monitoring</Link>
+            <Link className="btn" href={`/evaluasi?tab=laporan&opd=${encodeURIComponent(current.id)}`}>Evaluasi</Link>
+          </div>
           <div className="admin-detail-grid">
             {aspect.map((s, i) => (
               <div key={s}>
@@ -1878,11 +1864,11 @@ function Organizations({ module }: { module: string }) {
   );
 }
 function Reports() {
-  const { opd, getOPD } = useOrganizations();
+  const { opd, unit } = usePdFilter();
+  const { getOPD } = useOrganizations();
   const { state, notify } = useStore();
   const [year, setYear] = useState(state.settings.year),
     [quarter, setQuarter] = useState(""),
-    [unit, setUnit] = useState(""),
     [preview, setPreview] = useState<number | null>(null);
   const activities = state.activities.filter(
     (a) =>
@@ -2069,18 +2055,7 @@ function Reports() {
         </label>
         <label>
           OPD
-          <select
-            aria-label="OPD"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-          >
-            <option value="">Semua OPD</option>
-            {opd.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.short}
-              </option>
-            ))}
-          </select>
+          <PdSelect label="OPD" all="Semua OPD" />
         </label>
       </div>
       <div className="report-grid">

@@ -1,6 +1,6 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { ChevronDown, FolderOpen } from "lucide-react";
 import { reviewerUploads } from "@/lib/kskk/reviewer-uploads";
 import type { Reviewer } from "@/lib/kskk/reviewers";
@@ -10,15 +10,14 @@ import { date, useStore } from "./store";
 
 export function ReviewerUploads({ reviewer }: { reviewer: Reviewer }) {
   const { state } = useStore();
-  const params = useSearchParams();
+  const { unit, setUnit } = usePdFilter();
   const units = useMemo(() => reviewerUploads(state, reviewer), [state, reviewer]);
-  const [unit, setUnit] = useState(params.get("opd") ?? "");
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [presence, setPresence] = useState("");
   const search = query.trim().toLowerCase();
   const years = new Set<string>();
-  const rows = units.map((u) => {
+  const rows = units.filter((u) => !unit || u.id === unit).map((u) => {
     const matchesUnit = [u.name, u.short].some((text) => text.toLowerCase().includes(search));
     const documents = u.documents.flatMap((doc) => {
       const match = matchesUnit || [doc.title, doc.detail].some((text) => text.toLowerCase().includes(search));
@@ -31,9 +30,7 @@ export function ReviewerUploads({ reviewer }: { reviewer: Reviewer }) {
     }).sort((a, b) => b.files[0].date.localeCompare(a.files[0].date));
     return { ...u, documents, matchesUnit, count: documents.reduce((n, d) => n + d.files.length, 0) };
   });
-  const selected = unit && rows.some((u) => u.id === unit) ? unit : "";
   const visible = rows.filter((u) => {
-    if (selected && u.id !== selected) return false;
     if (u.count) return presence !== "kosong";
     return !!u.id && u.matchesUnit && presence !== "ada";
   });
@@ -47,10 +44,7 @@ export function ReviewerUploads({ reviewer }: { reviewer: Reviewer }) {
       <div className="filters">
         <label>
           Perangkat Daerah
-          <select value={selected} onChange={(e) => setUnit(e.target.value)}>
-            <option value="">Semua PD</option>
-            {units.filter((u) => u.id).map((u) => <option key={u.id} value={u.id}>{u.short}</option>)}
-          </select>
+          <PdSelect onChange={() => setYear("")} />
         </label>
         <label>
           Tahun unggah
@@ -95,8 +89,11 @@ export function ReviewerUploads({ reviewer }: { reviewer: Reviewer }) {
             </>
           );
           return latest ? (
-            <details key={u.id} open={!!selected || !!search}>
-              <summary>{summary}</summary>
+            <details key={u.id} open={!!unit || !!search}>
+              <summary onClick={unit || !u.id ? undefined : (event) => {
+                event.preventDefault();
+                setUnit(u.id);
+              }}>{summary}</summary>
               {u.documents.map((doc) => (
                 <article key={doc.files[0].id}>
                   <div className="pd-document">

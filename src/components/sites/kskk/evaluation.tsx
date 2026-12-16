@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { useState, type FormEvent as ReactFormEvent } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -121,6 +122,11 @@ export function EvaluationPage() {
           </div>
         </>
       )}
+      {tab === "keputusan" && (
+        <div className="filters">
+          <label>Perangkat Daerah<PdSelect /></label>
+        </div>
+      )}
       {tab !== "keputusan" && tab !== "rekap" && (
         <div className="filters">
           <label>
@@ -154,6 +160,7 @@ export function EvaluationPage() {
               </select>
             </label>
           )}
+          <label>Perangkat Daerah<PdSelect /></label>
           <span className="muted">
             Batas kirim: tanggal {state.settings.reportDueDay} bulan berikutnya
           </span>
@@ -197,7 +204,12 @@ function Reports({ period }: { period: string }) {
   const { state, session, setState, notify, saving } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const today = todayWita();
-  const rows = state.opd.map((opd) => {
+  const { opd: units, setUnit } = usePdFilter();
+  const openReport = (id: string) => {
+    setUnit(id);
+    setOpen(id);
+  };
+  const rows = units.map((opd) => {
     const report = state.reports.find(
       (r) => r.opdId === opd.id && r.period === period,
     );
@@ -268,7 +280,7 @@ function Reports({ period }: { period: string }) {
                 <td>{report?.category ? <Status value={report.category} /> : "—"}</td>
                 <td>
                   {report ? (
-                    <button className="text-btn" onClick={() => setOpen(opd.id)}>
+                    <button className="text-btn" onClick={() => openReport(opd.id)}>
                       Buka
                       <ChevronRight size={13} />
                     </button>
@@ -295,7 +307,7 @@ function Reports({ period }: { period: string }) {
                           }))
                         ) {
                           notify("Draf Laporan KSKK PD dibuat.");
-                          setOpen(opd.id);
+                          openReport(opd.id);
                         }
                       }}
                     >
@@ -511,6 +523,7 @@ function Ranking({ period }: { period: string }) {
   const today = todayWita();
   const year = Number(state.settings.year);
   const controller = isController(session);
+  const { unit } = usePdFilter();
   const rows = state.opd
     .map((opd) => {
       const report = state.reports.find(
@@ -546,7 +559,9 @@ function Ranking({ period }: { period: string }) {
         report?.category ?? (values.value === null ? null : categoryFor(values.value));
       return { opd, report, values, warnings, findings, lhpLate, late, category };
     })
-    .sort((a, b) => (b.values.value ?? -1) - (a.values.value ?? -1));
+    .sort((a, b) => (b.values.value ?? -1) - (a.values.value ?? -1))
+    .map((row, index) => ({ ...row, rank: index + 1 }))
+    .filter((r) => !unit || r.opd.id === unit);
   const basis = (r: (typeof rows)[number]) =>
     `Nilai KSKK ${showValue(r.values.value)} (${r.category ?? "belum dinilai"}) periode ${periodLabel(period)}; ` +
     `${r.warnings} peringatan Kritis/Terlambat aktif; ${r.lhpLate} temuan LHP melewati tenggat; ${r.late} tahapan terlambat.`;
@@ -576,10 +591,10 @@ function Ranking({ period }: { period: string }) {
             controller ? "Usulan" : "",
           ]}
         >
-          {rows.map((r, i) => (
+          {rows.map((r) => (
             <tr key={r.opd.id}>
               <td>
-                <span className={"rank rank-" + i}>{i + 1}</span>
+                <span className={"rank rank-" + (r.rank - 1)}>{r.rank}</span>
               </td>
               <td>
                 <strong>{r.opd.short}</strong>
@@ -652,7 +667,8 @@ function DecisionForm({
   initial: Partial<KskkDecision>;
   onClose: () => void;
 }) {
-  const { state, setState, notify, saving } = useStore();
+  const { setState, notify, saving } = useStore();
+  const { opd } = usePdFilter();
   return (
     <Modal
       title={initial.id ? "Ubah usulan" : "Usulan penghargaan / sanksi"}
@@ -701,7 +717,7 @@ function DecisionForm({
           </Field>
           <Field label="Perangkat Daerah">
             <select name="opdId" defaultValue={initial.opdId}>
-              {state.opd.map((o) => (
+              {opd.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.short}
                 </option>
@@ -742,18 +758,19 @@ function Decisions() {
   const [form, setForm] = useState<Partial<KskkDecision> | null>(null);
   const controller = isController(session);
   const unit = (id: string) => state.opd.find((o) => o.id === id)?.short ?? id;
-  const selected = state.decisions.find((d) => d.id === open);
-  const list = [...state.decisions].sort((a, b) =>
+  const { unit: pd } = usePdFilter();
+  const list = state.decisions.filter((d) => !pd || d.opdId === pd).sort((a, b) =>
     (b.proposedAt ?? "").localeCompare(a.proposedAt ?? ""),
   );
+  const selected = list.find((d) => d.id === open);
   return (
     <>
       <KPIs
         items={[
-          ["Diusulkan", state.decisions.filter((d) => d.status === "Diusulkan").length, "Menunggu keputusan Bupati"],
-          ["Penghargaan ditetapkan", state.decisions.filter((d) => d.status === "Ditetapkan" && d.kind === "Penghargaan").length],
-          ["Sanksi ditetapkan", state.decisions.filter((d) => d.status === "Ditetapkan" && d.kind === "Sanksi").length],
-          ["Ditolak", state.decisions.filter((d) => d.status === "Ditolak").length],
+          ["Diusulkan", list.filter((d) => d.status === "Diusulkan").length, "Menunggu keputusan Bupati"],
+          ["Penghargaan ditetapkan", list.filter((d) => d.status === "Ditetapkan" && d.kind === "Penghargaan").length],
+          ["Sanksi ditetapkan", list.filter((d) => d.status === "Ditetapkan" && d.kind === "Sanksi").length],
+          ["Ditolak", list.filter((d) => d.status === "Ditolak").length],
         ]}
       />
       <section className="panel">
@@ -972,7 +989,8 @@ function Trend({ year }: { year: string }) {
     );
     return r?.value ?? null;
   };
-  const series = state.opd.map((o) => {
+  const { opd, unit } = usePdFilter();
+  const series = opd.map((o) => {
     const values = periods.map((p) => value(o.id, p));
     const filled = values.filter((v): v is number => v !== null);
     return {
@@ -1007,15 +1025,17 @@ function Trend({ year }: { year: string }) {
             </td>
           </tr>
         ))}
-        <tr className="total-row">
-          <td>
-            <strong>Kabupaten</strong>
-          </td>
-          {average.map((v, i) => (
-            <td key={i}>{showValue(v)}</td>
-          ))}
-          <td />
-        </tr>
+        {!unit && (
+          <tr className="total-row">
+            <td>
+              <strong>Kabupaten</strong>
+            </td>
+            {average.map((v, i) => (
+              <td key={i}>{showValue(v)}</td>
+            ))}
+            <td />
+          </tr>
+        )}
       </Table>
     </section>
   );

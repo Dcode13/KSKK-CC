@@ -1,4 +1,5 @@
 "use client";
+import { usePdFilter } from "./pd-filter";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -76,7 +77,7 @@ export function VillagesPage() {
   const [year, setYear] = useState(
     years.includes(linkedYear) ? linkedYear : renjaYear(work),
   );
-  const [unit, setUnit] = useState(own);
+  const { unit, setUnit } = usePdFilter();
   const [district, setDistrict] = useState("");
   const [show, setShow] = useState("");
   const [query, setQuery] = useState("");
@@ -199,7 +200,7 @@ export function VillagesPage() {
             >
               <option value="">Seluruh PD pembina</option>
               {state.opd
-                .filter((o) => state.villages.some((v) => v.opdId === o.id))
+                .filter((o) => o.id === unit || state.villages.some((v) => v.opdId === o.id))
                 .map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.short}

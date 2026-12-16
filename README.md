@@ -182,7 +182,9 @@ Sembilan puluh langkah terakhir dicatat pada tabel `instrument_records` mengikut
 
 Isi 90 langkah itu disimpan di tabel `instrument_steps` dan diubah Administrator lewat tombol **Ubah** pada barisnya: nama, variabel, bukti, target, batas waktu, penanggung jawab, cakupan, frekuensi, objek, dan tanggal tenggat. Langkah yang tidak berlaku dapat dinonaktifkan. Cakupan, frekuensi, objek, dan siklus terkunci setelah langkahnya dicatat. Penanggung jawab awal mengikuti kolom Penanggung Jawab pada pedoman; pemeriksanya ditentukan oleh tiga karakter awal ID langkah. Tanggal tenggat hanya diisi bila instrumen menyebut tanggal dan tahunnya dengan pasti; tenggat SPIP, misalnya, tidak menyebut tahun sehingga belum dihitung terlambat.
 
-Halaman dapat disaring menurut perangkat daerah dan status; akun PD hanya melihat PD-nya sendiri. Tahapan pedoman di luar instrumen tampil sebagai **Tahapan pendukung**. Nomor asli tidak unik (nomor 19 ganda pada APBD Perubahan, satu langkah PAD tanpa nomor, penomoran ulang di APIP), sehingga relasi data memakai ID seperti `D02.04.04`. Batas waktu dan target yang kosong pada lembar Excel ditandai "Perlu konfirmasi".
+Pilihan **Perangkat Daerah** berlaku bersama di **Monitoring**, **Evaluasi**, dan **Instrumen Monev**, termasuk tabel, ringkasan, unggahan, antrean pemeriksaan, dan ekspor CSV. Misalnya, pilih **Dinas Kominfo** untuk meninjau data Kominfo saja. Pilihan tetap aktif saat berpindah menu atau memuat ulang tab yang sama dan dihapus saat keluar. Untuk beralih, pilih PD lain atau kembali ke ringkasan seluruh PD. Akun PD hanya melihat PD-nya sendiri. Dokumen yang berlaku untuk seluruh kabupaten tetap tersedia sebagai acuan bersama.
+
+Tahapan pedoman di luar instrumen tampil sebagai **Tahapan pendukung**. Nomor asli tidak unik (nomor 19 ganda pada APBD Perubahan, satu langkah PAD tanpa nomor, penomoran ulang di APIP), sehingga relasi data memakai ID seperti `D02.04.04`. Batas waktu dan target yang kosong pada lembar Excel ditandai "Perlu konfirmasi".
 
 ### Skor dan rekap sembilan dimensi
 

@@ -1,4 +1,5 @@
 "use client";
+import { PdSelect, usePdFilter } from "./pd-filter";
 import { reviewerFor, supportingStages } from "@/lib/kskk/reviewers";
 import { Fragment, useState } from "react";
 import Link from "next/link";
@@ -11,7 +12,6 @@ import { InaugurationNotice, StageState } from "./planning";
 import { InstrumentModal, InstrumentState, InstrumentStepForm } from "./instrument";
 import { OverviewModal, StageModal, VillageAggregate, countdown } from "./workflow";
 import {
-  crossOpd,
   cycleLabel,
   instrumentSummary,
   stageTiming,
@@ -63,8 +63,7 @@ const filters: Record<string, { label: string; match: (row: Row) => boolean }> =
  */
 export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const { state, session } = useStore();
-  const own = crossOpd(session) ? "" : (session?.opdId ?? "");
-  const [unit, setUnit] = useState(own);
+  const { unit, setUnit } = usePdFilter();
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<Slot | null>(null);
   const [overview, setOverview] = useState<{ stage: Stage; year: string } | null>(null);
@@ -149,65 +148,51 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
         )}
       </nav>
       {rows.some((r) => r.records.some((record) => !record.year)) && <InaugurationNotice />}
+      <div className="filters">
+        <label>
+          Tahun Kerja
+          <select
+            aria-label="Tahun Kerja"
+            value={work}
+            disabled
+            title="Mengikuti tahun anggaran aktif di Pengaturan"
+          >
+            <option value={work}>{work}</option>
+          </select>
+        </label>
+        <label>
+          Perangkat Daerah
+          <PdSelect all="Seluruh PD (ringkasan)" />
+        </label>
+        <label>
+          Status
+          <select
+            aria-label="Status"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">Semua status</option>
+            {Object.entries(filters).map(([key, { label }]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {recorded > 0 && (
-        <>
-          <div className="filters">
-            <label>
-              Tahun Kerja
-              <select
-                aria-label="Tahun Kerja"
-                value={work}
-                disabled
-                title="Mengikuti tahun anggaran aktif di Pengaturan"
-              >
-                <option value={work}>{work}</option>
-              </select>
-            </label>
-            <label>
-              Perangkat Daerah
-              <select
-                aria-label="Perangkat Daerah"
-                value={unit}
-                disabled={!!own}
-                onChange={(e) => setUnit(e.target.value)}
-              >
-                <option value="">Seluruh PD (ringkasan)</option>
-                {state.opd.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.short}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Status
-              <select
-                aria-label="Status"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="">Semua status</option>
-                {Object.entries(filters).map(([key, { label }]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <KPIs
-            items={[
-              ["Langkah instrumen", rows.length, `${recorded} tercatat di aplikasi`],
-              ["Selesai", rows.filter(done).length, unitLabel],
-              [
-                "Menunggu Anda",
-                rows.filter(waiting).length,
-                reviewer ? "Periksa bukti dan verifikasi catatan" : "Unggah, ajukan, atau tetapkan",
-              ],
-              ["Terlambat", rows.filter(late).length, "Melewati tenggat, belum selesai"],
-            ]}
-          />
-        </>
+        <KPIs
+          items={[
+            ["Langkah instrumen", rows.length, `${recorded} tercatat di aplikasi`],
+            ["Selesai", rows.filter(done).length, unitLabel],
+            [
+              "Menunggu Anda",
+              rows.filter(waiting).length,
+              reviewer ? "Periksa bukti dan verifikasi catatan" : "Unggah, ajukan, atau tetapkan",
+            ],
+            ["Terlambat", rows.filter(late).length, "Melewati tenggat, belum selesai"],
+          ]}
+        />
       )}
       <section className="panel planning-table monev-table">
         <div className="panel-heading">
@@ -295,6 +280,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
           year={overview.year}
           onOpen={(opdId) => {
             const slot = stageRecord(state, session, overview.stage.id, opdId, today)?.slots[0];
+            setUnit(opdId);
             setOverview(null);
             if (slot) setOpen(slot);
           }}
