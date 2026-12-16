@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
 import { instrumentStep, mockSupabase, signIn, stage, stageDocument, tables, type Row } from "./support/supabase-mock";
 
-// Skor 100/50/0 ditetapkan Tim Pengendali pada lembar penilaian; PD membaca rekapnya sendiri.
+// Skor 100/50/0 ditetapkan Administrator pada lembar penilaian; PD membaca rekapnya sendiri.
 const opd = organizations.filter((o) => ["pupr", "pendidikan"].includes(o.id));
 const standard = instrumentStep("D04.01.01", "Standar Pelayanan Publik");
 const quarterly = instrumentStep("D04.01.05", "Survei Kepuasan Masyarakat", { frequency: "triwulan" });
@@ -21,11 +21,11 @@ const score = (id: string, stepId: string, patch: Row): Row => ({
   note: "", history: [], version: 1, ...patch,
 });
 
-test("Tim Pengendali scores a dimension from the sheet and reads the recap", async ({ page }) => {
+test("Administrator scores a dimension from the sheet and reads the recap", async ({ page }) => {
   const { saved, errors } = await mockSupabase(page, {
-    email: "tim@example.test", profile: { name: "Tim", role: "Tim Pengendali KSKK", opdId: null }, data: rows(),
+    email: "admin@example.test", profile: { name: "Tim", role: "Admin KSKK", opdId: null }, data: rows(),
   });
-  await signIn(page, "tim@example.test");
+  await signIn(page, "admin@example.test");
   await page.goto("/evaluasi?tab=rekap");
   await page.getByRole("button", { name: "Buka rekap Dinas PUPR" }).click();
   await expect(page).toHaveURL("/evaluasi?tab=rekap&unit=pupr");
@@ -95,5 +95,58 @@ test("a PD reads only its own recap and cannot score", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Simpan penilaian|Isi dari saran/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Rekap Dinas PUPR" }).click();
   await expect(page.getByRole("row", { name: /^04 Pelayanan Publik/ })).toContainText("Kurang");
+  expect(errors).toEqual([]);
+});
+
+test("D04 only scores its assigned dimension, including via direct links", async ({ page }) => {
+  const { errors } = await mockSupabase(page, {
+    email: "review@example.test",
+    profile: { name: "Asisten Pemerintahan dan Kesra", role: "Pemeriksa D04", opdId: null },
+    data: rows(),
+  });
+  await signIn(page, "review@example.test", "Transparansi Pelayanan Publik");
+  await page.getByRole("link", { name: "Penilaian dimensi" }).click();
+  await expect(page.getByRole("heading", { name: /Rekap Pelayanan Publik/ })).toBeVisible();
+  await expect(page.getByLabel("Dimensi", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await page.getByRole("button", { name: "Nilai Dinas PUPR" }).click();
+  await expect(page.getByLabel("Kecepatan Standar Pelayanan Publik")).toBeEnabled();
+  await page.getByRole("button", { name: "Semua unit" }).click();
+  await expect(page.getByRole("heading", { name: /Rekap Pelayanan Publik/ })).toBeVisible();
+  await page.goto("/evaluasi?tab=rekap&unit=pupr&dimensi=02");
+  await expect(page).toHaveURL("/monev/pelayanan-publik/transparansi");
+  await expect(page.getByRole("button", { name: "Simpan penilaian" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Kabag PBJ sees only the procurement instrument on login and after navigation", async ({ page }) => {
+  const filters = new Map<string, string | null>();
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    const table = url.pathname.split("/").at(-1)!;
+    if (table.startsWith("instrument_"))
+      filters.set(table, url.searchParams.get(table === "instrument_steps" ? "id" : "stepId"));
+  });
+  const { errors } = await mockSupabase(page, {
+    email: "kabanpbj@example.test", profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null }, data: rows(),
+  });
+  await signIn(page, "kabanpbj@example.test", "Persiapan Administrasi Kegiatan");
+  await expect(page).toHaveURL("/monev/pbj/administrasi");
+  const sidebar = page.getByRole("navigation", { name: "Navigasi utama" });
+  await expect(sidebar.getByRole("group")).toHaveCount(1);
+  await expect(sidebar.getByRole("button", { name: /Pengadaan Barang dan Jasa/ })).toHaveCount(1);
+  await expect(sidebar.locator("a")).toHaveCount(6);
+  await expect(sidebar.locator('a:not([href^="/monev/pbj/"])')).toHaveCount(0);
+  await expect(page.getByLabel("Pencarian global")).toHaveCount(0);
+  await expect(page.locator('a[href^="/pengadaan"]')).toHaveCount(0);
+  for (const table of ["instrument_steps","instrument_records","instrument_scores"])
+    expect(filters.get(table)).toEqual("like.D03.%");
+  await sidebar.getByRole("link", { name: "Persiapan Pengadaan" }).click();
+  await expect(page).toHaveURL("/monev/pbj/persiapan");
+  for (const href of ["/monev/apip/spip", "/evaluasi?tab=laporan", "/dashboard", "/pengaturan"]) {
+    await page.goto(href);
+    await expect(page).toHaveURL("/monev/pbj/administrasi");
+    await expect(page.getByRole("heading", { name: "Persiapan Administrasi Kegiatan" })).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

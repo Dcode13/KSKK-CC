@@ -112,14 +112,14 @@ const villageStages = [
   }),
 ];
 
-test("Tim Pengendali pastes the village list and assigns the PD", async ({ page }) => {
+test("Administrator pastes the village list and assigns the PD", async ({ page }) => {
   const data = tables({ opd, stages: villageStages });
   const { saved, errors } = await mockSupabase(page, {
-    email: "tim@example.test",
-    profile: { name: "Tim Pengendali", role: "Tim Pengendali KSKK", opdId: null },
+    email: "admin@example.test",
+    profile: { name: "Administrator", role: "Admin KSKK", opdId: null },
     data,
   });
-  await signIn(page, "tim@example.test");
+  await signIn(page, "admin@example.test");
   await page.goto("/perencanaan?section=desa");
   await page.getByRole("button", { name: "Isi daftar desa" }).click();
   const dialog = page.getByRole("dialog", { name: "Daftar desa" });

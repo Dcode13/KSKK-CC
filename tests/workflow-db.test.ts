@@ -9,7 +9,11 @@ import type { Activity, Organization, Stage } from "../src/lib/supabase/types";
 const users = {
   admin: ["Admin KSKK", null],
   bupati: ["Pimpinan Daerah", null],
-  tim: ["Tim Pengendali KSKK", null],
+  d01: ["Pemeriksa D01", null],
+  d03: ["Pemeriksa D03", null],
+  d04: ["Pemeriksa D04", null],
+  d08: ["Pemeriksa D08", null],
+  d09: ["Pemeriksa D09", null],
   bappeda: ["Bappeda", null],
   bpkad: ["BPKAD/TAPD", null],
   apip: ["Inspektorat/APIP", null],
@@ -151,7 +155,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       // SE terbit: Tim Penyusun masih menunggu SOP; SOP hanya disusun dan ditetapkan Sekda.
       await as("kepala");
       await reject(() => insert("stage_documents", renjaTeam), "P0001");
-      await as("tim");
+      await as("d04");
       await reject(() => insert("stage_documents", sop), "42501");
       await as("bupati");
       await reject(() => insert("stage_documents", sop), "42501");
@@ -418,7 +422,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       );
     });
 
-    await check("Tim Pengendali can force-open a gate with a recorded reason", async () => {
+    await check("Admin can force-open a gate with a recorded reason", async () => {
       await authenticated();
       const unlock = {
         id: "unlock-1",
@@ -429,11 +433,11 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       };
       await as("operator");
       await reject(() => insert("stage_unlocks", unlock), "42501");
-      await as("tim");
+      await as("admin");
       await insert("stage_unlocks", unlock);
       assert.equal(
         (await row("select created_by from public.stage_unlocks where id='unlock-1'")).created_by,
-        ids.tim,
+        ids.admin,
       );
       await reject(
         () => rpc([{ table: "stage_unlocks", operation: "delete", id: "unlock-1", version: 1 }]),
@@ -472,14 +476,14 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal(await gate(), true);
     });
 
-    await check("only Tim Pengendali changes stage deadlines", async () => {
+    await check("only Admin changes stage deadlines", async () => {
       await authenticated();
-      await as("tim");
+      await as("admin");
       await update("stages", "renja-pd", { dueDay: 31 });
       await reject(() => update("stages", "renja-pd", { name: "Changed" }), "42501");
       await as("operator");
       await reject(() => update("stages", "renja-pd", { dueDay: 1 }), "40001");
-      await as("tim");
+      await as("admin");
       await update("settings", "global", { weights: [40, 20, 20, 20], ewsThresholds: [3, 8, 15] });
       await as("bupati");
       await reject(() => update("settings", "global", { weights: [25, 25, 25, 25] }), "40001");
@@ -500,7 +504,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => update("activities", "act-1", { note: "x" }), "40001");
     });
 
-    await check("Laporan KSKK PD is computed from system data and evaluated by Tim", async () => {
+    await check("Laporan KSKK PD is computed from system data and evaluated by D09", async () => {
       await authenticated();
       await as("operator");
       await insert("kskk_reports", {
@@ -525,7 +529,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.ok(Math.abs(Number(report.value) - expected) < 0.02);
       await as("operator");
       await reject(() => update("kskk_reports", "report", { note: "Edit" }), "42501");
-      await as("tim");
+      await as("d09");
       await reject(() => update("kskk_reports", "report", { status: "Draf" }), "23514");
       await reject(() => update("kskk_reports", "report", { status: "Dievaluasi" }), "23514");
       await update("kskk_reports", "report", {
@@ -534,6 +538,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         recommendation: "Percepat realisasi fisik.",
       });
       await reject(() => update("kskk_reports", "report", { recommendation: "x" }), "42501");
+      await as("operator");
       assert.ok(
         await count("select * from public.notifications where route like '/evaluasi?tab=laporan%'"),
       );
@@ -569,11 +574,12 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       };
       await as("kepala");
       await reject(() => insert("kskk_decisions", proposal), "42501");
-      await as("tim");
+      await as("admin");
       await insert("kskk_decisions", proposal);
+      await as("d09");
       await reject(
         () => update("kskk_decisions", "award", { status: "Ditetapkan", decreeNumber: "1" }),
-        "42501",
+        "40001",
       );
       await as("bupati");
       await reject(() => update("kskk_decisions", "award", { status: "Ditetapkan" }), "23514");
@@ -610,7 +616,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await as("bappeda");
       await reject(() => insert("stage_documents", sk), "23514");
       await reject(() => update("settings", "global", { inaugurationDate: "2025-02-20" }));
-      await as("tim");
+      await as("admin");
       await update("settings", "global", { inaugurationDate: "2025-02-20" });
       await as("bappeda");
       await reject(() => insert("stage_documents", { ...sk, year: "2027" }), "23514");
@@ -662,9 +668,9 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await insert("stage_documents", doc("perbup", "renstra-perbup"));
     });
 
-    await check("relative deadlines: Tim Pengendali adjusts the offset, never the anchor", async () => {
+    await check("relative deadlines: Admin adjusts the offset, never the anchor", async () => {
       await authenticated();
-      await as("tim");
+      await as("admin");
       await update("stages", "rpjmd-rancangan-awal", { dueOffset: 60, dueUnit: "hari" });
       await reject(() => update("stages", "rpjmd-rancangan-awal", { dueAnchor: "rpjmd-tim" }), "42501");
       await reject(() => update("stages", "rpjmd-rancangan-awal", { dueOffset: null }), "23514");
@@ -706,7 +712,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         completedOn: "2026-12-10", document: "Dokumen uji", ...patch,
       });
       const add = (...args: Parameters<typeof record>) => insert("instrument_records", record(...args));
-      const standard = "D04.01.01"; // Standar Pelayanan Publik: PD → Kepala PD
+      const standard = "D04.01.01"; // Standar Pelayanan Publik: PD → Pemeriksa D04
       await as("bupati");
       await reject(() => add("a", standard), "42501");
       await as("operator");
@@ -732,20 +738,21 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => add("p3", "D03.04.04", { period: "03", object: "jalan a " }), "23505");
       await reject(() => add("o", standard, { object: "Tidak perlu" }), "23514");
 
-      await as("kepala");
+      await as("d04");
       await reject(() => update("instrument_records", "a", { status: "Terverifikasi" }), "23514");
       await as("operator");
       await attach("instrumentRecordId", "a", "instruments");
-      await as("kepala");
+      await as("d04");
       await reject(() => update("instrument_records", "a", { status: "Dikembalikan", reviewNote: " " }), "23514");
       await update("instrument_records", "a", { status: "Dikembalikan", reviewNote: "Lengkapi biaya layanan." });
+      await as("operator");
       assert.equal(
         await count(`select 1 from public.notifications where text like '%Lengkapi biaya layanan.%' and "opdId" = 'pupr'`),
         1,
       );
       await as("operator");
       await update("instrument_records", "a", { status: "Dilaporkan" });
-      await as("kepala");
+      await as("d04");
       await reject(
         () => update("instrument_records", "a", { status: "Terverifikasi", document: "Diganti" }),
         "42501",
@@ -756,13 +763,13 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       const file = await db.query("delete from public.evidence where id = 'file-a'");
       assert.equal(file.affectedRows, 0);
 
-      // SPIP diperiksa Inspektorat, bukan Kepala PD.
+      // SPIP diperiksa Pemeriksa D08.
       await as("operator");
       await add("s", "D08.02.01");
       await attach("instrumentRecordId", "s", "instruments");
       await as("kepala");
       await reject(() => update("instrument_records", "s", { status: "Terverifikasi" }), "42501");
-      await as("apip");
+      await as("d08");
       await update("instrument_records", "s", { status: "Terverifikasi" });
 
       await as("other");
@@ -778,12 +785,12 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
 
     await check("instrument: only the administrator edits steps and corrects verified records", async () => {
       await authenticated();
-      for (const user of ["tim", "kepala", "bupati"] as const) {
+      for (const user of ["d04", "kepala", "bupati"] as const) {
         await as(user);
         await reject(() => update("instrument_steps", "D04.01.01", { name: "Ubah" }), "40001");
       }
       await as("admin");
-      await update("instrument_steps", "D04.01.01", { name: "Standar Pelayanan", approver: "TIM", dueMonth: 3, dueDay: 1 });
+      await update("instrument_steps", "D04.01.01", { name: "Standar Pelayanan", dueMonth: 3, dueDay: 1 });
       await reject(() => update("instrument_steps", "D04.01.01", { scope: "daerah" }), "23514");
       await reject(() => update("instrument_steps", "D04.01.01", { sort: 1 }), "42501");
       await reject(() => db.query("delete from public.instrument_steps where id = 'D04.01.01'"), "42501");
@@ -795,7 +802,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await attach("instrumentRecordId", "a", "instruments");
       await as("kepala");
       await reject(() => update("instrument_records", "a", { status: "Terverifikasi" }), "42501");
-      await as("tim");
+      await as("d04");
       await update("instrument_records", "a", { status: "Terverifikasi" });
       await as("admin");
       await reject(() => update("instrument_steps", "D04.01.01", { frequency: "triwulan" }), "23514");
@@ -818,7 +825,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       );
     });
 
-    await check("instrument scores: only Tim Pengendali scores, and blanks never become zero", async () => {
+    await check("instrument scores: reviewers score their own dimension, and blanks never become zero", async () => {
       await authenticated();
       const add = (id: string, stepId: string, patch: Record<string, unknown> = {}) =>
         insert("instrument_scores", { id, stepId, year: "2027", opdId: "pupr", speed: 100, accuracy: 100, ...patch });
@@ -826,7 +833,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
         await as(user);
         await reject(() => add("a", "D04.01.01"), "42501");
       }
-      await as("tim");
+      await as("d04");
       // Skor hanya 100, 50, atau 0; ketepatan di bawah 100 dan langkah yang tidak berlaku wajib beralasan.
       await reject(() => add("a", "D04.01.01", { speed: 75 }), "23514");
       await reject(() => add("a", "D04.01.01", { speed: null, accuracy: null }), "23514");
@@ -842,15 +849,18 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       await reject(() => update("instrument_scores", "a", { opdId: "pendidikan" }), "42501");
 
       // Cakupan langkah menentukan unitnya, termasuk langkah yang dicatat pada tahapan lain.
+      await as("d01");
       await reject(() => add("k", "D01.01.01"), "23514");
       await add("k", "D01.01.01", { opdId: null });
       await reject(() => add("r", "D01.02.01", { opdId: null }), "23514");
       await add("r", "D01.02.01", { speed: null, accuracy: null, applicable: false, note: "Tenggat di luar tahun kerja" });
+      await as("admin");
       await reject(() => add("x", "D10.01.01"), "23514");
 
       // Langkah berkala dinilai per periode, langkah per paket dinilai per catatannya.
+      await as("d04");
       await reject(() => add("t", "D04.01.05", { period: "S1" }), "23514");
-      await reject(() => add("t", "D01.02.02", { period: "T1" }), "23514");
+      await reject(() => add("t", "D01.02.02", { period: "T1" }), "42501");
       await add("t1", "D04.01.05", { period: "T1" });
       await as("operator");
       for (const [id, year] of [["p1", "2027"], ["p0", "2026"]])
@@ -858,9 +868,9 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
           id, stepId: "D03.04.04", year, opdId: "pupr", period: "03", object: "Jalan A",
           completedOn: "2026-12-10", document: "Laporan",
         });
-      await as("tim");
+      await as("d03");
       await reject(() => add("p", "D03.04.04", { recordId: "p0" }), "23514");
-      await reject(() => add("p", "D04.01.01", { recordId: "p1" }), "23514");
+      await reject(() => add("p", "D04.01.01", { recordId: "p1" }), "42501");
       await add("p", "D03.04.04", { recordId: "p1" });
       await as("admin");
       await reject(() => update("instrument_steps", "D04.01.05", { frequency: "tahunan" }), "23514");
@@ -874,7 +884,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal(await count("select 1 from public.instrument_scores"), 4);
       await as("other");
       assert.equal(await count("select 1 from public.instrument_scores"), 1);
-      await as("tim");
+      await as("d04");
       await db.query("delete from public.instrument_scores where id = 'a'");
       assert.equal(await count("select 1 from public.instrument_scores"), 3);
     });
@@ -891,12 +901,12 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
     await check("villages: the assigned PD reports step by step and its Kepala verifies with evidence", async () => {
       await authenticated();
       const village = { id: "desa-a", name: "Contoh A", district: "Contoh", opdId: "pupr" };
-      // Daftar desa dikelola Tim Pengendali.
+      // Daftar desa dikelola Admin.
       for (const user of ["kepala", "bappeda", "bupati"] as const) {
         await as(user);
         await reject(() => insert("villages", village), "42501");
       }
-      await as("tim");
+      await as("admin");
       await insert("villages", village);
       await insert("villages", { ...village, id: "desa-b", name: "Contoh B", opdId: "pendidikan" });
       await reject(() => insert("villages", { ...village, id: "ganda" }), "23505");
@@ -904,6 +914,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       const report = (id: string, stageId: string, villageId = "desa-a") => ({
         id, villageId, stageId, year: "2027", completedOn: "2026-10-12",
       });
+      await as("d01");
       await reject(() => insert("village_progress", report("m", "musdes")), "42501");
       await as("other");
       await reject(() => insert("village_progress", report("m", "musdes")));
@@ -976,20 +987,20 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       );
     });
 
-    await check("OPD records corrective actions; only Tim closes warnings", async () => {
+    await check("OPD records corrective actions; only Admin closes warnings", async () => {
       await authenticated();
       await as("operator");
       await update("warnings", "EW-2026-001", { action: "Menambah tenaga kerja." });
       await reject(() => update("warnings", "EW-2026-001", { resolved: true }), "42501");
       await reject(() => update("warnings", "EW-2026-001", { status: "Warning" }), "42501");
-      await as("tim");
+      await as("admin");
       const open = (await row(
         `select w.id from public.warnings w join public.activities a on a.id = w."activityId" where not w.resolved and w.action = '' limit 1`,
       )).id as string;
       await reject(() => update("warnings", open, { resolved: true }), "23514");
       await update("warnings", "EW-2026-001", { resolved: true });
       const closed = await row("select history from public.warnings where id='EW-2026-001'");
-      assert.match(JSON.stringify(closed.history), /Ditutup setelah tindakan korektif diverifikasi oleh tim/);
+      assert.match(JSON.stringify(closed.history), /Ditutup setelah tindakan korektif diverifikasi oleh admin/);
     });
 
     await check("the EWS engine derives status and escalates warnings", async () => {
@@ -1044,7 +1055,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       const first = Number((await row("select public.kskk_run_ews() as n")).n);
       assert.ok(first > 100);
       assert.equal(Number((await row("select public.kskk_run_ews() as n")).n), 0);
-      await as("tim");
+      await as("admin");
       assert.equal(Number((await row("select public.kskk_run_ews(true) as n")).n), first);
     });
 
@@ -1056,7 +1067,7 @@ test("workflow: gates, document flow, reports, decisions, and EWS", async (t) =>
       assert.equal(Number((await row("select private.kskk_ews_daily() as n")).n), 0);
       assert.ok((await count(`select 1 from public.warnings where type = 'Evidence tidak lengkap'`)) > 0);
       await authenticated();
-      await as("tim");
+      await as("admin");
       await reject(() => db.query("select private.kskk_ews_daily(true)"), "42501");
       assert.equal(Number((await row("select public.kskk_run_ews() as n")).n), 0);
     });

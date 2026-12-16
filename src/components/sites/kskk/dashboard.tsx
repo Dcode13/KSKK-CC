@@ -1,4 +1,5 @@
 "use client";
+import { reviewerFor } from "@/lib/kskk/reviewers";
 import type { ReactNode } from "react";
 import { useStore } from "./store";
 import { ActionSummary } from "./workflow";
@@ -31,6 +32,7 @@ function Row({ children }: { children: ReactNode[] | ReactNode }) {
 
 /** Susunan kartu dashboard per peran: tiap peran melihat pekerjaan dan keputusan yang menjadi tanggung jawabnya. */
 function RoleLayout({ role }: { role: string }) {
+  if (reviewerFor(role)) return <Row><ActionSummary /></Row>;
   switch (role) {
     case "Pimpinan Daerah":
       return (
@@ -158,7 +160,7 @@ function RoleLayout({ role }: { role: string }) {
         </>
       );
     default:
-      // Admin KSKK dan Tim Pengendali KSKK: pengendalian seluruh siklus.
+      // Admin KSKK: pengendalian seluruh siklus.
       return (
         <>
           <Row>
@@ -189,7 +191,7 @@ export function Dashboard() {
   return (
     <div className="dashboard-v2" data-role={session?.role ?? ""}>
       <Hero />
-      <Metrics />
+      {!reviewerFor(session?.role) && <Metrics />}
       <RoleLayout role={session?.role ?? ""} />
       <div className="dashboard-v2-footer">
         <span>

@@ -4,7 +4,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createDatabase } from "./support/database";
 import source from "../docs/prd/monev-kskk/katalog-indikator.json";
 import sectionData from "../src/components/sites/kskk/section-data.json";
-import { menuFor, placeOf, visiblePages, type MenuSource } from "../src/components/sites/kskk/menu";
+import { dimensionHome, menuFor, placeOf, reviewerCanOpen, reviewerDimension, visiblePages, type MenuSource } from "../src/components/sites/kskk/menu";
 import { instrumentDeadline, stageRecord } from "../src/lib/kskk/monev";
 import {
   dimensions,
@@ -15,6 +15,10 @@ import {
   recordedIn,
   type MonevStep,
 } from "../src/lib/kskk/monev-catalog";
+import { reviewers } from "../src/lib/kskk/reviewers";
+import { reviewerUploads } from "../src/lib/kskk/reviewer-uploads";
+import seed from "../src/components/sites/kskk/seed.json";
+import { canScore, canReview } from "../src/lib/kskk/workflow";
 import { roles } from "../src/lib/supabase/types";
 import stepsByGroup from "../src/lib/kskk/monev-steps.json";
 import { cycleFor, inbox, instrumentSummary, periodsOf, stageDeadline } from "../src/lib/kskk/workflow";
@@ -248,7 +252,7 @@ test("five-year and village stages are read from their own cycle and reports", (
   // Siklus RPJMD menunggu tanggal pelantikan KDH.
   assert.deepEqual(stageRecord(data, null, "rpjmd-tim", "")?.slots, []);
   assert.equal(stageRecord(data, null, "rpjmd-tim", "")?.done, false);
-  const controller = profile("Tim Pengendali KSKK");
+  const controller = profile("Pemeriksa D01");
   const all = stageRecord(data, controller, "musdes", "", "2027-10-16")!;
   assert.deepEqual([all.tally?.reported, all.tally?.total, all.done, all.late], [1, 2, false, true]);
   const own = stageRecord(data, controller, "musdes", "pupr", "2027-10-16")!;
@@ -288,7 +292,7 @@ test("the administrator keeps every page and each role sees only the groups it w
   for (const role of roles) {
     const hrefs = links(role);
     assert.equal(new Set(hrefs).size, hrefs.length, role);
-    assert.deepEqual(hrefs.slice(0, 4), workspace, role);
+    if (!reviewerDimension(role)) assert.deepEqual(hrefs.slice(0, 4), workspace, role);
     if (role !== "Admin KSKK") assert.ok(instrument(role).length < groups.length, role);
   }
   assert.deepEqual(instrument("Sekretaris Daerah"), ["perencanaan-data/rkpd", "pelaporan/evaluasi-kskk"]);
@@ -297,20 +301,19 @@ test("the administrator keeps every page and each role sees only the groups it w
     "penganggaran/ssh-perubahan",
     "penganggaran/kua-ppas-apbd",
     "penganggaran/apbd-perubahan",
-    "pad/target",
     "pelaporan/lkpd",
   ]);
-  assert.ok(instrument("Inspektorat/APIP").includes("apip/spip"));
+  assert.ok(instrument("Pemeriksa D08").includes("apip/spip"));
   for (const href of ["pelayanan-publik/transparansi", "manajemen-asn/sistem-merit", "pbj/kontrak"]) {
     assert.ok(instrument("Operator OPD").includes(href), href);
-    for (const role of ["Inspektorat/APIP", "Bappeda", "Pimpinan Daerah", "Tim Pengendali KSKK"] as const)
+    for (const role of ["Inspektorat/APIP", "Bappeda", "Pimpinan Daerah", "Pemeriksa D01"] as const)
       assert.ok(!instrument(role).includes(href), `${role} ${href}`);
   }
   assert.ok(!instrument("Operator OPD").includes("perencanaan-data/rpjmd"));
   assert.ok(links("Operator OPD").includes("/monitoring"));
   for (const role of ["Operator OPD", "Bappeda", "Pimpinan Daerah"] as const)
     assert.ok(!links(role).includes("/pengaturan"), role);
-  assert.ok(links("Tim Pengendali KSKK").includes("/pengaturan"));
+  assert.ok(links("Admin KSKK").includes("/pengaturan?section=role-hak-akses"));
 });
 
 test("the sidebar follows the responsible role set by the administrator", () => {
@@ -318,7 +321,7 @@ test("the sidebar follows the responsible role set by the administrator", () => 
   const moved = {
     ...menuSource,
     instrumentSteps: menuSource.instrumentSteps.map((s) =>
-      s.groupId === "D04.01" ? { ...s, approver: "BAPPEDA" as const } : s.groupId === "D08.02" ? { ...s, active: false } : s,
+      s.groupId === "D04.01" ? { ...s, author: "BAPPEDA" as const } : s.groupId === "D08.02" ? { ...s, active: false } : s,
     ),
   };
   const hrefs = (role: Role) =>
@@ -342,6 +345,49 @@ const entry = (patch: Partial<InstrumentRecord> & Pick<InstrumentRecord, "id" | 
   evidence: [],
   ...patch,
 });
+test("each reviewer sees actual attachments grouped by their source PD, including shared and regional stages", () => {
+  const file = (id: string) => ({
+    id, name: id + ".pdf", path: id, date: "2027-02-03", size: 123, mime: "application/pdf",
+    activityId: null, lhpId: null,
+  });
+  const data = state({
+    ...menuSource,
+    instrumentRecords: [
+      ...menuSource.instrumentSteps.map(({ id }) => entry({ id, stepId: id, evidence: [file(id)] })),
+      entry({ id: "empty", stepId: "D03.04.04", opdId: "dikbud" }),
+    ],
+    stageDocuments: ["perbup-rkpd", "rup", "inventarisasi-aset"].map((id) => ({
+      ...document({ id, stageId: id, opdId: id === "perbup-rkpd" ? null : "pupr", status: "Ditetapkan" }),
+      evidence: [file(id)],
+    })),
+    villages: [{ id: "v", opdId: "dikbud", name: "Contoh", district: "Kecamatan" }],
+    villageProgress: [{
+      id: "apb", villageId: "v", stageId: "apbdes-rancangan", year: "2027", completedOn: "2027-02-03",
+      documentNumber: "1", note: "", status: "Dilaporkan", reviewNote: "", history: [], evidence: [file("desa")],
+    }],
+    lhp: [{ ...seed.lhp[0], opdId: "dikbud", evidence: [file("temuan")] }],
+    reports: [{
+      id: "r", opdId: "dikbud", period: "2027-02", status: "Dikirim", note: "", category: null,
+      recommendation: "", history: [], evidence: [file("laporan")],
+    }],
+    decisions: [{
+      id: "d", opdId: "dikbud", period: "2027-02", kind: "Penghargaan", recipient: "PD", basis: "",
+      status: "Diusulkan", decreeNumber: "", decisionNote: "", history: [], evidence: [file("keputusan")],
+    }],
+  });
+  const other: Record<string, string[]> = { D02: ["desa"], D08: ["temuan"], D09: ["laporan", "keputusan"] };
+  for (const reviewer of reviewers) {
+    const units = reviewerUploads(data, reviewer);
+    const attachments = (id: string) => units.find((u) => u.id === id)?.documents.flatMap((doc) => doc.files.map((f) => f.id));
+    const steps = data.instrumentSteps.filter((s) => s.dimension === reviewer.code.slice(1)).map((s) => s.id);
+    if (["D03", "D08"].includes(reviewer.code)) steps.push("rup");
+    if (reviewer.code === "D06") steps.push("inventarisasi-aset");
+    assert.deepEqual(attachments("pupr"), steps, reviewer.code);
+    assert.deepEqual(attachments("dikbud"), other[reviewer.code] ?? [], reviewer.code);
+    assert.deepEqual(attachments(""), reviewer.code === "D01" ? ["perbup-rkpd"] : undefined, reviewer.code);
+  }
+});
+
 test("instrument status counts every PD and period, and packages are not counted as missing periods", () => {
   const find = (id: string) => menuSource.instrumentSteps.find((s) => s.id === id)!;
   assert.deepEqual(
@@ -358,7 +404,8 @@ test("instrument status counts every PD and period, and packages are not counted
     ],
   });
   const kepala = profile("Kepala OPD", "pupr");
-  const quarterly = instrumentSummary(data, kepala, find("D04.01.05"), "pupr", "2027-04-01");
+  const reviewer = profile("Pemeriksa D04");
+  const quarterly = instrumentSummary(data, reviewer, find("D04.01.05"), "pupr", "2027-04-01");
   assert.deepEqual(
     [quarterly.slots.length, quarterly.reported, quarterly.verified, quarterly.done, quarterly.waiting],
     [4, 2, 1, false, true],
@@ -371,7 +418,7 @@ test("instrument status counts every PD and period, and packages are not counted
 
   const items = (p: Profile, today = "2027-03-02") =>
     inbox(data, p, today).filter((i) => i.key.startsWith("instrumen-")).map((i) => [i.key, i.href]);
-  assert.ok(items(kepala).some(([key, href]) =>
+  assert.ok(items(reviewer).some(([key, href]) =>
     key === "instrumen-periksa-D04.01.05" && href === "/monev/pelayanan-publik/transparansi?step=D04.01.05"));
   assert.ok(items(kepala).some(([key]) => key === "instrumen-revisi-D03.06.02"));
   // Pengajuan SK penerima bertenggat 1 April: ditagih mulai 30 hari sebelumnya.
@@ -408,7 +455,31 @@ test("every page is placed under the menu that covers it", () => {
   // Halaman data yang dibuka operator dari "Akses terkait" tetap menandai dimensinya.
   assert.equal(place("Operator OPD", "/monitoring?section=target-pad", "monitoring"), "Instrumen Monev > Optimalisasi PAD");
   assert.equal(place("Operator OPD", "/laporan?section=kinerja", "laporan"), "Evaluasi > Laporan");
-  assert.equal(place("Tim Pengendali KSKK", "/opd?section=master-opd", "opd"), "Sistem > Perangkat Daerah");
+  assert.equal(place("Admin KSKK", "/opd?section=master-opd", "opd"), "Sistem > Data Induk");
   assert.equal(place("Operator OPD", "/opd?section=master-opd", "opd"), null);
   assert.equal(place("Tim Penyusun Renja", "/pengadaan", "pengadaan"), null);
+});
+
+test("each reviewer has the full menu and review rights only for their dimension", () => {
+  assert.equal(reviewers.length, 9);
+  assert.ok(!roles.some((role: string) => role === "Tim Pengendali KSKK"));
+  for (const { role, code } of reviewers) {
+    const actor = profile(role);
+    const menu = links(role);
+    assert.deepEqual(menu,
+      groups.filter((g) => "D" + g.dimension.no === code).map((g) => g.href));
+    const assigned = reviewerDimension(role)!;
+    assert.equal(dimensionHome(assigned), menu[0]);
+    for (const { href } of groups) assert.equal(reviewerCanOpen(assigned, href), menu.includes(href));
+    for (const path of ["/dashboard", "/pengaturan", "/monitoring", "/kalender", "/alur-kerja", "/opd"])
+      assert.equal(reviewerCanOpen(assigned, path), false);
+    assert.equal(reviewerCanOpen(assigned, "/evaluasi?tab=rekap"), true);
+    assert.equal(reviewerCanOpen(assigned, "/evaluasi?tab=laporan"), code === "D09");
+    assert.equal(reviewerCanOpen(assigned, "/apip"), code === "D08");
+    assert.equal(reviewerCanOpen(assigned, "/perencanaan?section=desa"), ["D01","D02"].includes(code));
+    for (const step of menuSource.instrumentSteps) {
+      assert.equal(canReview(actor, step, "pupr"), step.id.startsWith(code));
+    }
+    for (const d of dimensions) assert.equal(canScore(actor, d.no), "D" + d.no === code);
+  }
 });

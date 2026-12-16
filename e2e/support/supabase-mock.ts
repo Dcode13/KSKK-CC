@@ -115,12 +115,12 @@ export async function mockSupabase(
   return { saved, errors };
 }
 
-export async function signIn(page: Page, email: string) {
+export async function signIn(page: Page, email: string, heading = "Selamat Datang di SI-KSKK") {
   await page.goto("/login");
   await page.getByLabel("Surel", { exact: true }).fill(email);
   await page.getByLabel("Kata Sandi", { exact: true }).fill("correct-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Selamat Datang di SI-KSKK" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
 }
 
 export function stage(id: string, sort: number, name: string, patch: Row) {
@@ -180,7 +180,7 @@ export function instrumentStep(id: string, name: string, patch: Row = {}) {
     target: "",
     scope: "opd",
     author: "OPD",
-    approver: "KEPALA_OPD",
+    approver: id.slice(0, 3),
     frequency: "tahunan",
     objectLabel: "",
     yearOffset: 0,

@@ -1,6 +1,7 @@
 // Aturan alur kerja KSKK di sisi klien. Database menegakkan aturan yang sama
 // (supabase/migrations/202612100004_workflow.sql); fungsi di sini menentukan
 // apa yang ditampilkan dan tombol mana yang tersedia bagi pengguna.
+import { reviewerFor, reviewers, type Reviewer } from "./reviewers";
 import { allowedTypes, organizationScores } from "@/lib/supabase/repository";
 import { flowHref, flowStep, villageStep, villagesSection } from "./flows";
 import { findGroup, monevHref } from "./monev-catalog";
@@ -27,11 +28,10 @@ const witaDate = (at: string | Date) =>
   new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" });
 export const todayWita = () => witaDate(new Date());
 
-const roleLabels: Record<Role, string> = {
+const roleLabels: Record<Exclude<Role, Reviewer["role"]>, string> = {
   "Pimpinan Daerah": "Bupati",
   "Sekretaris Daerah": "Sekretaris Daerah",
   "Admin KSKK": "Administrator Sistem",
-  "Tim Pengendali KSKK": "Tim Pengendali KSKK",
   "Kepala OPD": "Kepala Perangkat Daerah",
   "Operator OPD": "Operator PD / Tim Penyusun Renja",
   "Inspektorat/APIP": "Inspektorat (APIP)",
@@ -39,13 +39,16 @@ const roleLabels: Record<Role, string> = {
   "BPKAD/TAPD": "BPKAD / TAPD",
   "Tim Penyusun Renja": "Tim Penyusun Renja PD",
 };
-export const roleLabel = (role: string) =>
-  roleLabels[role as Role] ?? role;
+export function roleLabel(role: string) {
+  const reviewer = reviewerFor(role);
+  return reviewer ? `${role} · ${reviewer.title}` : roleLabels[role as keyof typeof roleLabels] ?? role;
+}
 
 export const stageRoleLabels: Record<StageRole, string> = {
   BUPATI: "Bupati",
   SEKDA: "Sekda",
-  TIM: "Tim Pengendali",
+  TIM: "Administrator Sistem",
+  ...Object.fromEntries(reviewers.map((r) => [r.code, `${r.office} (${r.code})`])) as Record<Reviewer["code"], string>,
   TIM_RENJA: "Tim Penyusun Renja",
   BAPPEDA: "Bappeda",
   BPKAD: "BPKAD/TAPD",
@@ -291,13 +294,14 @@ export const renjaYear = (work: string) => String(Number(work) + 1);
  */
 export const readsOnly = (profile: Profile | null) =>
   !!profile &&
-  [
-    "Pimpinan Daerah",
-    "Sekretaris Daerah",
-    "Bappeda",
-    "BPKAD/TAPD",
-    "Tim Penyusun Renja",
-  ].includes(profile.role);
+  (!!reviewerFor(profile.role) ||
+    [
+      "Pimpinan Daerah",
+      "Sekretaris Daerah",
+      "Bappeda",
+      "BPKAD/TAPD",
+      "Tim Penyusun Renja",
+    ].includes(profile.role));
 
 /** Role yang terikat pada satu perangkat daerah dan hanya membaca data PD-nya. */
 const opdRoles: readonly Role[] = ["Kepala OPD", "Operator OPD", "Tim Penyusun Renja"];
@@ -319,8 +323,6 @@ export function hasStageRole(
       return profile.role === "Pimpinan Daerah";
     case "SEKDA":
       return profile.role === "Sekretaris Daerah";
-    case "TIM":
-      return profile.role === "Tim Pengendali KSKK";
     case "TIM_RENJA":
       // Operator PD adalah Tim Penyusun Renja PD-nya; akun Tim Penyusun untuk anggota tambahan.
       return (
@@ -344,8 +346,12 @@ export function hasStageRole(
       return (
         profile.role === "Kepala OPD" && !!opdId && profile.opdId === opdId
       );
+    default:
+      return reviewerFor(profile.role)?.code === code;
   }
 }
+export const canScore = (profile: Profile | null, dimension: string) =>
+  !!profile?.active && (profile.role === "Admin KSKK" || reviewerFor(profile.role)?.code === "D" + dimension);
 export const isController = (profile: Profile | null) =>
   hasStageRole(profile, "TIM", null);
 
@@ -1228,7 +1234,7 @@ export function inbox(
         kind: "laporan",
         title: "Laporan KSKK PD " + periodLabel(period),
         subtitle: report?.recommendation
-          ? "Dikembalikan Tim Pengendali: " + report.recommendation
+          ? "Dikembalikan Pemeriksa Pelaporan: " + report.recommendation
           : report
             ? "Draf tersimpan"
             : "Belum disusun",
@@ -1238,7 +1244,7 @@ export function inbox(
         href: `/evaluasi?tab=laporan&period=${period}`,
       });
   }
-  if (hasStageRole(profile, "TIM", null, !admin))
+  if (hasStageRole(profile, "D09", null, !admin))
     for (const report of state.reports.filter((r) => r.status === "Dikirim"))
       items.push({
         key: "evaluate-" + report.id,

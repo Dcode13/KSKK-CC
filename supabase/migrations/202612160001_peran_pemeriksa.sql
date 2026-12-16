@@ -1,0 +1,10 @@
+-- Nilai enum baru harus di-commit sebelum digunakan pada profil.
+alter type public.kskk_role add value if not exists 'Pemeriksa D01';
+alter type public.kskk_role add value if not exists 'Pemeriksa D02';
+alter type public.kskk_role add value if not exists 'Pemeriksa D03';
+alter type public.kskk_role add value if not exists 'Pemeriksa D04';
+alter type public.kskk_role add value if not exists 'Pemeriksa D05';
+alter type public.kskk_role add value if not exists 'Pemeriksa D06';
+alter type public.kskk_role add value if not exists 'Pemeriksa D07';
+alter type public.kskk_role add value if not exists 'Pemeriksa D08';
+alter type public.kskk_role add value if not exists 'Pemeriksa D09';

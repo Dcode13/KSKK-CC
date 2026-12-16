@@ -244,7 +244,7 @@ export const flowPages: readonly FlowPage[] = [
       },
     ],
     helper:
-      "KUPA terbuka setelah seluruh PD menetapkan usulannya, dan Perda Perubahan setelah RKA Perubahan seluruh PD disahkan. Bila ada PD tanpa perubahan, Tim Pengendali dapat membuka tahapan dengan alasan tercatat.",
+      "KUPA terbuka setelah seluruh PD menetapkan usulannya, dan Perda Perubahan setelah RKA Perubahan seluruh PD disahkan. Bila ada PD tanpa perubahan, Administrator dapat membuka tahapan dengan alasan tercatat.",
   },
   {
     id: "data-sektoral",

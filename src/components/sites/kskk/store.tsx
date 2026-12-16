@@ -91,7 +91,7 @@ export function Store({ children }: { children: ReactNode }) {
         await runDailyEws().catch((e) =>
           setToast("Evaluasi peringatan dini harian gagal: " + errorMessage(e)),
         );
-        const data = await loadState();
+        const data = await loadState(profile.role);
         if (request !== generation.current) return;
         setSession(profile);
         stateRef.current = data;
@@ -129,6 +129,7 @@ export function Store({ children }: { children: ReactNode }) {
     };
   }, [configured, hydrate]);
   /** Memuat data terbaru di latar belakang; gangguan sesaat dicoba lagi pada pemicu berikutnya. */
+  const role = session?.role;
   const sync = useCallback(() => {
     const actor = userId.current,
       request = generation.current;
@@ -138,7 +139,7 @@ export function Store({ children }: { children: ReactNode }) {
         actor === userId.current && request === generation.current;
       if (!current()) return;
       try {
-        const data = await loadState();
+        const data = await loadState(role);
         if (!current()) return;
         lastSync.current = Date.now();
         if (JSON.stringify(data) === JSON.stringify(stateRef.current)) return;
@@ -148,7 +149,7 @@ export function Store({ children }: { children: ReactNode }) {
         // Jaringan atau sesi terganggu sesaat.
       }
     });
-  }, []);
+  }, [role]);
   const signedIn = session?.id;
   useEffect(() => {
     if (!configured || !signedIn) return;
@@ -211,7 +212,7 @@ export function Store({ children }: { children: ReactNode }) {
       try {
         await action();
         committed = true;
-        const data = await loadState();
+        const data = await loadState(role);
         if (actor !== userId.current) return false;
         stateRef.current = data;
         renderState(data);

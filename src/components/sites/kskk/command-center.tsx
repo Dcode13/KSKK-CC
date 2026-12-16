@@ -4,7 +4,6 @@ import {
   Fragment,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -46,7 +45,7 @@ import { Modal } from "./shared";
 import { CalendarButton } from "./calendar";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
-import { menuFor, moduleLabels, placeOf, type MenuItem } from "./menu";
+import { dimensionHome, menuFor, moduleLabels, placeOf, recapHref, reviewerCanOpen, reviewerDimension, uploadsHref, type MenuItem } from "./menu";
 import { inbox, roleLabel } from "@/lib/kskk/workflow";
 import { flowPages, villagesSection } from "@/lib/kskk/flows";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
@@ -80,9 +79,24 @@ function Center({ module, path, children }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const section = params.get("section");
+  // Alamat halaman ini pada menu; tab Evaluasi & Penghargaan memiliki submenu masing-masing.
+  const href =
+    path ??
+    (section
+      ? `/${module}?section=${section}`
+      : module === "evaluasi"
+        ? `/evaluasi?tab=${params.get("tab") ?? "laporan"}`
+        : `/${module}`);
+  const dimension = reviewerDimension(session?.role);
+  const requestedDimension = params.get("dimensi");
+  const redirect = dimension && (
+    !reviewerCanOpen(dimension, href) ||
+    (href === recapHref && requestedDimension && requestedDimension !== dimension.no)
+  ) ? dimensionHome(dimension) : null;
   useEffect(() => {
     if (ready && !session && module !== "login") router.replace("/login");
-  }, [ready, session, module, router]);
+    else if (ready && redirect) router.replace(redirect);
+  }, [ready, session, module, router, redirect]);
   // Selama data dimuat, Store menampilkan LoadingScreen.
   if (!ready) return null;
   if (error)
@@ -97,6 +111,7 @@ function Center({ module, path, children }: Props) {
         </button>
       </div>
     );
+  if (redirect) return null;
   if (module === "login" || !session)
     return (
       <Login
@@ -109,14 +124,6 @@ function Center({ module, path, children }: Props) {
     );
   const flow =
     module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
-  // Alamat halaman ini pada menu; tab Evaluasi & Penghargaan memiliki submenu masing-masing.
-  const href =
-    path ??
-    (section
-      ? `/${module}?section=${section}`
-      : module === "evaluasi"
-        ? `/evaluasi?tab=${params.get("tab") ?? "laporan"}`
-        : `/${module}`);
   return (
     <Shell module={module} href={href}>
       {children ? (
@@ -153,6 +160,8 @@ function Shell({
   children: ReactNode;
 }) {
   const { state, setState, session, logout, refresh, saving } = useStore();
+  const params = useSearchParams();
+  const uploadsOpen = module === "kotak-masuk" && params.get("tab") === "unggahan";
   const opd = state.opd;
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false),
@@ -186,14 +195,10 @@ function Shell({
     if (item && (item.top < box.top || item.bottom > box.bottom))
       menu.scrollTop += item.top - box.top - (box.height - item.height) / 2;
   }, [href]);
-  const role = session?.role;
-  const { stages, instrumentSteps } = state;
-  const menu = useMemo(
-    () => (role ? menuFor(role, { stages, instrumentSteps }) : []),
-    [role, stages, instrumentSteps],
-  );
   if (!session) return null;
-  const results = [
+  const dimension = reviewerDimension(session.role);
+  const home = dimension ? dimensionHome(dimension) : "/dashboard";
+  const results = dimension ? [] : [
     ...opd.map((o) => ({
       name: o.short,
       kind: "OPD",
@@ -230,7 +235,8 @@ function Shell({
     "kotak-masuk": pending > 0 && <em>{pending}</em>,
     "early-warning": <em>{openWarnings}</em>,
   };
-  const place = placeOf(menu, href, module);
+  const menu = menuFor(session.role, state);
+  const place = placeOf(menu, href, module) ?? (dimension ? placeOf(menu, home, "monev") : null);
   const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
     const active = place?.item.key === key;
     const Icon = icons[icon];
@@ -303,7 +309,7 @@ function Shell({
         <div className="mobile-overlay" onClick={() => setMobile(false)} />
       )}
       <aside className={`sidebar ${mobile ? "mobile-open" : ""}`}>
-        <Link href="/dashboard" className="brand">
+        <Link href={home} className="brand">
           <span className="brand-mark">
             <img
               src="/sites/kskk/logo.png"
@@ -391,47 +397,55 @@ function Shell({
             <strong>{place?.item.label ?? moduleLabels[module]}</strong>
           </div>
           <div className="topbar-tools">
-            <CalendarButton />
-            <div className="global-search">
-              <Search size={17} />
-              <input
-                aria-label="Pencarian global"
-                placeholder="Cari apa saja…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <kbd>⌕</kbd>
-              {query.length > 1 && (
-                <div className="search-results">
-                  <span className="dropdown-label">HASIL PENCARIAN</span>
-                  {results.length ? (
-                    results.map((r, i) => (
-                      <Link
-                        href={`${r.route}?q=${encodeURIComponent(r.query)}`}
-                        key={i}
-                        onClick={() => setQuery("")}
-                      >
-                        <span>
-                          <strong>{r.name}</strong>
-                          <small>{r.kind}</small>
-                        </span>
-                        <ChevronRight size={14} />
-                      </Link>
-                    ))
-                  ) : (
-                    <p>Tidak ada hasil ditemukan.</p>
+            {dimension ? (
+              <Link className="btn" href="/kotak-masuk" aria-label={`Kotak masuk ${dimension.title}, ${pending} menunggu`}>
+                <Inbox size={17} /> {pending}
+              </Link>
+            ) : (
+              <>
+                <CalendarButton />
+                <div className="global-search">
+                  <Search size={17} />
+                  <input
+                    aria-label="Pencarian global"
+                    placeholder="Cari apa saja…"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <kbd>⌕</kbd>
+                  {query.length > 1 && (
+                    <div className="search-results">
+                      <span className="dropdown-label">HASIL PENCARIAN</span>
+                      {results.length ? (
+                        results.map((r, i) => (
+                          <Link
+                            href={`${r.route}?q=${encodeURIComponent(r.query)}`}
+                            key={i}
+                            onClick={() => setQuery("")}
+                          >
+                            <span>
+                              <strong>{r.name}</strong>
+                              <small>{r.kind}</small>
+                            </span>
+                            <ChevronRight size={14} />
+                          </Link>
+                        ))
+                      ) : (
+                        <p>Tidak ada hasil ditemukan.</p>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-            <button
-              className="icon-btn bell"
-              aria-label="Pusat Notifikasi"
-              onClick={() => setNotices(true)}
-            >
-              <Bell size={19} />
-              {state.notifications.some((n) => !n.read) && <i />}
-            </button>
+                <button
+                  className="icon-btn bell"
+                  aria-label="Pusat Notifikasi"
+                  onClick={() => setNotices(true)}
+                >
+                  <Bell size={19} />
+                  {state.notifications.some((n) => !n.read) && <i />}
+                </button>
+              </>
+            )}
             <button
               className="avatar top-avatar"
               aria-label="Menu profil"
@@ -445,9 +459,11 @@ function Shell({
           <div className="profile-menu">
             <strong>{session.name}</strong>
             <p>{roleLabel(session.role)}</p>
-            <Link href="/pengaturan" onClick={() => setProfile(false)}>
-              Profil & Pengaturan
-            </Link>
+            {!dimension && (
+              <Link href="/pengaturan" onClick={() => setProfile(false)}>
+                Profil & Pengaturan
+              </Link>
+            )}
             <button
               onClick={() => {
                 setProfile(false);
@@ -480,6 +496,17 @@ function Shell({
                   : "Mode Presentasi"}
               </button>
             </div>
+          )}
+          {dimension && module !== "monev" && (
+            <nav className="monev-links" aria-label="Navigasi dimensi">
+              <Link className="btn" href={home}>{dimension.title}</Link>
+              {uploadsOpen ? (
+                <Link className="btn" href="/kotak-masuk">Menunggu pemeriksaan</Link>
+              ) : (
+                <Link className="btn" href={uploadsHref}>Unggahan PD</Link>
+              )}
+              {href !== recapHref && <Link className="btn" href={recapHref}>Penilaian</Link>}
+            </nav>
           )}
           {children}
           <footer>

@@ -1,10 +1,11 @@
 "use client";
+import { reviewerFor, supportingStages } from "@/lib/kskk/reviewers";
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FolderOpen } from "lucide-react";
 import { useStore, date } from "./store";
-import { opensRecap, pageLabel, recapHref, visiblePages } from "./menu";
+import { opensRecap, pageLabel, recapHref, uploadsHref, visiblePages } from "./menu";
 import { KPIs, PageHeader, Status, Table } from "./shared";
 import { InaugurationNotice, StageState } from "./planning";
 import { InstrumentModal, InstrumentState, InstrumentStepForm } from "./instrument";
@@ -40,7 +41,7 @@ type Row = {
   module: string | undefined;
   /** Catatan langkah ini pada tabel instrument_records. */
   entry: InstrumentSummary | null;
-  /** Skor Tim Pengendali; kosong pada ringkasan seluruh PD karena skor langkah PD ditetapkan per PD. */
+  /** Skor pemeriksa dimensi; kosong pada ringkasan seluruh PD karena skor langkah PD ditetapkan per PD. */
   indicator: Indicator | undefined;
 };
 const recordedBy = ({ records, entry }: Row) => [...records, ...(entry ? [entry] : [])];
@@ -74,6 +75,9 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const found = findGroup(id);
   if (!session || !found) return null;
   const { dimension, group } = found;
+  const reviewer = reviewerFor(session.role);
+  if (reviewer && reviewer.code !== "D" + dimension.no)
+    return <p>Dimensi ini di luar tugas Anda. Buka {reviewer.title} dari menu Instrumen Monev.</p>;
   const work = state.settings.year;
   const today = todayWita();
   const record = (stageId: string) => stageRecord(state, session, stageId, unit, today);
@@ -101,7 +105,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const opened = master(entryId);
   const edited = master(editing);
   const recorded = rows.filter((r) => recordedBy(r).length).length;
-  const supporting = (group.supporting ?? []).flatMap((stageId) => record(stageId) ?? []);
+  const supporting = supportingStages(group, reviewer).flatMap((stageId) => record(stageId) ?? []);
   const shown = rows.filter((row) => !filter || filters[filter].match(row));
   const unitLabel = unit
     ? (state.opd.find((o) => o.id === unit)?.short ?? unit)
@@ -116,12 +120,19 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
         eyebrow={`INSTRUMEN MONEV · DIMENSI ${dimension.no}`}
         title={group.title}
         description={`${rows.length} langkah dimensi ${dimension.title} beserta bukti, batas waktu, dan target ketepatannya.${
-          rows.some((r) => r.records.length) ? " Dokumen yang sama juga tampil di Kalender KSKK dan halaman terkait." : ""
+          !reviewer && rows.some((r) => r.records.length) ? " Dokumen yang sama juga tampil di Kalender KSKK dan halaman terkait." : ""
         }`}
       />
       <nav className="monev-links" aria-label="Akses terkait">
-        <span>Akses terkait</span>
-        {visiblePages(session.role, group.related).map((href) => (
+        {reviewer ? (
+          <>
+            <Link className="btn primary" href={unit ? `${uploadsHref}&opd=${encodeURIComponent(unit)}` : uploadsHref}>
+              <FolderOpen size={15} /> Unggahan PD
+            </Link>
+            <Link className="btn" href="/kotak-masuk">Menunggu pemeriksaan</Link>
+          </>
+        ) : <span>Akses terkait</span>}
+        {!reviewer && visiblePages(session.role, group.related).map((href) => (
           <Link className="btn" key={href} href={href}>
             {pageLabel(href)}
             <ChevronRight size={13} />
@@ -132,7 +143,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
             className="btn"
             href={unit ? `${recapHref}&unit=${unit}&dimensi=${dimension.no}` : recapHref}
           >
-            {pageLabel(recapHref)}
+            {reviewer ? "Penilaian dimensi" : pageLabel(recapHref)}
             <ChevronRight size={13} />
           </Link>
         )}
@@ -191,7 +202,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
               [
                 "Menunggu Anda",
                 rows.filter(waiting).length,
-                "Unggah, ajukan, atau tetapkan",
+                reviewer ? "Periksa bukti dan verifikasi catatan" : "Unggah, ajukan, atau tetapkan",
               ],
               ["Terlambat", rows.filter(late).length, "Melewati tenggat, belum selesai"],
             ]}
@@ -431,7 +442,7 @@ function StepRow({
         {indicator && indicator.status !== "Belum Dinilai" && (
           <small className="monev-score">
             {indicator.status === "Tidak Berlaku"
-              ? "Tidak berlaku menurut Tim Pengendali"
+              ? "Tidak berlaku menurut pemeriksa dimensi"
               : `Skor kecepatan ${scoreText(indicator.speed)} · ketepatan ${scoreText(indicator.accuracy)}`}
           </small>
         )}

@@ -1,11 +1,12 @@
 import type seed from "@/components/sites/kskk/seed.json";
 import type organizations from "@/components/sites/kskk/opd.json";
+import { reviewers, type Reviewer } from "@/lib/kskk/reviewers";
 
 export const roles = [
   "Pimpinan Daerah",
   "Sekretaris Daerah",
   "Admin KSKK",
-  "Tim Pengendali KSKK",
+  ...reviewers.map((r) => r.role),
   "Kepala OPD",
   "Operator OPD",
   "Inspektorat/APIP",
@@ -45,6 +46,7 @@ export type EvidenceTarget =
 /** Peran pada tahapan KSKK; dipetakan ke role akun oleh private.has_stage_role. */
 export type StageRole =
   | "BUPATI"
+  | Reviewer["code"]
   | "TIM"
   | "TIM_RENJA"
   | "SEKDA"

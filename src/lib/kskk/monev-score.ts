@@ -1,4 +1,4 @@
-// Skor Instrumen Monev 100/50/0 dan rekap sembilan dimensi. Skornya ditetapkan Tim Pengendali (tabel
+// Skor Instrumen Monev 100/50/0 dan rekap sembilan dimensi. Skornya ditetapkan pemeriksa dimensi (tabel
 // instrument_scores); di sini dihitung saran dari tanggal yang sudah tercatat, nilai indikator, dan rekapnya.
 //
 // Bobot 50:50 dan satuan 7 hari kalender masih usulan, dan nilai keseluruhan ditampilkan dengan dua metode karena

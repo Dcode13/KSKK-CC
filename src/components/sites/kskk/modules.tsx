@@ -136,10 +136,10 @@ function Heading({ module, actions }: { module: string; actions?: ReactNode }) {
 /** Role yang mengubah data operasional (kegiatan, PBJ, warning) sesuai matriks PRD 9. */
 const operational = (profile: Profile | null) =>
   !!profile &&
-  ["Admin KSKK", "Tim Pengendali KSKK", "Kepala OPD", "Operator OPD"].includes(
+  ["Admin KSKK", "Kepala OPD", "Operator OPD"].includes(
     profile.role,
   );
-/** Gerbang ROK (FR-14): OPD membuat ROK setelah Renja PD ditetapkan atau dibuka Tim Pengendali. */
+/** Gerbang ROK (FR-14): OPD membuat ROK setelah Renja PD ditetapkan atau dibuka Administrator. */
 function useRokGate() {
   const { state, session } = useStore();
   return (opdId: string, year: string) => {
@@ -525,7 +525,7 @@ function ActivityForm({
           }
           if (!activity && !rokOpen(entry.opdId, entry.year)) {
             notify(
-              `ROK TA ${entry.year} dapat dibuat setelah Renja PD ditetapkan Bupati atau dibuka Tim Pengendali.`,
+              `ROK TA ${entry.year} dapat dibuat setelah Renja PD ditetapkan Bupati atau dibuka Administrator.`,
             );
             return;
           }
@@ -1003,7 +1003,7 @@ function ControlModule({ module }: { module: string }) {
               Peringatan → Berisiko → Kritis → Terlambat (ambang{" "}
               {state.settings.ewsThresholds.join("/")}%, tenggat ≤{" "}
               {state.settings.warningDays} hari). OPD mengisi tindakan
-              korektif; Tim Pengendali menutup peringatan setelah
+              korektif; Administrator menutup peringatan setelah
               memverifikasinya. Riwayat tetap tersimpan.
             </p>
           </div>
@@ -1289,7 +1289,7 @@ function ControlModule({ module }: { module: string }) {
             </Field>
             {!controller && !selectedWarning.resolved && (
               <p className="helper">
-                Peringatan ditutup oleh Tim Pengendali setelah tindakan
+                Peringatan ditutup oleh Administrator setelah tindakan
                 korektif diverifikasi.
               </p>
             )}
@@ -1307,7 +1307,7 @@ function ControlModule({ module }: { module: string }) {
                     })))
                   )
                     return;
-                  notify("Peringatan dieskalasi kepada Tim Pengendali.");
+                  notify("Peringatan dieskalasi kepada Administrator.");
                 }}
                 disabled={selectedWarning.escalated || !editable || saving}
               >
@@ -1690,7 +1690,7 @@ function Organizations({ module }: { module: string }) {
             </div>
           </div>
           <p className="helper">
-            Bobot diatur Tim Pengendali KSKK di Pengaturan. Nilai dihitung dari
+            Bobot diatur Administrator di Pengaturan. Nilai dihitung dari
             kegiatan tahun anggaran aktif; Capaian Syarat Kecepatan memakai
             ketepatan waktu kegiatan dan Capaian Syarat Ketepatan memakai
             kelengkapan bukti dukung (Pedoman 10.1). Tren membandingkan dua Laporan
@@ -1975,7 +1975,7 @@ function Reports() {
     },
     {
       title: "Rekap Laporan KSKK PD",
-      description: "Laporan periodik PD beserta hasil evaluasi Tim Pengendali.",
+      description: "Laporan periodik PD beserta hasil evaluasi Pemeriksa Pelaporan.",
       headers: ["Periode", "OPD", "Status", ...aspects, "Nilai", "Kategori", "Rekomendasi"],
       rows: state.reports
         .filter(
@@ -2359,8 +2359,7 @@ function Preferences() {
           </fieldset>
           {!admin && (
             <p className="helper">
-              Pengaturan daerah, bobot, dan Parameter EWS diubah oleh Tim
-              Pengendali KSKK.
+              Pengaturan daerah, bobot, dan Parameter EWS diubah oleh Administrator.
             </p>
           )}
         </form>

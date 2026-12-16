@@ -1,3 +1,4 @@
+import { reviewerFor } from "@/lib/kskk/reviewers";
 import { getSupabase } from "./client";
 import {
   defaultSettings,
@@ -20,14 +21,12 @@ import {
 } from "./types";
 
 const PAGE_SIZE = 500;
-async function all<T>(table: string, order = "id"): Promise<T[]> {
+async function all<T>(table: string, order = "id", dimension?: string): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await getSupabase()
-      .from(table)
-      .select("*")
-      .order(order)
-      .range(offset, offset + PAGE_SIZE - 1);
+    const query = getSupabase().from(table).select("*");
+    if (dimension) query.like(table === "instrument_steps" ? "id" : "stepId", dimension + ".%");
+    const { data, error } = await query.order(order).range(offset, offset + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data as T[]));
     if (data.length < PAGE_SIZE) return rows;
@@ -92,7 +91,8 @@ export function organizationScores(
     };
   });
 }
-export async function loadState(): Promise<AppState> {
+export async function loadState(role?: Profile["role"]): Promise<AppState> {
+  const dimension = reviewerFor(role)?.code;
   const [
     activities,
     milestones,
@@ -134,9 +134,9 @@ export async function loadState(): Promise<AppState> {
     all<KskkDecision>("kskk_decisions"),
     all<Village>("villages"),
     all<VillageProgress>("village_progress"),
-    all<InstrumentStep>("instrument_steps"),
-    all<InstrumentRecord>("instrument_records"),
-    all<InstrumentScore>("instrument_scores"),
+    all<InstrumentStep>("instrument_steps", "id", dimension),
+    all<InstrumentRecord>("instrument_records", "id", dimension),
+    all<InstrumentScore>("instrument_scores", "id", dimension),
   ]);
   if (!settings[0])
     throw new Error(
@@ -193,7 +193,7 @@ export async function loadState(): Promise<AppState> {
     instrumentScores,
   };
 }
-/** Evaluasi EWS harian (sekali per hari WITA); Tim Pengendali dapat memaksa ulang. */
+/** Evaluasi EWS harian (sekali per hari WITA); Administrator dapat memaksa ulang. */
 export async function runDailyEws(force = false) {
   const { data, error } = await getSupabase().rpc("kskk_run_ews", { force });
   if (error) throw error;

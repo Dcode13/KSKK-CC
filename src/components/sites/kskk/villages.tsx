@@ -23,6 +23,7 @@ import { FilePicker, fileSize } from "./upload";
 import { Guide, History } from "./workflow";
 import { Field, KPIs, Modal, PageHeader, Status, Table, exportCSV } from "./shared";
 import { errorMessage, persistState, uploadEvidence } from "@/lib/supabase/repository";
+import { reviewerFor } from "@/lib/kskk/reviewers";
 import { villageStep } from "@/lib/kskk/flows";
 import {
   canReportVillage,
@@ -83,7 +84,10 @@ export function VillagesPage() {
   const [managing, setManaging] = useState(false);
   if (!session) return null;
   const controller = isController(session);
-  const stages = villageStages(state.stages);
+  const reviewer = reviewerFor(session.role);
+  const stages = villageStages(state.stages).filter((s) =>
+    !reviewer || (reviewer.code === "D02" ? s.id.startsWith("apbdes-") : ["musdes", "rkpdes"].includes(s.id)),
+  );
   const opdShort = (id: string) => state.opd.find((o) => o.id === id)?.short ?? id;
   const scoped = state.villages.filter((v) => !unit || v.opdId === unit);
   const districts = [...new Set(scoped.map((v) => v.district))];
@@ -142,9 +146,9 @@ export function VillagesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="PERENCANAAN & PENGANGGARAN"
-        title="Musdes & APBDes"
-        description={`Pantau Musyawarah Desa, RKPDes, dan APBDes TA ${year} setiap desa sesuai pedoman KSKK. Perangkat daerah pembina mencatat hasilnya, Kepala PD memverifikasi.`}
+        eyebrow={reviewer?.title ?? "PERENCANAAN & PENGANGGARAN"}
+        title={reviewer ? (reviewer.code === "D02" ? "APBDes" : "Musdes & RKPDes") : "Musdes & APBDes"}
+        description={reviewer ? `Bukti pelaksanaan per desa untuk TA ${year}.` : `Pantau Musyawarah Desa, RKPDes, dan APBDes TA ${year} setiap desa sesuai pedoman KSKK. Perangkat daerah pembina mencatat hasilnya, Kepala PD memverifikasi.`}
         actions={
           <>
             <button className="btn" disabled={!rows.length} onClick={download}>
@@ -331,11 +335,11 @@ export function VillagesPage() {
               </>
             ) : own ? (
               <p>
-                Perangkat daerah Anda belum membina desa. Tim Pengendali menetapkan PD
+                Perangkat daerah Anda belum membina desa. Administrator menetapkan PD
                 pembina pada daftar desa.
               </p>
             ) : (
-              <p>Daftar desa belum diisi oleh Tim Pengendali.</p>
+              <p>Daftar desa belum diisi oleh Administrator.</p>
             )}
           </div>
         )}
@@ -374,7 +378,7 @@ export function VillagesPage() {
       <p className="helper">
         Langkah dicatat berurutan pada setiap desa. Keterlambatan dihitung dari tanggal
         pelaksanaan, bukan tanggal pencatatan. Tenggat mengikuti Kalender KSKK dan dapat
-        diatur Tim Pengendali.
+        diatur Administrator.
       </p>
       {selected && (
         <ProgressModal
@@ -389,7 +393,7 @@ export function VillagesPage() {
 }
 
 function duty(session: Profile, villages: Village[]) {
-  if (session.role === "Admin KSKK" || session.role === "Tim Pengendali KSKK")
+  if (session.role === "Admin KSKK")
     return "Anda mengelola daftar desa dan PD pembinanya, serta memantau progres seluruh desa.";
   const mine = villages.filter((v) => v.opdId === session.opdId).length;
   if (!crossOpd(session) && !mine)
@@ -849,7 +853,7 @@ function ProgressPanel({
   );
 }
 
-/** Master desa: ditempel sekaligus dari Excel atau ditambah satu per satu oleh Tim Pengendali. */
+/** Master desa: ditempel sekaligus dari Excel atau ditambah satu per satu oleh Administrator. */
 function VillageListModal({ onClose }: { onClose: () => void }) {
   const { state, setState, notify, saving } = useStore();
   const [text, setText] = useState("");

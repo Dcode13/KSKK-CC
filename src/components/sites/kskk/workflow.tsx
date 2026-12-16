@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useStore, date } from "./store";
 import { EvidenceFiles } from "./evidence";
+import { ReviewerUploads } from "./reviewer-uploads";
 import { WorkTimeline } from "./timeline";
 import { WorkflowJourney } from "./journey";
 import { CalendarYearOptions } from "./calendar";
@@ -69,6 +70,7 @@ import {
   type Slot,
   type Transition,
 } from "@/lib/kskk/workflow";
+import { reviewerFor, reviewers } from "@/lib/kskk/reviewers";
 import type {
   Stage,
   StageDocument,
@@ -82,8 +84,9 @@ const responsibilities: Record<string, string> = {
     "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
   "Admin KSKK":
     "Administrator sistem. Dapat bertindak untuk semua peran; setiap tindakan tercatat atas nama akun Anda.",
-  "Tim Pengendali KSKK":
-    "Mengatur jadwal, bobot, dan Parameter EWS; mengevaluasi Laporan KSKK PD; menutup peringatan; mengusulkan penghargaan dan sanksi.",
+  ...Object.fromEntries(reviewers.map((r) => [
+    r.role, `${r.office} memeriksa bukti, mengembalikan atau memverifikasi catatan, dan menilai dimensi ${r.title} untuk seluruh perangkat daerah.`,
+  ])),
   Bappeda:
     "Memverifikasi Rancangan Akhir Renja PD terhadap RKPD lalu mengajukannya kepada Bupati untuk ditetapkan; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
   "BPKAD/TAPD":
@@ -169,6 +172,19 @@ export function WorkflowPage() {
 
 /** Kotak Masuk: yang menunggu akun ini saja, tanpa timeline Alur Kerja. */
 export function InboxPage() {
+  const { session } = useStore();
+  const params = useSearchParams();
+  const reviewer = reviewerFor(session?.role);
+  if (reviewer && params.get("tab") === "unggahan")
+    return <ReviewerUploads reviewer={reviewer} />;
+  if (reviewer)
+    return (
+      <>
+        <PageHeader eyebrow={reviewer.title} title="Menunggu pemeriksaan" description="Buka catatan untuk memeriksa bukti yang dikirim." />
+        <InboxList />
+        {reviewer.code === "D01" && <LinkedDocument />}
+      </>
+    );
   return (
     <>
       <PageHeader
@@ -296,8 +312,8 @@ function InboxList() {
           })}
           {!items.length && (
             <p className="empty inbox-empty">
-              Tidak ada dokumen atau laporan yang menunggu Anda. Lihat
-              Kalender KSKK untuk tahapan berikutnya.
+              Tidak ada dokumen atau laporan yang menunggu Anda.
+              {!reviewerFor(session.role) && " Lihat Kalender KSKK untuk tahapan berikutnya."}
             </p>
           )}
         </div>
@@ -520,7 +536,7 @@ function Calendar() {
                           <>
                             <Status value={single.status} />
                             {single.gate.unlocked && !stage.workspace && (
-                              <small>Dibuka Tim Pengendali</small>
+                              <small>Dibuka Administrator</small>
                             )}
                           </>
                         ) : (
@@ -602,7 +618,7 @@ function Calendar() {
         tahun berjalan (TA {work}), dan pelaporan setahun sesudahnya (TA{" "}
         {Number(work) - 1}). RPJMD dan Renstra PD disusun sekali per masa jabatan
         kepala daerah dan hanya tampil pada tahun tenggatnya. Tahapan tanpa
-        tanggal mengikuti jadwal yang diumumkan TAPD atau DPRD. Tim Pengendali
+        tanggal mengikuti jadwal yang diumumkan TAPD atau DPRD. Administrator
         dapat mengatur tenggat dan membuka paksa tahapan dengan alasan tercatat.
       </p>
       {overview && (
@@ -788,7 +804,7 @@ export function StageModal({
         <div className="info-banner">
           <LockOpen size={18} />
           <div>
-            <strong>Dibuka paksa oleh Tim Pengendali</strong>
+            <strong>Dibuka paksa oleh Administrator</strong>
             <p>
               {state.stageUnlocks
                 .filter(
@@ -1399,13 +1415,13 @@ function DocumentPanel({
             {doc.sourceId
               ? source &&
                 sourceStage && (
-                  <Link href={`/alur-kerja?doc=${source.id}`}>
+                  <Link href={`${reviewerFor(session?.role) ? "/kotak-masuk" : "/alur-kerja"}?doc=${source.id}`}>
                     Buka {sourceStage.name}
                   </Link>
                 )
               : forwarded &&
                 forwardedStage && (
-                  <Link href={`/alur-kerja?doc=${forwarded.id}`}>
+                  <Link href={`${reviewerFor(session?.role) ? "/kotak-masuk" : "/alur-kerja"}?doc=${forwarded.id}`}>
                     Buka {forwardedStage.name}
                   </Link>
                 )}

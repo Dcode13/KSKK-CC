@@ -1,9 +1,10 @@
 // Menu samping per role, sesuai peta submenu KSKK dan pekerjaannya: Ruang Kerja, Instrumen Monev, Monitoring, Evaluasi, dan
 // Sistem. Setiap dimensi instrumen menaungi kelompoknya serta modul data yang sudah ada (pengadaan, aset,
 // PAD/BERPADU, dan seterusnya), sehingga halaman lama tetap terjangkau.
+import { reviewerFor, type Reviewer } from "@/lib/kskk/reviewers";
 import navigation from "./navigation.json";
 import { flowHref, flowPages, villageSteps, villagesSection } from "@/lib/kskk/flows";
-import { dimensions, handledAt, monevHref, recordedIn } from "@/lib/kskk/monev-catalog";
+import { dimensions, handledAt, monevHref, recordedIn, type MonevDimension } from "@/lib/kskk/monev-catalog";
 import { hasStageRole, planningDocumentsHref, renjaSteps } from "@/lib/kskk/workflow";
 import type { AppState, Profile, Role, StageRole } from "@/lib/supabase/types";
 
@@ -94,19 +95,16 @@ const adminMenu = build(entries);
 // Menu role selain administrator hanya memuat pekerjaannya: kelompok instrumen dan halaman dokumen dibaca dari
 // penyusun, verifikator, dan penetap tahapan serta langkah instrumen, sehingga ikut berubah bila administrator
 // mengganti penanggung jawabnya. Modul di luar instrumen ditetapkan di bawah ini.
-type StaffRole = Exclude<Role, "Admin KSKK">;
+type StaffRole = Exclude<Role, "Admin KSKK" | Reviewer["role"]>;
 const evaluationTab = (tab: string) => `/evaluasi?tab=${tab}`;
 export const recapHref = evaluationTab("rekap");
+export const uploadsHref = "/kotak-masuk?tab=unggahan";
 const organization = ["/perencanaan", "/pengadaan", "/apip", "/monitoring", "/early-warning", evaluationTab("laporan"), evaluationTab("tren"), recapHref, "/laporan"];
 const leader = [evaluationTab("peringkat"), evaluationTab("keputusan"), evaluationTab("tren"), recapHref, "/scorecard", "/laporan"];
 const roleModules: Record<StaffRole, readonly string[]> = {
   "Kepala OPD": organization,
   "Operator OPD": organization,
   "Tim Penyusun Renja": [],
-  "Tim Pengendali KSKK": [
-    "/perencanaan", "/pengadaan", "/apip", "/monitoring", "/early-warning",
-    evaluationTab("laporan"), ...leader, "/opd", "/pengaturan",
-  ],
   "Pimpinan Daerah": leader,
   "Sekretaris Daerah": leader,
   Bappeda: ["/laporan"],
@@ -115,7 +113,7 @@ const roleModules: Record<StaffRole, readonly string[]> = {
 };
 /** Role yang punya rekap instrumen di menunya. */
 export const opensRecap = (role: Role) =>
-  role === "Admin KSKK" || roleModules[role].includes(recapHref);
+  role === "Admin KSKK" || !!reviewerFor(role) || roleModules[role as StaffRole].includes(recapHref);
 /** Halaman dokumen tahapan beserta tahapannya. */
 const documentPages: readonly { href: string; stages: readonly string[] }[] = [
   { href: planningDocumentsHref, stages: renjaSteps.map((s) => s.id) },
@@ -126,16 +124,33 @@ const documentPages: readonly { href: string; stages: readonly string[] }[] = [
   { href: flowHref(villagesSection), stages: villageSteps.map((s) => s.id) },
 ];
 
+/** Hanya kelompok dimensi penugasan dan halaman sumber buktinya yang dapat dibuka pemeriksa. */
+export function reviewerDimension(role?: string) {
+  const reviewer = reviewerFor(role);
+  return reviewer && dimensions.find((d) => "D" + d.no === reviewer.code);
+}
+
+export const dimensionHome = (dimension: MonevDimension) => monevHref(dimension, dimension.groups[0]);
+
+export function reviewerCanOpen(dimension: MonevDimension, href: string) {
+  if (href === "/kotak-masuk" || href === recapHref) return true;
+  if (dimension.groups.some((group) => href === monevHref(dimension, group))) return true;
+  if (href === flowHref(villagesSection)) return ["01", "02"].includes(dimension.no);
+  return Object.entries(handledAt).some(([id, source]) => id.startsWith("D" + dimension.no) && source === href);
+}
+
 export type MenuSource = Pick<AppState, "stages" | "instrumentSteps">;
 export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): readonly MenuSection[] {
   if (role === "Admin KSKK") return adminMenu;
+  const dimension = reviewerDimension(role);
+  if (dimension) return build([], new Set(dimension.groups.map((group) => group.id)));
   const actor: Profile = { id: "", name: "", role, opdId: "*", active: true };
   const involves = (...codes: (StageRole | null)[]) =>
     codes.some((code) => !!code && hasStageRole(actor, code, "*", true));
   const duties = new Set(
     stages.filter((s) => involves(s.author, s.verifier, s.approver)).map((s) => s.id),
   );
-  const modules = roleModules[role];
+  const modules = roleModules[role as StaffRole];
   const opens = (path: string) => modules.includes(`/${path}`);
   const groups = new Set([
     ...instrumentSteps.filter((s) => s.active && involves(s.author, s.approver)).map((s) => s.groupId),

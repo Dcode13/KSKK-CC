@@ -730,7 +730,7 @@ export function BudgetProgress() {
   );
 }
 
-/** Rekap Renja per perangkat daerah untuk Sekda, Bappeda, dan Tim Pengendali. */
+/** Rekap Renja per perangkat daerah untuk Sekda, Bappeda, dan Administrator. */
 export function RenjaMatrix() {
   const { state } = useStore();
   const today = todayWita();
@@ -835,7 +835,7 @@ export function ReportsCard() {
           </p>
         )}
         {own?.status === "Draf" && own.recommendation && (
-          <p className="muted">Dikembalikan Tim Pengendali: {own.recommendation}</p>
+          <p className="muted">Dikembalikan Pemeriksa Pelaporan: {own.recommendation}</p>
         )}
         <p className="muted">
           {session?.role === "Kepala OPD"
@@ -851,7 +851,7 @@ export function ReportsCard() {
     <Card icon={FileText} title={title} link={{ href, label: "Evaluasi" }}>
       <Counts
         items={[
-          [sent, "Dikirim, menunggu evaluasi Tim Pengendali"],
+          [sent, "Dikirim, menunggu evaluasi Pemeriksa Pelaporan"],
           [evaluated.length, "Sudah dievaluasi"],
           [Math.max(0, state.opd.length - sent - evaluated.length), `Belum dikirim (batas ${date(due)})`],
           [evaluated.filter((r) => r.category === "Deviasi").length, "Dievaluasi dengan kategori Deviasi"],
@@ -894,7 +894,7 @@ export function DecisionsCard() {
         ))}
         {!latest.length && (
           <p className="muted">
-            {session?.role === "Tim Pengendali KSKK"
+            {session?.role === "Admin KSKK"
               ? "Belum ada usulan. Usulkan dari tab Evaluasi & Peringkat."
               : "Belum ada usulan penghargaan atau sanksi."}
           </p>

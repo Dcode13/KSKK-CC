@@ -293,7 +293,6 @@ export function AdminSection({
               <select name="unit">
                 {[
                   "Admin KSKK",
-                  "Tim Pengendali KSKK",
                   "Inspektorat/APIP",
                 ].includes(session?.role ?? "") && (
                   <option value="">Sekretariat Daerah</option>

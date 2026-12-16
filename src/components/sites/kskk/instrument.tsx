@@ -708,7 +708,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-const stepRoles = (Object.keys(stageRoleLabels) as StageRole[]).filter((r) => r !== "TIM_RENJA");
+const stepRoles = (Object.keys(stageRoleLabels) as StageRole[]).filter((r) => r !== "TIM_RENJA" && r !== "TIM" && !r.startsWith("D"));
 const unitRoles: StageRole[] = ["OPD", "KEPALA_OPD"];
 /** Administrator mengubah isi langkah, penanggung jawab, frekuensi, dan tenggatnya. */
 export function InstrumentStepForm({
@@ -728,8 +728,8 @@ export function InstrumentStepForm({
     ) : (
       <input name={name} maxLength={max} required={name === "name"} defaultValue={step[name]} />
     );
-  const role = (name: "author" | "approver") => (
-    <select name={name} defaultValue={step[name]}>
+  const authorField = (
+    <select name="author" defaultValue={step.author}>
       {stepRoles.map((r) => (
         <option key={r} value={r}>
           {stageRoleLabels[r]}
@@ -754,7 +754,7 @@ export function InstrumentStepForm({
             deadline: value("deadline"),
             target: value("target"),
             author: value("author") as StageRole,
-            approver: value("approver") as StageRole,
+            approver: step.approver,
             dueMonth: month,
             dueDay: day,
             active: f.get("active") === "on",
@@ -816,8 +816,8 @@ export function InstrumentStepForm({
           <Field label="Tanggal tenggat">
             <input name="dueDay" type="number" min={1} max={31} defaultValue={step.dueDay ?? ""} />
           </Field>
-          <Field label="Penanggung jawab">{role("author")}</Field>
-          <Field label="Pemeriksa">{role("approver")}</Field>
+          <Field label="Penanggung jawab">{authorField}</Field>
+          <Field label="Pemeriksa"><input readOnly value={stageRoleLabels[step.approver]} /></Field>
           <Field label="Cakupan">
             <select name="scope" defaultValue={step.scope} disabled={used}>
               <option value="opd">Per perangkat daerah</option>
@@ -851,8 +851,7 @@ export function InstrumentStepForm({
           {used
             ? "Siklus, cakupan, frekuensi, dan objek terkunci karena langkah ini sudah dicatat atau dinilai. "
             : ""}
-          Penanggung jawab dan pemeriksa menentukan siapa yang mencatat, memverifikasi, dan melihat
-          kelompok ini di menu samping.
+          Pemeriksa mengikuti dimensi. Penanggung jawab mencatat realisasi dan mengunggah bukti.
         </p>
         <div className="form-actions">
           <button type="button" className="btn" onClick={onClose}>

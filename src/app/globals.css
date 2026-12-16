@@ -6729,3 +6729,59 @@ body:has(.not-found) .splash {
     animation: none;
   }
 }
+
+/* Lampiran instrumen per perangkat daerah. */
+.pd-uploads summary,
+.pd-uploads .pd-no-files {
+  display: flex;
+  align-items: center;
+  padding: 16px 21px;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--navy);
+}
+.pd-uploads summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pd-uploads summary::-webkit-details-marker { display: none; }
+.pd-uploads summary:hover,
+.pd-uploads details[open] summary { background: #f2f7fc; }
+.pd-uploads details[open] .pd-toggle { transform: rotate(180deg); }
+.pd-uploads summary > div,
+.pd-uploads .pd-no-files > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pd-uploads small {
+  display: block;
+  color: #60768b;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.pd-uploads summary > span,
+.pd-uploads .pd-no-files > span {
+  font-size: 13px;
+  color: #54708a;
+}
+.pd-uploads summary > svg:first-child { color: var(--green); }
+.pd-uploads .pd-no-files > svg { color: var(--muted); }
+.pd-uploads article {
+  padding: 15px 22px 0 54px;
+  overflow-wrap: anywhere;
+}
+.pd-document {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pd-uploads .file-list { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 700px) {
+  .pd-uploads summary,
+  .pd-uploads .pd-no-files { flex-wrap: wrap; padding: 14px; gap: 6px 10px; }
+  .pd-uploads summary > span,
+  .pd-uploads .pd-no-files > span { width: 100%; padding-left: 30px; order: 1; }
+  .pd-uploads article { padding: 14px 14px 0; }
+}

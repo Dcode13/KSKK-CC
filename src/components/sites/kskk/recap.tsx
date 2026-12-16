@@ -1,17 +1,17 @@
 "use client";
 // Rekap Instrumen Monev: nilai sembilan dimensi per unit dan lembar penilaian 100/50/0 setiap dimensi. Skor
-// ditetapkan Tim Pengendali; role lain membaca hasilnya. Modul ini dimuat saat tab-nya dibuka karena membawa isi
+// ditetapkan pemeriksa dimensi; role lain membaca hasilnya. Modul ini dimuat saat tab-nya dibuka karena membawa isi
 // 173 langkah instrumen.
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronRight, Download, ExternalLink, History as HistoryIcon, Save, Wand2 } from "lucide-react";
 import { useStore } from "./store";
-import { pageLabel } from "./menu";
+import { pageLabel, reviewerDimension } from "./menu";
 import { exportCSV, Field, KPIs, Modal, Status, Table } from "./shared";
 import { InstrumentModal, InstrumentStepForm } from "./instrument";
 import { History, StageModal } from "./workflow";
-import { crossOpd, frequencyLabels, isController } from "@/lib/kskk/workflow";
+import { canScore, crossOpd, frequencyLabels } from "@/lib/kskk/workflow";
 import { dimensions, type MonevDimension, type MonevStep } from "@/lib/kskk/monev-catalog";
 import stepsByGroup from "@/lib/kskk/monev-steps.json";
 import {
@@ -29,6 +29,7 @@ import {
   recap,
   scoreCategory,
   scoreValues,
+  tally,
   speedLabels,
   toleranceDays,
   wholeKey,
@@ -65,13 +66,17 @@ export default function RecapView() {
   const router = useRouter();
   const pathname = usePathname();
   const [dirty, setDirty] = useState(false);
-  const book = useMemo(() => indicatorBook(state, steps), [state]);
+  const assigned = reviewerDimension(session?.role);
+  const book = useMemo(() => indicatorBook(
+    state, assigned ? steps.filter((step) => step.id.startsWith("D" + assigned.no + ".")) : steps,
+  ), [state, assigned]);
   if (!session) return null;
   const own = crossOpd(session) ? "" : (session.opdId ?? "");
   const requested = own || (params.get("unit") ?? "");
   const unit =
-    requested === regency || state.opd.some((o) => o.id === requested) ? requested : "";
-  const dimension = unit ? dimensions.find((d) => d.no === params.get("dimensi")) : undefined;
+    (requested === regency && (!assigned || book(null).length > 0)) || state.opd.some((o) => o.id === requested)
+      ? requested : "";
+  const dimension = unit ? assigned ?? dimensions.find((d) => d.no === params.get("dimensi")) : undefined;
   const opdId = unit === regency ? null : unit;
   const name =
     unit === regency ? "Kabupaten" : (state.opd.find((o) => o.id === unit)?.short ?? "");
@@ -79,7 +84,7 @@ export default function RecapView() {
     const query = new URLSearchParams({ tab: "rekap" });
     const target = { unit, dimensi: dimension?.no ?? "", ...next };
     if (target.unit) query.set("unit", target.unit);
-    if (target.unit && target.dimensi) query.set("dimensi", target.dimensi);
+    if (target.unit && (assigned || target.dimensi)) query.set("dimensi", assigned?.no ?? target.dimensi);
     router.replace(`${pathname}?${query}`, { scroll: false });
   };
   const locked = dirty ? "Simpan atau batalkan perubahan nilai lebih dahulu" : undefined;
@@ -107,7 +112,7 @@ export default function RecapView() {
             onChange={(e) => go({ unit: e.target.value })}
           >
             <option value="">Seluruh unit (ringkasan)</option>
-            <option value={regency}>Kabupaten (langkah se-kabupaten)</option>
+            {(!assigned || book(null).length > 0) && <option value={regency}>Kabupaten (langkah se-kabupaten)</option>}
             {state.opd.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.short}
@@ -115,25 +120,29 @@ export default function RecapView() {
             ))}
           </select>
         </label>
-        <label>
-          Dimensi
-          <select
-            aria-label="Dimensi"
-            value={dimension?.no ?? ""}
-            disabled={!unit || dirty}
-            title={locked}
-            onChange={(e) => go({ dimensi: e.target.value })}
-          >
-            <option value="">Rekap sembilan dimensi</option>
-            {dimensions.map((d) => (
-              <option key={d.no} value={d.no}>
-                {d.no} · {d.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!assigned && (
+          <label>
+            Dimensi
+            <select
+              aria-label="Dimensi"
+              value={dimension?.no ?? ""}
+              disabled={!unit || dirty}
+              title={locked}
+              onChange={(e) => go({ dimensi: e.target.value })}
+            >
+              <option value="">Rekap sembilan dimensi</option>
+              {dimensions.map((d) => (
+                <option key={d.no} value={d.no}>
+                  {d.no} · {d.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
-      {!unit ? (
+      {!unit && assigned ? (
+        <DimensionOverview book={book} dimension={assigned} onOpen={(next) => go({ unit: next })} />
+      ) : !unit ? (
         <Overview book={book} onOpen={(next) => go({ unit: next, dimensi: "" })} />
       ) : dimension ? (
         <Sheet
@@ -143,7 +152,7 @@ export default function RecapView() {
           dimension={dimension}
           indicators={book(opdId).filter((i) => i.dimension === dimension.no)}
           onDirty={setDirty}
-          onBack={() => go({ dimensi: "" })}
+          onBack={() => go(assigned ? { unit: "" } : { dimensi: "" })}
         />
       ) : (
         <UnitRecap
@@ -163,9 +172,55 @@ function PolicyNote() {
       Kecepatan: 100 tepat waktu, 50 terlambat sampai {toleranceDays} hari kalender, 0 lebih dari itu.
       Ketepatan: 100 lengkap dan sesuai, 50 sebagian, 0 tidak ada. Bobot{" "}
       {aspectWeights.speed}:{aspectWeights.accuracy} dan metode nilai keseluruhan belum ditetapkan dalam
-      instrumen, sehingga metode A dan B ditampilkan berdampingan sampai Tim Pengendali memilihnya.
+      instrumen, sehingga metode A dan B ditampilkan berdampingan sampai metode resmi dipilih.
       Indikator yang belum dinilai tidak dihitung nol.
     </p>
+  );
+}
+
+/** Ringkasan pemeriksa menggunakan langkah dimensinya saja, termasuk pada unduhan. */
+function DimensionOverview({ book, dimension, onOpen }: {
+  book: (opdId: string | null) => Indicator[];
+  dimension: MonevDimension;
+  onOpen: (unit: string) => void;
+}) {
+  const { state } = useStore();
+  const units = [{ id: regency, short: "Kabupaten" }, ...state.opd];
+  const rows = units.flatMap(({ id, short }) => {
+    const indicators = book(id === regency ? null : id);
+    return indicators.length ? [{ id, short, ...tally(indicators) }] : [];
+  });
+  const headers = ["Unit", "Kecepatan", "Ketepatan", "Nilai", "Dinilai", "Tidak berlaku"];
+  return (
+    <section className="panel recap-table">
+      <div className="panel-heading">
+        <h2>Rekap {dimension.title} · {state.settings.year}</h2>
+        <button className="btn" disabled={!rows.length} onClick={() => exportCSV(
+          `Rekap-D${dimension.no}-${state.settings.year}`, headers,
+          rows.map((r) => [r.short, r.speed ?? "", r.accuracy ?? "", r.value ?? "", coverage(r), r.excluded]),
+        )}>
+          <Download size={15} /> Unduh CSV
+        </button>
+      </div>
+      <Table headers={[...headers, "Aksi"]}>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td><strong>{r.short}</strong></td>
+            <td>{number(r.speed)}</td>
+            <td>{number(r.accuracy)}</td>
+            <td>{number(r.value)}</td>
+            <td>{coverage(r)}</td>
+            <td>{r.excluded}</td>
+            <td>
+              <button className="text-btn" aria-label={`Nilai ${r.short}`} onClick={() => onOpen(r.id)}>
+                Nilai <ChevronRight size={13} />
+              </button>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      {!rows.length && <p className="empty">Belum ada unit yang dapat dinilai.</p>}
+    </section>
   );
 }
 
@@ -334,10 +389,10 @@ function UnitRecap({
                 {r.total + r.excluded > 0 && (
                   <button
                     className="text-btn"
-                    aria-label={`${isController(session) ? "Nilai" : "Rincian"} ${r.dimension.title}`}
+                    aria-label={`${canScore(session, r.dimension.no) ? "Nilai" : "Rincian"} ${r.dimension.title}`}
                     onClick={() => onOpen(r.dimension.no)}
                   >
-                    {isController(session) ? "Nilai" : "Rincian"}
+                    {canScore(session, r.dimension.no) ? "Nilai" : "Rincian"}
                     <ChevronRight size={13} />
                   </button>
                 )}
@@ -398,7 +453,7 @@ function Sheet({
   const [history, setHistory] = useState<InstrumentScore | null>(null);
   const [excluding, setExcluding] = useState(false);
   const [checked, setChecked] = useState(false);
-  const editable = isController(session);
+  const editable = canScore(session, dimension.no);
   const dirty = drafts.size > 0;
   useEffect(() => {
     onDirty(dirty);
@@ -462,7 +517,7 @@ function Sheet({
           <div>
             <button className="text-btn" disabled={dirty} onClick={onBack}>
               <ArrowLeft size={14} />
-              Rekap {name}
+              {reviewerDimension(session?.role) ? "Semua unit" : `Rekap ${name}`}
             </button>
             <h2>
               Dimensi {dimension.no} · {dimension.title}

@@ -118,7 +118,7 @@ test("stage roles mirror the database mapping", () => {
   assert.equal(hasStageRole(profile("Pimpinan Daerah"), "BUPATI", null), true);
   assert.equal(hasStageRole(profile("Sekretaris Daerah"), "SEKDA", null), true);
   assert.equal(hasStageRole(profile("Sekretaris Daerah"), "BUPATI", null), false);
-  assert.equal(hasStageRole(profile("Tim Pengendali KSKK"), "SEKDA", null), false);
+  assert.equal(hasStageRole(profile("Pemeriksa D09"), "SEKDA", null), false);
   assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null), true);
   assert.equal(hasStageRole(profile("Admin KSKK"), "BUPATI", null, true), false);
   assert.equal(hasStageRole({ ...profile("Bappeda"), active: false }, "BAPPEDA", null), false);
@@ -216,7 +216,7 @@ test("each role's inbox lists only the work waiting for it", () => {
   const keys = (p: Profile) => inbox(s, p, today).map((i) => i.key);
   assert.deepEqual(keys(profile("Bappeda")), ["doc-submitted"]);
   assert.deepEqual(keys(profile("Pimpinan Daerah")), ["doc-verified", "decision-dec"]);
-  assert.deepEqual(keys(profile("Tim Pengendali KSKK")), ["evaluate-rep"]);
+  assert.deepEqual(keys(profile("Pemeriksa D09")), ["evaluate-rep"]);
   assert.deepEqual(keys(profile("Admin KSKK")), ["doc-submitted", "doc-verified", "evaluate-rep", "decision-dec"]);
   const operator = keys(profile("Operator OPD", "dikbud"));
   assert.ok(operator.includes("report-2026-06"));
@@ -637,7 +637,7 @@ test("the inbox sums village work per step for the assigned PD only", () => {
   ]);
   assert.ok(village(profile("Kepala OPD", "pupr")).includes("musdes: 1 laporan desa menunggu verifikasi · TA 2027"));
   assert.ok(!village(profile("Operator OPD", "pupr"), "2026-08-01").some((i) => i.includes("belum dilaporkan")));
-  for (const p of [profile("Tim Penyusun Renja", "pupr"), profile("Tim Pengendali KSKK"), profile("Admin KSKK"), profile("Bappeda")])
+  for (const p of [profile("Tim Penyusun Renja", "pupr"), profile("Pemeriksa D09"), profile("Admin KSKK"), profile("Bappeda")])
     assert.deepEqual(village(p), []);
 });
 

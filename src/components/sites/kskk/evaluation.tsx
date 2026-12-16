@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Award, ChevronRight, Gavel, Plus, Send } from "lucide-react";
 import { useStore, date, percent } from "./store";
+import { reviewerDimension } from "./menu";
 import { EvidenceFiles } from "./evidence";
 import { History } from "./workflow";
 import { Field, KPIs, Modal, PageHeader, Status, Table } from "./shared";
@@ -63,7 +64,8 @@ export const aspectNotes = [
 ];
 
 export function EvaluationPage() {
-  const { state } = useStore();
+  const { state, session } = useStore();
+  const dimension = reviewerDimension(session?.role);
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -87,28 +89,38 @@ export function EvaluationPage() {
   const years = [...new Set([active, year])].sort();
   return (
     <>
-      <PageHeader
-        eyebrow="EVALUASI & AKUNTABILITAS · PEDOMAN 10.1"
-        title="Evaluasi KSKK, Penghargaan & Sanksi"
-        description="Kepala PD mengirim Laporan KSKK PD, Tim Pengendali mengevaluasi, dan Bupati menetapkan penghargaan atau sanksi dengan Keputusan Bupati."
-      />
-      <div className="tabs" role="tablist">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? "active" : ""}
-            onClick={() =>
-              router.replace(`${pathname}?tab=${id}&period=${period}`, {
-                scroll: false,
-              })
-            }
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {dimension ? (
+        <PageHeader
+          eyebrow={`INSTRUMEN MONEV · DIMENSI ${dimension.no}`}
+          description={tab === "rekap" ? "Pilih unit untuk memeriksa bukti dan menetapkan nilai." : dimension.title}
+          title={tab === "rekap" ? `Penilaian · ${dimension.title}` : tabs.find(([id]) => id === tab)![1]}
+        />
+      ) : (
+        <>
+          <PageHeader
+            eyebrow="EVALUASI & AKUNTABILITAS · PEDOMAN 10.1"
+            title="Evaluasi KSKK, Penghargaan & Sanksi"
+            description="Kepala PD mengirim Laporan KSKK PD, Pemeriksa Pelaporan mengevaluasi, dan Bupati menetapkan penghargaan atau sanksi dengan Keputusan Bupati."
+          />
+          <div className="tabs" role="tablist">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                className={tab === id ? "active" : ""}
+                onClick={() =>
+                  router.replace(`${pathname}?tab=${id}&period=${period}`, {
+                    scroll: false,
+                  })
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {tab !== "keputusan" && tab !== "rekap" && (
         <div className="filters">
           <label>
@@ -303,7 +315,7 @@ function Reports({ period }: { period: string }) {
         Indikator diambil dari data kegiatan saat Kepala PD mengirim laporan dan
         tidak dapat diubah setelahnya. Capaian Syarat Kecepatan memakai
         ketepatan waktu kegiatan; Capaian Syarat Ketepatan memakai kelengkapan
-        bukti dukung sampai definisi resmi ditetapkan Tim Pengendali.
+        bukti dukung sampai definisi resmi ditetapkan Pemeriksa Pelaporan.
       </p>
       {selected?.report && (
         <ReportModal
@@ -331,7 +343,7 @@ function ReportModal({
   const { session, setState, notify, saving } = useStore();
   const author = hasStageRole(session, "OPD", opd.id);
   const head = hasStageRole(session, "KEPALA_OPD", opd.id);
-  const controller = isController(session);
+  const controller = hasStageRole(session, "D09", null);
   const save = (patch: Partial<KskkReport>, message: string) =>
     setState((s) => ({
       ...s,
@@ -359,8 +371,8 @@ function ReportModal({
           <div>
             <strong>
               {report.status === "Draf"
-                ? "Dikembalikan Tim Pengendali"
-                : "Rekomendasi Tim Pengendali"}
+                ? "Dikembalikan Pemeriksa Pelaporan"
+                : "Rekomendasi Pemeriksa Pelaporan"}
             </strong>
             <p>{report.recommendation}</p>
           </div>
@@ -407,11 +419,11 @@ function ReportModal({
               disabled={saving || !head}
               title={head ? "" : "Laporan dikirim oleh Kepala PD"}
               onClick={() =>
-                void save({ status: "Dikirim" }, "Laporan dikirim ke Tim Pengendali.")
+                void save({ status: "Dikirim" }, "Laporan dikirim ke Pemeriksa Pelaporan.")
               }
             >
               <Send size={15} />
-              Kirim ke Tim Pengendali
+              Kirim ke Pemeriksa Pelaporan
             </button>
           </div>
           {!head && (
@@ -463,7 +475,7 @@ function ReportModal({
             if (ok) onClose();
           }}
         >
-          <h3>Evaluasi Tim Pengendali</h3>
+          <h3>Evaluasi Pemeriksa Pelaporan</h3>
           <Field label="Kategori">
             <select
               name="category"
@@ -789,7 +801,7 @@ function Decisions() {
           {!list.length && (
             <tr>
               <td colSpan={7} className="empty">
-                Belum ada usulan. Tim Pengendali mengusulkan dari tab Evaluasi &
+                Belum ada usulan. Administrator mengusulkan dari tab Evaluasi &
                 Peringkat.
               </td>
             </tr>

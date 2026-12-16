@@ -317,7 +317,7 @@ export function PlanningDocuments() {
           steps: renjaSteps.map((step) => ({ ...step, note: step.note ?? "" })),
         },
       ]}
-      helper="Dokumen Renja diunggah dalam format PDF. SOP Penyusunan Renja PD baru dapat disusun dan ditetapkan Sekretaris Daerah setelah SE Bupati terbit (ditetapkan); langkah perangkat daerah terbuka setelah SOP ditetapkan. Tenggat mengikuti Kalender KSKK dan dapat diatur Tim Pengendali."
+      helper="Dokumen Renja diunggah dalam format PDF. SOP Penyusunan Renja PD baru dapat disusun dan ditetapkan Sekretaris Daerah setelah SE Bupati terbit (ditetapkan); langkah perangkat daerah terbuka setelah SOP ditetapkan. Tenggat mengikuti Kalender KSKK dan dapat diatur Administrator."
     />
   );
 }
@@ -395,7 +395,7 @@ export function InaugurationNotice() {
         <strong>Tanggal pelantikan KDH belum diisi</strong>
         <p>
           Siklus dan tenggat RPJMD serta Renstra PD dihitung dari tanggal ini.
-          Dokumen dapat diunggah setelah Tim Pengendali mengisinya di Pengaturan.
+          Dokumen dapat diunggah setelah Administrator mengisinya di Pengaturan.
         </p>
       </div>
       {isController(session) && (
@@ -577,7 +577,7 @@ export function StageState({
           ) : single.status !== "Ditetapkan" && waiting ? (
             <small>Menunggu {stageRoleLabels[waiting]}</small>
           ) : null}
-          {single.gate.unlocked && <small>Dibuka Tim Pengendali</small>}
+          {single.gate.unlocked && <small>Dibuka Administrator</small>}
         </>
       ) : slots.length ? (
         <Aggregate slots={slots} />

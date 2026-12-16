@@ -10,10 +10,17 @@
 --      dan 202612120002 (Musdes, RKPDes, dan APBDes per desa)
 --   7. migrasi 202612140001 (master dan catatan 90 langkah Instrumen Monev)
 --      dan 202612140002 (skor Instrumen Monev)
+--   8. migrasi 202612160001 dan 202612160002 (pemeriksa per dimensi)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
 select
+  (select count(*) from pg_enum where enumtypid = 'public.kskk_role'::regtype
+    and enumlabel ~ '^Pemeriksa D0[1-9]$') = 9
+    and not exists(select from public.profiles where role = 'Tim Pengendali KSKK' and active)
+    and (select count(distinct approver) from public.instrument_steps) = 9
+    and not exists(select from public.instrument_steps where approver <> left(id,3))
+    and to_regprocedure('private.review_dimension()') is not null as pemeriksa_dimensi,
   exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
           where t.typname = 'kskk_role' and e.enumlabel = 'Bappeda')                as role_bappeda,
   exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
