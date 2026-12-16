@@ -1,8 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useState, useSyncExternalStore } from "react";
-import { ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { todayWita } from "@/lib/kskk/workflow";
+import { DemoAccountSelect } from "./demo-account-select";
 import { useStore } from "./store";
 
 // Halaman login dibangun statis saat deploy; tahun dibaca di peramban agar tidak tertinggal.
@@ -18,12 +19,13 @@ export function Login({
 }: {
   onLogin: (email: string, password: string) => Promise<boolean>;
 }) {
-  const { configured } = useStore();
+  const { configured, demoLogin } = useStore();
   const year = useCurrentYear();
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState(""),
-    [password, setPassword] = useState(""),
-    [visible, setVisible] = useState(false);
+  const [demo, setDemo] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   return (
     <main className="login-v3">
       <section className="login-v3-visual">
@@ -103,21 +105,42 @@ export function Login({
               e.preventDefault();
               setBusy(true);
               try {
-                await onLogin(name.trim(), password);
+                await onLogin(email.trim(), password);
               } finally {
                 setBusy(false);
               }
             }}
           >
+            {demoLogin && (
+              <label className="login-v3-quick">
+                <span>Login cepat</span>
+                <DemoAccountSelect
+                  label="Login cepat"
+                  placeholder="Pilih akun demo"
+                  value={demo}
+                  disabled={busy || !configured}
+                  onSelect={(email, password) => {
+                    setDemo(email.split("@")[0]);
+                    setEmail(email);
+                    setPassword(password);
+                    setVisible(false);
+                  }}
+                />
+                <ChevronDown size={19} aria-hidden="true" />
+              </label>
+            )}
             <label>
-              <span>Surel</span>
+              <span>Email</span>
               <input
                 type="email"
-                placeholder="Masukkan surel akun"
+                placeholder="Masukkan email akun"
                 autoComplete="username"
                 required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={email}
+                onChange={(e) => {
+                  setDemo("");
+                  setEmail(e.target.value);
+                }}
               />
             </label>
             <label>
@@ -129,7 +152,10 @@ export function Login({
                   type={visible ? "text" : "password"}
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setDemo("");
+                    setPassword(e.target.value);
+                  }}
                 />
                 <button
                   type="button"

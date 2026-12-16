@@ -14,6 +14,7 @@ import {
   Metrics,
   PerformanceStatus,
   Ranking,
+  RecentPdUpdates,
   RealisasiCard,
   RenjaMatrix,
   RenjaProgress,
@@ -192,6 +193,9 @@ export function Dashboard() {
     <div className="dashboard-v2" data-role={session?.role ?? ""}>
       <Hero />
       {!reviewerFor(session?.role) && <Metrics />}
+      {["Pimpinan Daerah", "Kepala OPD", "Operator OPD"].includes(session?.role ?? "") && (
+        <RecentPdUpdates />
+      )}
       <RoleLayout role={session?.role ?? ""} />
       <div className="dashboard-v2-footer">
         <span>

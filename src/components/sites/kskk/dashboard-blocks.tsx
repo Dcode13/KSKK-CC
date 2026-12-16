@@ -25,6 +25,7 @@ import { useStore, money, percent, score, date } from "./store";
 import { Progress, Status } from "./shared";
 import {
   crossOpd,
+  instrumentHref,
   mainBudgetStages,
   periodLabel,
   planningDocumentsHref,
@@ -803,6 +804,68 @@ function MatrixCell({
       </Link>
       {late && <small className="late">Terlambat</small>}
     </td>
+  );
+}
+
+/** Daftar ini mengikuti data yang boleh dibaca sesi saat ini, termasuk laporan lintas periode. */
+export function RecentPdUpdates() {
+  const { state } = useStore();
+  const units = new Map(state.opd.map((o) => [o.id, o.short]));
+  const steps = new Map(state.instrumentSteps.map((s) => [s.id, s]));
+  const stages = new Map(state.stages.map((s) => [s.id, s.name]));
+  const updates = [
+    ...state.reports.map((r) => ({
+      row: r,
+      title: `Laporan KSKK PD · ${periodLabel(r.period)}`,
+      href: "/evaluasi?" + new URLSearchParams({
+        tab: "laporan", period: r.period, opd: r.opdId, report: r.id,
+      }),
+    })),
+    ...state.stageDocuments.map((d) => ({
+      row: d,
+      title: `${stages.get(d.stageId) ?? d.title} · TA ${d.year}`,
+      href: stageHref(d.stageId, d),
+    })),
+    ...state.instrumentRecords.flatMap((r) => {
+      const step = steps.get(r.stepId);
+      if (!r.opdId || !step || r.year !== state.settings.year) return [];
+      return [{
+        row: r,
+        title: [step.name, r.object, r.period].filter(Boolean).join(" · "),
+        href: instrumentHref(step) + "&opd=" + encodeURIComponent(r.opdId),
+      }];
+    }),
+    ...state.activities.map((a) => ({
+      row: a,
+      title: `${a.name} · TA ${a.year}`,
+      href: "/monitoring?" + new URLSearchParams({ opd: a.opdId, q: a.code }),
+    })),
+  ]
+    .flatMap(({ row, title, href }) => {
+      const unit = row.opdId && units.get(row.opdId);
+      if (!unit || !row.updated_at) return [];
+      return [{ unit, title, href, id: row.id, status: row.status, at: new Date(row.updated_at) }];
+    })
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 5);
+  if (!updates.length) return null;
+  return (
+    <Card icon={Clock} title="Pembaruan perangkat daerah" className="pd-updates">
+      {updates.map(({ id, unit, title, href, at, status }) => (
+        <Link key={id} href={href}>
+          <div>
+            <strong>{unit}</strong>
+            <span>{title}</span>
+          </div>
+          <time dateTime={at.toISOString()}>
+            {at.toLocaleString("id-ID", {
+              timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short",
+            })} WITA
+          </time>
+          <Status value={status} />
+        </Link>
+      ))}
+    </Card>
   );
 }
 

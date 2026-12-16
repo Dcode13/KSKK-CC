@@ -117,7 +117,7 @@ export async function mockSupabase(
 
 export async function signIn(page: Page, email: string, heading = "Selamat Datang di SI-KSKK") {
   await page.goto("/login");
-  await page.getByLabel("Surel", { exact: true }).fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Kata Sandi", { exact: true }).fill("correct-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
   await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();

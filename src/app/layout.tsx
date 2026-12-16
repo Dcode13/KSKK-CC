@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Store } from "@/components/sites/kskk/store";
+import { demoLogin } from "@/components/sites/kskk/demo-accounts";
 export const metadata: Metadata = {
   title: "KSKK Command Center",
   description:
@@ -13,7 +14,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body>
-        <Store>{children}</Store>
+        <Store demoLogin={demoLogin()}>{children}</Store>
       </body>
     </html>
   );

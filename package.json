@@ -22,7 +22,8 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "test": "tsx --test tests/*.test.ts",
     "db:seed:generate": "node scripts/generate-seed.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:live": "playwright test --config playwright.live.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

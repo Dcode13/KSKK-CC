@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
+  ArrowRightLeft,
   Award,
   Bell,
   BellRing,
@@ -39,6 +40,7 @@ import {
 import { PdScope, usePdFilter } from "./pd-filter";
 import { useStore } from "./store";
 import { Login } from "./login";
+import { DemoAccountSelect } from "./demo-account-select";
 import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
@@ -126,7 +128,7 @@ function Center({ module, path, children }: Props) {
   const flow =
     module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
   return (
-    <PdScope key={module} module={module}>
+    <PdScope key={session.id + ":" + module} module={module}>
       <Shell module={module} href={href}>
         {children ? (
           children
@@ -162,13 +164,14 @@ function Shell({
   href: string;
   children: ReactNode;
 }) {
-  const { state, setState, session, logout, refresh, saving } = useStore();
+  const { state, setState, session, demoLogin, login, logout, refresh, saving } = useStore();
   const params = useSearchParams();
   const { unit } = usePdFilter();
   const uploadsOpen = module === "kotak-masuk" && params.get("tab") === "unggahan";
   const opd = state.opd;
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false),
+    [switching, setSwitching] = useState(false),
     [mobile, setMobile] = useState(false),
     [presentation, setPresentation] = useState(false),
     [groups, setGroups] = useState<Record<string, boolean>>({});
@@ -202,6 +205,24 @@ function Shell({
   if (!session) return null;
   const dimension = reviewerDimension(session.role);
   const home = dimension ? dimensionHome(dimension) : "/dashboard";
+  const accountSwitch = demoLogin && (
+    <div className="account-switch" title="Ganti akun demo">
+      <ArrowRightLeft size={16} aria-hidden="true" />
+      <DemoAccountSelect
+        label="Ganti akun demo"
+        placeholder={switching ? "Beralih akun…" : "Ganti akun demo"}
+        disabled={saving || switching}
+        onSelect={async (email, password) => {
+          if (!email || saving || switching) return;
+          setSwitching(true);
+          const success = await login(email, password);
+          setSwitching(false);
+          if (success) router.replace("/dashboard");
+        }}
+      />
+      <ChevronDown size={14} aria-hidden="true" />
+    </div>
+  );
   const results = dimension ? [] : [
     ...opd.map((o) => ({
       name: o.short,
@@ -310,6 +331,8 @@ function Shell({
   return (
     <div
       className={`app-shell ${collapsed ? "collapsed" : ""} ${presentation ? "presentation" : ""}`}
+      inert={switching}
+      aria-busy={switching}
     >
       {mobile && (
         <div className="mobile-overlay" onClick={() => setMobile(false)} />
@@ -366,6 +389,7 @@ function Shell({
           </div>
           <button
             className="sidebar-profile"
+            aria-expanded={profile}
             onClick={() => setProfile(!profile)}
           >
             <span className="avatar">{initials}</span>
@@ -375,6 +399,7 @@ function Shell({
             </span>
             <ChevronDown size={15} />
           </button>
+          {accountSwitch}
           <button className="logout" onClick={() => setConfirm(true)}>
             <LogOut size={16} />
             <span>Keluar dari akun</span>
@@ -455,6 +480,7 @@ function Shell({
             <button
               className="avatar top-avatar"
               aria-label="Menu profil"
+              aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
               {initials}
@@ -465,6 +491,7 @@ function Shell({
           <div className="profile-menu">
             <strong>{session.name}</strong>
             <p>{roleLabel(session.role)}</p>
+            {accountSwitch}
             {!dimension && (
               <Link href="/pengaturan" onClick={() => setProfile(false)}>
                 Profil & Pengaturan

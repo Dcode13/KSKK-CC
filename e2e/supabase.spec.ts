@@ -182,10 +182,10 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
   });
 
   await page.goto("/login");
-  await page.getByLabel("Surel", { exact: true }).fill("admin@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("admin@example.test");
   await page.getByLabel("Kata Sandi", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
-  await expect(page.locator(".toast")).toContainText("Gagal masuk");
+  await expect(page.locator(".toast")).toContainText("Gagal masuk. Periksa email dan kata sandi Anda.");
   await page.getByLabel("Kata Sandi", { exact: true }).fill("correct-password");
   await page.getByRole("button", { name: "MASUK", exact: true }).click();
   // Pengumum rute Next.js dapat menyalin teks <h1>; cari judulnya, bukan teks bebas.

@@ -34,6 +34,16 @@ Buka http://localhost:3000. Mulai ulang server setelah mengubah environment. Bui
 
 Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan menonaktifkan login. Aplikasi tidak beralih ke data demo secara otomatis.
 
+### Login cepat untuk demo
+
+Khusus lingkungan demo, isi `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` dengan akhiran angka kata sandi dari PDF akun demo. Gunakan `.env.development.local` untuk pengembangan atau atur variabel ini sebelum build demo. Biarkan kosong di produksi. **Semua pengunjung demo dapat menggunakan akun yang terdaftar, termasuk administrator.**
+
+Pilih akun di **Login cepat**, lalu tekan **Masuk**. Setelah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau di menu avatar kanan atas untuk langsung beralih akun. Supabase tetap memeriksa akun dan hak akses. Peran Tim Pengendali KSKK ditandai nonaktif sesuai migrasi pemeriksa dimensi.
+
+Dasbor Operator, Kepala PD, dan Bupati menampilkan lima pembaruan terbaru dari Supabase sesuai hak akses akun. Klik laporan untuk membuka periode dan perangkat daerah yang sesuai. Draf tercatat sebagai draf sampai Kepala PD mengirim laporan.
+
+Untuk memeriksa pergantian akun dengan proyek Supabase yang terhubung, jalankan `npm run test:live` saat server pengembangan berhenti. Pengujian ini masuk sebagai Operator Kominfo lalu Bupati dan membandingkan laporan Kominfo yang sudah ada. Laporan Kominfo terakhir perlu berada di antara lima pembaruan terbaru kabupaten agar tautannya dapat diuji. Pengujian tidak membuat atau mengirim laporan. Seperti login biasa, aplikasi menjalankan pemeriksaan EWS harian.
+
 ## Menyiapkan proyek Supabase
 
 1. Buat proyek Supabase PostgreSQL.

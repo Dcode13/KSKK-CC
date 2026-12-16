@@ -87,7 +87,7 @@ export function EvaluationPage() {
           : fallback),
   );
   const year = period.slice(0, 4);
-  const years = [...new Set([active, year])].sort();
+  const years = [...new Set([active, year, ...state.reports.map((r) => r.period.slice(0, 4))])].sort();
   return (
     <>
       {dimension ? (
@@ -202,7 +202,10 @@ function IndicatorGrid({ values, live }: { values: Indicators; live: boolean }) 
 
 function Reports({ period }: { period: string }) {
   const { state, session, setState, notify, saving } = useStore();
-  const [open, setOpen] = useState<string | null>(null);
+  const params = useSearchParams();
+  const [open, setOpen] = useState<string | null>(() =>
+    state.reports.find((r) => r.id === params.get("report") && r.period === period)?.opdId ?? null,
+  );
   const today = todayWita();
   const { opd: units, setUnit } = usePdFilter();
   const openReport = (id: string) => {

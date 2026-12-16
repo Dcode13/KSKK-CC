@@ -24,6 +24,7 @@ import {
   type Profile,
 } from "@/lib/supabase/types";
 import { LoadingScreen } from "./loading-screen";
+import type { DemoLogin } from "./demo-accounts";
 export { roles } from "@/lib/supabase/types";
 export type { Activity } from "@/lib/supabase/types";
 export const money = (n: number) =>
@@ -51,6 +52,8 @@ const StoreContext = createContext<{
   state: AppState;
   setState: (update: SetStateAction<AppState>) => Promise<boolean>;
   session: Profile | null;
+  sessionEmail: string;
+  demoLogin?: DemoLogin;
   selectedPd: string;
   setSelectedPd: (id: string) => void;
   ready: boolean;
@@ -64,10 +67,11 @@ const StoreContext = createContext<{
   run: (action: () => Promise<void>, success?: string) => Promise<boolean>;
   notify: (text: string) => void;
 } | null>(null);
-export function Store({ children }: { children: ReactNode }) {
+export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?: DemoLogin }) {
   const [state, renderState] = useState<AppState>(emptyState);
   const [selectedPd, setSelectedPd] = useState("");
   const [session, setSession] = useState<Profile | null>(null);
+  const [sessionEmail, setSessionEmail] = useState("");
   const [ready, setReady] = useState(false),
     [saving, setSaving] = useState(false),
     [error, setError] = useState(""),
@@ -117,6 +121,7 @@ export function Store({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = getSupabase().auth.onAuthStateChange((event, auth) => {
+      setSessionEmail(auth?.user.email ?? "");
       if (
         event === "INITIAL_SESSION" ||
         event === "SIGNED_OUT" ||
@@ -258,12 +263,16 @@ export function Store({ children }: { children: ReactNode }) {
     });
   const login = async (email: string, password: string) => {
     try {
+      if (userId.current) await queue.current;
+      setToast("");
       const { error } = await getSupabase().auth.signInWithPassword({
         email,
         password,
       });
       if (error) {
-        setToast("Gagal masuk. Periksa surel dan kata sandi Anda.");
+        setToast(userId.current
+          ? "Gagal beralih akun. Periksa apakah akun demo tersedia."
+          : "Gagal masuk. Periksa email dan kata sandi Anda.");
         return false;
       }
       return true;
@@ -306,6 +315,8 @@ export function Store({ children }: { children: ReactNode }) {
         state,
         setState,
         session,
+        sessionEmail,
+        demoLogin,
         selectedPd,
         setSelectedPd,
         ready,
