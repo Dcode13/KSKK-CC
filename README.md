@@ -71,6 +71,7 @@ Untuk memeriksa pergantian akun dengan proyek Supabase yang terhubung, jalankan 
    - `supabase/migrations/202612160001_peran_pemeriksa.sql` (sembilan peran baru, jalankan secara terpisah)
    - `supabase/migrations/202612160002_pemeriksaan_dimensi.sql` (pemeriksa, izin baca dokumen, penilaian, dan penonaktifan profil Tim Pengendali KSKK)
    - `supabase/migrations/202612170001_hapus_tim_pengendali.sql` (Tim Pengendali KSKK dihapus dari aturan akses, fungsi, pesan galat, dan data contoh; tugasnya dijalankan Administrator)
+   - `supabase/migrations/202612170002_keterangan_tenggat_rpjmd.sql` (keterangan tenggat Penyempurnaan RPJMD: tanggal diisi Administrator)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.

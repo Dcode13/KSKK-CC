@@ -11,7 +11,8 @@
 --   7. migrasi 202612140001 (master dan catatan 90 langkah Instrumen Monev)
 --      dan 202612140002 (skor Instrumen Monev)
 --   8. migrasi 202612160001 dan 202612160002 (pemeriksa per dimensi)
---   9. migrasi 202612170001 (Tim Pengendali KSKK dihapus dari aturan akses dan fungsi)
+--   9. migrasi 202612170001 dan 202612170002 (Tim Pengendali KSKK dihapus dari aturan akses, fungsi,
+--      dan keterangan tenggat tahapan)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -64,7 +65,8 @@ select
   not exists (select 1 from pg_policies
               where coalesce(qual, '') || coalesce(with_check, '') ~ 'Tim Pengendali')
     and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                    where n.nspname in ('public', 'private') and p.prosrc ~ 'Tim Pengendali')  as tim_pengendali_dihapus;
+                    where n.nspname in ('public', 'private') and p.prosrc ~ 'Tim Pengendali')
+    and not exists (select 1 from public.stages where "dueNote" ~ 'Tim Pengendali')      as tim_pengendali_dihapus;
 
 -- B. Perkiraan warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama:
 --    kegiatan tahun anggaran aktif yang sudah berprogres tetapi belum memiliki berkas.
