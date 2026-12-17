@@ -240,7 +240,7 @@ function Reports({ period }: { period: string }) {
           ],
         ]}
       />
-      <section className="panel">
+      <section className="panel record-cards report-list">
         <Table
           headers={[
             "Perangkat Daerah",
@@ -271,16 +271,16 @@ function Reports({ period }: { period: string }) {
                 <td>
                   <Status value={report?.status ?? "Belum disusun"} />
                 </td>
-                <td>{show(values.budget)}</td>
-                <td>{show(values.physical)}</td>
-                <td>{show(values.speed)}</td>
-                <td>{show(values.accuracy)}</td>
-                <td>
+                <td data-label="Anggaran">{show(values.budget)}</td>
+                <td data-label="Fisik">{show(values.physical)}</td>
+                <td data-label="Kecepatan">{show(values.speed)}</td>
+                <td data-label="Ketepatan">{show(values.accuracy)}</td>
+                <td data-label="Nilai KSKK">
                   <span className="score-number">{showValue(values.value)}</span>
                   {report?.status !== "Dikirim" &&
                     report?.status !== "Dievaluasi" && <small>berjalan</small>}
                 </td>
-                <td>{report?.category ? <Status value={report.category} /> : "—"}</td>
+                <td data-label="Kategori">{report?.category ? <Status value={report.category} /> : "—"}</td>
                 <td>
                   {report ? (
                     <button className="text-btn" onClick={() => openReport(opd.id)}>

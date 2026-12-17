@@ -1,9 +1,11 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Award,
+  ArrowUpRight,
+  Gauge,
   CalendarDays,
   ChartColumn,
   Check,
@@ -22,7 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useStore, money, percent, score, date } from "./store";
-import { Progress, Status } from "./shared";
+import { Modal, Progress, Status } from "./shared";
 import {
   crossOpd,
   instrumentHref,
@@ -116,87 +118,43 @@ function Counts({ items }: { items: [number, string][] }) {
   );
 }
 
+const banners = ["banner.png", "banner1.png", "banner2.png"];
+
+function LocalTime() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const clock = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+  const timeZone = "Asia/Makassar";
+  return (
+    <time className="hero-time" dateTime={now.toISOString()}>
+      <span><CalendarDays size={15} />{now.toLocaleDateString("id-ID", { timeZone, dateStyle: "full" })}</span>
+      <span><Clock size={15} />{now.toLocaleTimeString("id-ID", { timeZone, hour12: false })} WITA</span>
+    </time>
+  );
+}
+
 export function Hero() {
   const { state, session } = useStore();
-  const [slide, setSlide] = useState(0),
-    [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const timer = setInterval(() => setSlide((s) => (s + 1) % 3), 5000);
-    const clock = setInterval(() => setNow(new Date()), 1000);
-    return () => {
-      clearInterval(timer);
-      clearInterval(clock);
-    };
-  }, []);
+  const [slide, setSlide] = useState(0);
   const unit = crossOpd(session)
     ? "Seluruh Perangkat Daerah"
-    : (state.opd.find((o) => o.id === session?.opdId)?.short ??
-      "Perangkat Daerah");
+    : (state.opd.find((o) => o.id === session?.opdId)?.short ?? "Perangkat Daerah");
   return (
     <section className="dashboard-v2-hero">
-      <div className="dashboard-v2-slider" aria-hidden="true">
-        <div
-          className="dashboard-v2-slider-track"
-          style={{ transform: `translateX(-${slide * 100}%)` }}
-        >
-          {["banner.png", "banner1.png", "banner2.png"].map((file) => (
-            <div className="dashboard-v2-slide" key={file}>
-              <img
-                src={"/sites/kskk/" + file}
-                alt=""
-                className="dashboard-v2-slide-image"
-              />
-            </div>
-          ))}
-        </div>
+      <Image src={"/sites/kskk/" + banners[slide]} alt="" fill sizes="(max-width: 960px) 100vw, 80vw" />
+      <div className="hero-copy">
+        <span className="dashboard-v2-hero-role">
+          Dasbor {roleLabel(session?.role ?? "")} · {unit}
+        </span>
+        <h1>Selamat Datang di SI-KSKK</h1>
+        <LocalTime />
       </div>
-      <div className="dashboard-v2-hero-overlay" />
-      <div className="dashboard-v2-hero-content">
-        <div className="dashboard-v2-hero-left">
-          <span className="dashboard-v2-hero-role">
-            Dasbor {roleLabel(session?.role ?? "")} · {unit}
-          </span>
-          <h1>Selamat Datang di SI-KSKK</h1>
-          <h2>
-            Sistem Informasi Kecepatan dan Ketepatan · {state.settings.region}
-          </h2>
-          <p>“Cepat Waktunya, Tepat Prosesnya, Terukur Hasilnya”</p>
-        </div>
-        <div className="dashboard-v2-hero-right">
-          <div className="dashboard-v2-date dashboard-v2-live-clock">
-            {now ? (
-              <>
-                <span>
-                  {now.toLocaleDateString("id-ID", {
-                    timeZone: "Asia/Makassar",
-                    weekday: "long",
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </span>
-                <strong>
-                  {now.toLocaleTimeString("id-ID", {
-                    timeZone: "Asia/Makassar",
-                    hour12: false,
-                  })}{" "}
-                  WITA
-                </strong>
-              </>
-            ) : (
-              <span>Memuat waktu...</span>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="dashboard-v2-slider-dots">
-        {[0, 1, 2].map((i) => (
-          <button
-            key={i}
-            className={slide === i ? "active" : ""}
-            aria-label={`Tampilkan gambar ${i + 1}`}
-            onClick={() => setSlide(i)}
-          />
+      <div className="banner-controls">
+        {banners.map((file, i) => (
+          <button key={file} aria-pressed={slide === i}
+            aria-label={`Tampilkan gambar ${i + 1}`} onClick={() => setSlide(i)} />
         ))}
       </div>
     </section>
@@ -205,64 +163,77 @@ export function Hero() {
 
 export function Metrics() {
   const { state } = useStore();
+  const [detail, setDetail] = useState<number | null>(null);
   const k = useIndicators();
-  const none = !k.activities.length;
-  const show = (v: number) => (none ? "—" : percent(v));
-  const metrics = [
+  const count = k.activities.length;
+  const indicators = [
     {
-      title: "Nilai KSKK",
-      value: none
-        ? "—"
-        : k.index.toLocaleString("id-ID", { maximumFractionDigits: 2 }),
-      note: none
-        ? `Belum ada kegiatan TA ${state.settings.year}`
-        : "Berdasarkan bobot yang ditetapkan",
-      color: "green",
-      icon: ChartColumn,
+      title: "Realisasi anggaran", value: k.financial, color: "blue", icon: Coins,
+      note: "Pagu " + money(k.total),
+      description: "Persentase realisasi keuangan setiap kegiatan dihitung sesuai proporsi pagunya terhadap total anggaran.",
     },
     {
-      title: "Realisasi Anggaran",
-      value: show(k.financial),
-      note: "dari " + money(k.total),
-      color: "blue",
-      icon: Coins,
+      title: "Realisasi fisik", value: k.physical, color: "teal", icon: TrendingUp,
+      note: `${count} kegiatan`,
+      description: "Rata-rata persentase progres fisik seluruh kegiatan. Setiap kegiatan memiliki bobot yang sama.",
     },
     {
-      title: "Realisasi Fisik",
-      value: show(k.physical),
-      note: `dari ${k.activities.length} kegiatan`,
-      color: "orange",
-      icon: TrendingUp,
+      title: "Kecepatan", value: k.speed, color: "orange", icon: Clock,
+      note: "Tepat waktu atau selesai",
+      description: "Persentase kegiatan yang belum melewati tenggat atau sudah mencapai progres fisik 100%.",
     },
     {
-      title: "Capaian Syarat Kecepatan",
-      value: show(k.speed),
-      note: "Kegiatan belum terlambat atau selesai",
-      color: "purple",
-      icon: Clock,
-    },
-    {
-      title: "Capaian Syarat Ketepatan",
-      value: show(k.accuracy),
-      note: "Kegiatan dengan berkas pendukung",
-      color: "teal",
-      icon: FileText,
+      title: "Ketepatan", value: k.accuracy, color: "purple", icon: FileText,
+      note: "Dengan bukti pendukung",
+      description: "Persentase kegiatan yang memiliki setidaknya satu berkas bukti pendukung.",
     },
   ];
+  const metrics = [
+    {
+      title: "Nilai KSKK", value: k.index, color: "navy", icon: Gauge,
+      note: "Dari 100 poin",
+      description: "Nilai KSKK adalah jumlah capaian empat indikator setelah dikalikan dengan bobot masing-masing.",
+    },
+    ...indicators,
+  ];
+  const value = (i: number) => !count ? "—" : i === 0
+    ? k.index.toLocaleString("id-ID", { maximumFractionDigits: 2 })
+    : percent(metrics[i].value);
+  const selected = detail === null ? null : metrics[detail];
   return (
-    <section className="dashboard-v2-metrics">
-      {metrics.map((m) => (
-        <article key={m.title} className={`dashboard-v2-metric ${m.color}`}>
-          <div className="dashboard-v2-metric-icon">
-            <m.icon size={29} />
+    <section className="performance" aria-label="Ringkasan kinerja">
+      <div className="performance-heading">
+        <h2>Ringkasan kinerja</h2>
+        <span>Tahun anggaran {state.settings.year}</span>
+      </div>
+      <div className="dashboard-v2-metrics">
+        {metrics.map((m, i) => (
+          <button key={m.title} className={`dashboard-v2-metric ${m.color}`}
+            aria-haspopup="dialog" onClick={() => setDetail(i)}>
+            <span className="metric-label"><m.icon size={17} />{m.title}</span>
+            <strong>{value(i)}</strong>
+            <span className="progress"><span style={{ width: `${count ? Math.min(100, m.value) : 0}%` }} /></span>
+            <small>{count ? m.note : "Belum ada kegiatan"}</small>
+            <ArrowUpRight className="metric-arrow" size={16} />
+          </button>
+        ))}
+      </div>
+      {selected && detail !== null && (
+        <Modal title={selected.title} onClose={() => setDetail(null)}>
+          <div className="metric-detail">
+            <strong>{value(detail)}</strong>
+            <span>{count} kegiatan · TA {state.settings.year}</span>
+            <p>{selected.description}</p>
+            {!count ? <p>Belum ada kegiatan untuk tahun anggaran ini.</p> :
+              indicators.map((item, i) => (detail === 0 || detail === i + 1) && (
+                <div key={item.title}>
+                  <b>{item.title}</b>
+                  <span>{percent(item.value)} × bobot {percent(state.settings.weights[i])}</span>
+                </div>
+              ))}
           </div>
-          <div className="dashboard-v2-metric-body">
-            <h3>{m.title}</h3>
-            <strong>{m.value}</strong>
-            <small>{m.note}</small>
-          </div>
-        </article>
-      ))}
+        </Modal>
+      )}
     </section>
   );
 }
@@ -284,7 +255,8 @@ export function CriticalWarnings() {
     <Card
       icon={ShieldAlert}
       title="Peringatan Kritis & Terlambat"
-      link={{ href: "/early-warning", label: "Pusat Peringatan Dini" }}
+      className="critical-list"
+      link={{ href: "/early-warning", label: "Lihat semua" }}
     >
       <div className="dashboard-v2-agenda">
         {critical.slice(0, 5).map((w) => (
@@ -293,7 +265,7 @@ export function CriticalWarnings() {
             key={w.id}
             href={`/early-warning?q=${encodeURIComponent(w.id)}`}
           >
-            <strong>{statusLabel(w.status)}</strong>
+            <strong data-status={w.status}>{statusLabel(w.status)}</strong>
             <span>
               {activityName(w.activityId)} · {warningTypeLabel(w.type)}
             </span>

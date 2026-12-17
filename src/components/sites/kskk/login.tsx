@@ -1,5 +1,5 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { todayWita } from "@/lib/kskk/workflow";
@@ -29,11 +29,18 @@ export function Login({
   return (
     <main className="login-v3">
       <section className="login-v3-visual">
-        <div className="login-v3-bg" />
+        <Image
+          src="/sites/kskk/background.png"
+          fill
+          loading="eager"
+          sizes="(max-width: 820px) 100vw, 56vw"
+          alt=""
+          className="login-v3-bg"
+        />
         <div className="login-v3-overlay" />
         <div className="login-v3-content">
           <div className="login-v3-brand">
-            <img src="/sites/kskk/logo.png" alt="KSKK" />
+            <Image width={60} height={60} src="/sites/kskk/logo.png" alt="KSKK" />
             <div>
               <strong>
                 KSKK<span>.</span>
@@ -86,7 +93,11 @@ export function Login({
             KEBIJAKAN STRATEGIS KECEPATAN DAN KETEPATAN
           </div>
         </div>
-        <img
+        <Image
+          width={1366}
+          height={1152}
+          loading="eager"
+          sizes="(max-width: 820px) 46vw, 35vw"
           className="login-v3-leaders"
           src="/sites/kskk/bupati-wabup.png"
           alt="Bupati dan Wakil Bupati"

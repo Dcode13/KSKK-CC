@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./workspace.css";
 import { Store } from "@/components/sites/kskk/store";
 import { demoLogin } from "@/components/sites/kskk/demo-accounts";
 export const metadata: Metadata = {

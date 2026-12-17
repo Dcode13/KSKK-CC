@@ -327,7 +327,7 @@ function Activities({ module }: { module: string }) {
           setPage(1);
         }}
       />
-      <section className="panel">
+      <section className="panel record-cards activities-list">
         <div className="panel-heading">
           <h2>
             {planning ? "Daftar Rencana Operasional" : "Seluruh Kegiatan"}{" "}
@@ -369,37 +369,37 @@ function Activities({ module }: { module: string }) {
                     <strong>{a.code}</strong>
                     <small>{getOPD(a.opdId).short}</small>
                   </td>
-                  <td>
+                  <td className="record-wide">
                     <strong>{a.name}</strong>
                     <small>{a.program}</small>
                   </td>
-                  <td>{money(a.budget)}</td>
-                  <td>{date(a.start)}</td>
-                  <td>{date(a.deadline)}</td>
-                  <td>
+                  <td data-label="Pagu">{money(a.budget)}</td>
+                  <td data-label="Mulai">{date(a.start)}</td>
+                  <td data-label="Selesai">{date(a.deadline)}</td>
+                  <td data-label="Progres">
                     {percent(a.physical)}
                     <Progress value={a.physical} />
                   </td>
                 </>
               ) : (
                 <>
-                  <td>
+                  <td className="record-wide">
                     <strong>{a.name}</strong>
                     <small>{getOPD(a.opdId).short}</small>
                   </td>
-                  <td>{a.pic}</td>
-                  <td>{percent(a.target)}</td>
-                  <td>
+                  <td className="record-wide" data-label="Penanggung jawab">{a.pic}</td>
+                  <td data-label="Target">{percent(a.target)}</td>
+                  <td data-label="Aktual">
                     {percent(a.physical)}
                     <Progress value={a.physical} />
                   </td>
-                  <td>{percent(a.financial)}</td>
-                  <td
+                  <td data-label="Keuangan">{percent(a.financial)}</td>
+                  <td data-label="Deviasi"
                     className={a.physical < a.target ? "negative" : "positive"}
                   >
                     {percent(a.physical - a.target)}
                   </td>
-                  <td>{date(a.deadline)}</td>
+                  <td data-label="Tenggat">{date(a.deadline)}</td>
                 </>
               )}
               <td>

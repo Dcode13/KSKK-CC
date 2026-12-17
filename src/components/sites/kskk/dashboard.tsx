@@ -188,7 +188,7 @@ function RoleLayout({ role }: { role: string }) {
 }
 
 export function Dashboard() {
-  const { state, session } = useStore();
+  const { session } = useStore();
   return (
     <div className="dashboard-v2" data-role={session?.role ?? ""}>
       <Hero />
@@ -197,13 +197,6 @@ export function Dashboard() {
         <RecentPdUpdates />
       )}
       <RoleLayout role={session?.role ?? ""} />
-      <div className="dashboard-v2-footer">
-        <span>
-          © {state.settings.year} {state.settings.region}
-        </span>
-        <span>|</span>
-        <span>SI-KSKK v1.0</span>
-      </div>
     </div>
   );
 }

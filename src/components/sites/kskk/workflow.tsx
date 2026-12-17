@@ -1778,7 +1778,7 @@ function ScheduleModal({ stage, onClose }: { stage: Stage; onClose: () => void }
 /** Ringkasan tindakan untuk dashboard (PRD 7.10). */
 export function ActionSummary({ children }: { children?: ReactNode }) {
   const { state, session } = useStore();
-  const items = inbox(state, session).slice(0, 5);
+  const items = inbox(state, session);
   const bupati = session?.role === "Pimpinan Daerah";
   return (
     <article className="dashboard-v2-card dashboard-v2-actions">
@@ -1787,12 +1787,12 @@ export function ActionSummary({ children }: { children?: ReactNode }) {
           <InboxIcon size={18} />
           {bupati ? "Menunggu Keputusan Bupati" : "Tindakan Menunggu Anda"}
         </h3>
-        <Link href="/alur-kerja" className="dashboard-v2-linkbtn">
-          Kotak Masuk ({inbox(state, session).length}) →
+        <Link href="/kotak-masuk" className="dashboard-v2-linkbtn">
+          Kotak Masuk ({items.length}) →
         </Link>
       </div>
       <div className="dashboard-v2-agenda">
-        {items.map((item) => (
+        {items.slice(0, 5).map((item) => (
           <Link className="dashboard-v2-agenda-item" key={item.key} href={item.href}>
             <strong>{item.deadline ? date(item.deadline) : item.action}</strong>
             <span>
@@ -1801,7 +1801,11 @@ export function ActionSummary({ children }: { children?: ReactNode }) {
           </Link>
         ))}
         {!items.length && (
-          <p className="muted">Tidak ada dokumen atau laporan yang menunggu.</p>
+          <div className="agenda-empty">
+            <InboxIcon size={26} />
+            <strong>Kotak masuk kosong</strong>
+            <p>Tidak ada dokumen atau laporan yang menunggu.</p>
+          </div>
         )}
       </div>
       {children}

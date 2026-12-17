@@ -1,5 +1,5 @@
- "use client";
-/* eslint-disable @next/next/no-img-element */
+"use client";
+import Image from "next/image";
 import {
   Fragment,
   useEffect,
@@ -18,7 +18,7 @@ import {
   BellRing,
   Building2,
   CalendarDays,
-  ChartColumn,
+  PanelLeftOpen,
   ChartNoAxesCombined,
   ChevronDown,
   ChevronRight,
@@ -175,13 +175,56 @@ function Shell({
     [mobile, setMobile] = useState(false),
     [presentation, setPresentation] = useState(false),
     [groups, setGroups] = useState<Record<string, boolean>>({});
+  const [menuQuery, setMenuQuery] = useState("");
+  const menuTerm = menuQuery.trim().toLowerCase();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  const drawerOpener = useRef<HTMLButtonElement>(null);
+  const openDrawer = (button: HTMLButtonElement) => {
+    drawerOpener.current = button;
+    setCollapsed(false);
+    setMobile(true);
+  };
   const [query, setQuery] = useState(""),
     [notices, setNotices] = useState(false),
     [profile, setProfile] = useState(false),
     [confirm, setConfirm] = useState(false);
   useEffect(() => {
+    if (!mobile) return;
+    const desktop = window.matchMedia("(min-width: 961px)");
+    const closeDrawer = () => setMobile(false);
+    desktop.addEventListener("change", closeDrawer);
+    drawerClose.current?.focus();
+    const opener = drawerOpener.current;
+    return () => {
+      desktop.removeEventListener("change", closeDrawer);
+      if (!document.querySelector('[role="dialog"]')) opener?.focus({ preventScroll: true });
+    };
+  }, [mobile]);
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (!(event.target instanceof Element)) return;
+      if (!event.target.closest(".global-search, .search-toggle")) {
+        setQuery("");
+        setSearchOpen(false);
+      }
+      if (!event.target.closest(".profile-menu, .top-avatar, .sidebar-profile")) setProfile(false);
+    };
     const close = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && searchRef.current &&
+          !mobile && !document.querySelector('[role="dialog"]')) {
+        e.preventDefault();
+        setProfile(false);
+        setSearchOpen(true);
+        searchRef.current.focus();
+      }
       if (e.key === "Escape") {
+        setSearchOpen(false);
+        setMenuQuery("");
         setNotices(false);
         setProfile(false);
         setMobile(false);
@@ -189,19 +232,27 @@ function Shell({
       }
     };
     document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, []);
+    document.addEventListener("pointerdown", dismiss);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", dismiss);
+    };
+  }, [mobile]);
   // Menu tetap di posisinya setelah berpindah halaman, dan butir halaman ini selalu terlihat.
   const menuRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
+    if (menuTerm) {
+      menu.scrollTop = 0;
+      return;
+    }
     menu.scrollTop = menuScroll;
     const item = menu.querySelector('[aria-current="page"]')?.getBoundingClientRect();
     const box = menu.getBoundingClientRect();
     if (item && (item.top < box.top || item.bottom > box.bottom))
       menu.scrollTop += item.top - box.top - (box.height - item.height) / 2;
-  }, [href]);
+  }, [href, mobile, menuTerm]);
   if (!session) return null;
   const dimension = reviewerDimension(session.role);
   const home = dimension ? dimensionHome(dimension) : "/dashboard";
@@ -223,7 +274,7 @@ function Shell({
       <ChevronDown size={14} aria-hidden="true" />
     </div>
   );
-  const results = dimension ? [] : [
+  const results = dimension || query.trim().length < 2 ? [] : [
     ...opd.map((o) => ({
       name: o.short,
       kind: "OPD",
@@ -253,7 +304,7 @@ function Shell({
       (x.name + " " + x.kind).toLowerCase().includes(query.toLowerCase()),
     )
     .slice(0, 9);
-  const initials = session.name.slice(0, 2).toUpperCase();
+  const initials = session.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
   const pending = inbox(state, session, undefined, unit).length;
   const openWarnings = state.warnings.filter((w) =>
     !w.resolved && (!unit || state.activities.some((a) => a.id === w.activityId && a.opdId === unit)),
@@ -263,6 +314,22 @@ function Shell({
     "early-warning": <em>{openWarnings}</em>,
   };
   const menu = menuFor(session.role, state);
+  const shortcuts = [
+    { href: home, label: dimension ? "Instrumen" : "Dasbor", icon: LayoutDashboard },
+    { href: "/kotak-masuk", label: "Kotak masuk", icon: Inbox },
+    ...(dimension
+      ? [{ href: uploadsHref, label: "Unggahan", icon: ClipboardList },
+         { href: recapHref, label: "Penilaian", icon: ChartNoAxesCombined }]
+      : [{ href: "/alur-kerja", label: "Alur kerja", icon: Workflow },
+         { href: "/kalender", label: "Kalender", icon: CalendarDays }]),
+  ];
+  const matches = menuTerm ? menu.flatMap(({ items }) => items.flatMap((item) => {
+    const links = item.href ? [{ label: item.label, href: item.href }]
+      : item.blocks?.flatMap((block) => block.links) ?? [];
+    return links
+      .filter((link) => (item.label + " " + link.label).toLowerCase().includes(menuTerm))
+      .map((link) => ({ ...link, parent: item.label }));
+  })) : [];
   const place = placeOf(menu, href, module) ?? (dimension ? placeOf(menu, home, "monev") : null);
   const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
     const active = place?.item.key === key;
@@ -287,7 +354,7 @@ function Shell({
           {content}
         </Link>
       );
-    const expanded = groups[key] ?? active;
+    const expanded = !collapsed && (groups[key] ?? active);
     return (
       <div key={key} className={`nav-group ${active ? "group-active" : ""}`}>
         <button
@@ -330,17 +397,21 @@ function Shell({
   };
   return (
     <div
-      className={`app-shell ${collapsed ? "collapsed" : ""} ${presentation ? "presentation" : ""}`}
+      className={`app-shell ${collapsed && !mobile ? "collapsed" : ""} ${presentation ? "presentation" : ""}`}
       inert={switching}
       aria-busy={switching}
     >
       {mobile && (
         <div className="mobile-overlay" onClick={() => setMobile(false)} />
       )}
-      <aside className={`sidebar ${mobile ? "mobile-open" : ""}`}>
-        <Link href={home} className="brand">
+      <aside id="side-menu" className={`sidebar ${mobile ? "mobile-open" : ""}`}
+        role={mobile ? "dialog" : undefined} aria-modal={mobile || undefined} aria-label="Menu utama">
+        <button ref={drawerClose} className="drawer-close icon-btn" aria-label="Tutup navigasi" onClick={() => setMobile(false)}>
+          <X size={20} />
+        </button>
+        <Link href={home} className="brand" onClick={() => setMobile(false)}>
           <span className="brand-mark">
-            <img
+            <Image width={48} height={48}
               src="/sites/kskk/logo.png"
               alt="Logo KSKK"
               className="brand-logo"
@@ -355,22 +426,37 @@ function Shell({
         </Link>
         <div className="sidebar-region">
           <span className="region-icon">
-            <ChartColumn size={17} />
+            <Building2 size={17} />
           </span>
           <div>
             <strong>{state.settings.region}</strong>
             <small>Tahun Anggaran {state.settings.year}</small>
           </div>
-          <ChevronDown size={14} />
+        </div>
+        <div className="menu-search">
+          <Search size={16} />
+          <input type="search" value={menuQuery} aria-label="Cari menu" placeholder="Cari menu…"
+            onChange={(event) => setMenuQuery(event.target.value)} />
         </div>
         <nav
           aria-label="Navigasi utama"
           ref={menuRef}
           onScroll={(e) => {
-            menuScroll = e.currentTarget.scrollTop;
+            if (!menuTerm) menuScroll = e.currentTarget.scrollTop;
           }}
         >
-          {menu.map((section) => (
+          {menuTerm ? (
+            <div className="menu-matches">
+              <p role="status">{matches.length ? `${matches.length} menu ditemukan` : "Menu tidak ditemukan"}</p>
+              {matches.map((link) => (
+                <Link key={link.parent + link.href} href={link.href}
+                  onClick={() => { setMenuQuery(""); setMobile(false); }}>
+                  {link.label !== link.parent && <small>{link.parent}</small>}
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          ) : menu.map((section) => (
             <div
               key={section.label}
               className="nav-section"
@@ -383,14 +469,10 @@ function Shell({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="demo-note">
-            <span className="live-dot" />
-            Basis data terhubung<small>Supabase</small>
-          </div>
           <button
             className="sidebar-profile"
             aria-expanded={profile}
-            onClick={() => setProfile(!profile)}
+            onClick={() => { setMobile(false); setProfile(!profile); }}
           >
             <span className="avatar">{initials}</span>
             <span>
@@ -400,26 +482,28 @@ function Shell({
             <ChevronDown size={15} />
           </button>
           {accountSwitch}
-          <button className="logout" onClick={() => setConfirm(true)}>
+          <button className="logout" aria-label="Keluar dari akun" onClick={() => { setMobile(false); setConfirm(true); }}>
             <LogOut size={16} />
             <span>Keluar dari akun</span>
           </button>
         </div>
       </aside>
-      <div className="workspace">
+      <div className="workspace" inert={mobile}>
         <div className="topbar">
           <div className="breadcrumb">
             <button
               className="icon-btn desktop-toggle"
-              aria-label="Ciutkan menu samping"
-              onClick={() => setCollapsed(!collapsed)}
+              aria-label={collapsed ? "Perluas menu samping" : "Ciutkan menu samping"}
+              aria-controls="side-menu" aria-expanded={!collapsed}
+              onClick={() => { setMenuQuery(""); setCollapsed(!collapsed); }}
             >
-              <PanelLeftClose size={19} />
+              {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </button>
             <button
               className="icon-btn mobile-toggle"
               aria-label="Buka navigasi"
-              onClick={() => setMobile(!mobile)}
+              aria-controls="side-menu" aria-expanded={mobile}
+              onClick={(event) => openDrawer(event.currentTarget)}
             >
               <Menu size={21} />
             </button>
@@ -435,15 +519,19 @@ function Shell({
             ) : (
               <>
                 <CalendarButton />
-                <div className="global-search">
+                <button className="icon-btn search-toggle" aria-label="Buka pencarian"
+                  aria-expanded={searchOpen} onClick={() => { setQuery(""); setSearchOpen(!searchOpen); }}>
+                  {searchOpen ? <X size={20} /> : <Search size={19} />}
+                </button>
+                <div className={`global-search ${searchOpen ? "search-open" : ""}`}>
                   <Search size={17} />
                   <input
-                    aria-label="Pencarian global"
-                    placeholder="Cari apa saja…"
+                    ref={searchRef} type="search" aria-label="Pencarian global"
+                    placeholder="Cari data…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
-                  <kbd>⌕</kbd>
+                  <kbd>Ctrl K</kbd>
                   {query.length > 1 && (
                     <div className="search-results">
                       <span className="dropdown-label">HASIL PENCARIAN</span>
@@ -452,7 +540,7 @@ function Shell({
                           <Link
                             href={`${r.route}?q=${encodeURIComponent(r.query)}`}
                             key={i}
-                            onClick={() => setQuery("")}
+                            onClick={() => { setSearchOpen(false); setQuery(""); }}
                           >
                             <span>
                               <strong>{r.name}</strong>
@@ -487,6 +575,21 @@ function Shell({
             </button>
           </div>
         </div>
+        <nav className="mobile-bar" aria-label="Navigasi cepat">
+          {shortcuts.map(({ href: target, label, icon: Icon }) => {
+            const current = target === home && dimension ? module === "monev"
+              : target === uploadsHref ? uploadsOpen : !uploadsOpen && href === target;
+            return (
+              <Link key={target} href={target} aria-current={current ? "page" : undefined}>
+                <Icon size={20} />{label}
+                {target === "/kotak-masuk" && pending > 0 && <em>{pending > 99 ? "99+" : pending}</em>}
+              </Link>
+            );
+          })}
+          <button onClick={(event) => openDrawer(event.currentTarget)} aria-controls="side-menu" aria-expanded={mobile}>
+            <Menu size={20} />Menu
+          </button>
+        </nav>
         {profile && (
           <div className="profile-menu">
             <strong>{session.name}</strong>
