@@ -33,11 +33,7 @@ export function DemoAccountSelect({
           {accounts.map((account) => {
             const current = switching && sessionEmail === `${account.username}@gmail.com`;
             return (
-              <option
-                key={account.username}
-                value={account.username}
-                disabled={account.disabled || current}
-              >
+              <option key={account.username} value={account.username} disabled={current}>
                 {account.label}{current ? " (akun aktif)" : ""}
               </option>
             );

@@ -2008,7 +2008,7 @@
       [
         "DEVIA-001",
         "Deviasi Output Infrastruktur",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "96%",
         "30 Sep 2026",
         "Terverifikasi"
@@ -2076,7 +2076,7 @@
       [
         "SEMUA-001",
         "Keterlambatan Tonggak Capaian",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "3 hari",
         "26 Sep 2026",
         "Dalam Proses"
@@ -2212,7 +2212,7 @@
       [
         "DEADL-001",
         "Penyerahan Dokumen KUA-PPAS",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "6 hari",
         "26 Sep 2026",
         "Dalam Proses"
@@ -2280,7 +2280,7 @@
       [
         "DEVIA-001",
         "Peningkatan Jalan Kabupaten",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "60%",
         "30 Sep 2026",
         "Terverifikasi"
@@ -2348,7 +2348,7 @@
       [
         "DEVIA-001",
         "Belanja Modal Infrastruktur",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "88%",
         "30 Sep 2026",
         "Terverifikasi"
@@ -2416,7 +2416,7 @@
       [
         "EVIDE-001",
         "Foto Lapangan Belum Lengkap",
-        "Tim Pengendali",
+        "Administrator Sistem",
         "95%",
         "30 Sep 2026",
         "Terverifikasi"
@@ -3776,7 +3776,7 @@
       [
         "OPD-001",
         "Dinas Kesehatan",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -3844,7 +3844,7 @@
       [
         "KABUP-001",
         "Indeks KSKK Kabupaten",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -3980,7 +3980,7 @@
       [
         "KETEP-001",
         "Kesesuaian Capaian Output",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -4048,7 +4048,7 @@
       [
         "KECEP-001",
         "Ketepatan Waktu Input Data",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -4116,7 +4116,7 @@
       [
         "TREN-001",
         "KSKK Triwulan I",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev",
         "91,25",
         "30 Sep 2026",
         "Sangat Baik"
@@ -4531,7 +4531,7 @@
       ],
       [
         "ROLEH-002",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev (D01–D09)",
         "Dinas Kominfo",
         "24 item",
         "Kemarin",
@@ -4599,7 +4599,7 @@
       ],
       [
         "USERM-002",
-        "Tim Pengendali KSKK",
+        "Pemeriksa Instrumen Monev (D01–D09)",
         "Dinas Kominfo",
         "24 item",
         "Kemarin",

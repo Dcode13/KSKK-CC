@@ -10,8 +10,8 @@ test("Bupati melihat laporan yang sama setelah beralih dari Kominfo", async ({ p
 
   await page.goto("/login");
   const quick = page.getByRole("combobox", { name: "Login cepat" });
-  await expect(quick.locator("optgroup option")).toHaveCount(32);
-  await expect(quick.getByRole("option", { name: /Tim Pengendali/ })).toBeDisabled();
+  await expect(quick.locator("optgroup option")).toHaveCount(31);
+  await expect(quick.getByRole("option", { name: /Tim Pengendali/ })).toHaveCount(0);
   await quick.selectOption("kominfo");
   await expect(page.getByLabel("Email", { exact: true })).toHaveValue("kominfo@gmail.com");
   const operatorReports = reports();

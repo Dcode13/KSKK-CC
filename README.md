@@ -70,6 +70,7 @@ Untuk memeriksa pergantian akun dengan proyek Supabase yang terhubung, jalankan 
    - `supabase/migrations/202612140002_skor_instrumen.sql` (skor 100/50/0 Instrumen Monev), juga **sebelum** versi aplikasi ini dipasang
    - `supabase/migrations/202612160001_peran_pemeriksa.sql` (sembilan peran baru, jalankan secara terpisah)
    - `supabase/migrations/202612160002_pemeriksaan_dimensi.sql` (pemeriksa, izin baca dokumen, penilaian, dan penonaktifan profil Tim Pengendali KSKK)
+   - `supabase/migrations/202612170001_hapus_tim_pengendali.sql` (Tim Pengendali KSKK dihapus dari aturan akses, fungsi, pesan galat, dan data contoh; tugasnya dijalankan Administrator)
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -169,7 +170,7 @@ Pilih **Unggahan PD** untuk melihat berkas dari seluruh kelompok dalam dimensi A
 
 Pilih **Menunggu pemeriksaan** untuk membuka kotak masuk dimensi. Pilih **Penilaian dimensi** untuk melihat rekap per unit dan mengunduh CSV khusus dimensi itu. Buka bukti lalu pilih **Verifikasi** atau **Kembalikan** dengan alasan. Pemeriksa tidak dapat mengganti berkas penyusun. Untuk langkah yang memakai dokumen dari tahapan lain, periksa dokumen terkait lalu beri nilai di **Penilaian dimensi**. Persetujuan dan penetapan dokumen sumber mengikuti alur tahapan tersebut.
 
-Administrator menangani jadwal, parameter EWS, daftar desa, pembukaan tahapan, penutupan peringatan, dan usulan penghargaan atau sanksi. Migrasi menonaktifkan profil Tim Pengendali KSKK dan mencegah aktivasi ulang. Penghapusan pengguna Auth dilakukan terpisah per proyek.
+Administrator menangani jadwal, parameter EWS, daftar desa, pembukaan tahapan, penutupan peringatan, dan usulan penghargaan atau sanksi. Peran Tim Pengendali KSKK tidak dipakai lagi: migrasi menonaktifkan profilnya, mencegah aktivasi ulang, dan menghapusnya dari aturan akses. Penghapusan pengguna Auth dilakukan terpisah per proyek.
 
 Aturan ini diterapkan oleh **Row Level Security PostgreSQL**, termasuk permintaan langsung ke Supabase Data API. Aplikasi browser tidak memegang kredensial istimewa. Halaman Next.js memuat antarmuka; seluruh pembacaan dan penulisan data dilindungi oleh Auth dan RLS.
 

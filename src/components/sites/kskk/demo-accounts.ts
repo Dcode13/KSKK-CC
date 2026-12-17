@@ -2,7 +2,7 @@ import { reviewers, type Reviewer } from "@/lib/kskk/reviewers";
 
 type DemoGroup = {
   label: string;
-  accounts: { username: string; label: string; disabled?: boolean }[];
+  accounts: { username: string; label: string }[];
 };
 
 export type DemoLogin = { suffix: string; groups: DemoGroup[] };
@@ -38,7 +38,6 @@ export function demoLogin(): DemoLogin | undefined {
       label: "Tingkat kabupaten",
       accounts: [
         { username: "admin", label: "Administrator Sistem" },
-        { username: "tim", label: "Tim Pengendali KSKK (nonaktif)", disabled: true },
         { username: "bupati", label: "Bupati" },
         { username: "sekda", label: "Sekretaris Daerah" },
         { username: "bappeda", label: "Bappeda" },
