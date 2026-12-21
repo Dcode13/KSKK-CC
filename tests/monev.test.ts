@@ -4,7 +4,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createDatabase } from "./support/database";
 import source from "../docs/prd/monev-kskk/katalog-indikator.json";
 import sectionData from "../src/components/sites/kskk/section-data.json";
-import { dimensionHome, menuFor, placeOf, reviewerCanOpen, reviewerDimension, visiblePages, type MenuSource } from "../src/components/sites/kskk/menu";
+import { dimensionHome, itemPages, menuFor, placeOf, reviewerCanOpen, reviewerDimension, tabsOf, visiblePages, type MenuSource } from "../src/components/sites/kskk/menu";
 import { instrumentDeadline, stageRecord } from "../src/lib/kskk/monev";
 import {
   dimensions,
@@ -48,13 +48,9 @@ before(async () => {
   };
   await db.close();
 });
+/** Halaman yang dapat dibuka dari menu role ini, termasuk lewat tab. */
 const links = (role: Role) =>
-  menuFor(role, menuSource).flatMap((section) =>
-    section.items.flatMap((item) => [
-      ...(item.href ? [item.href] : []),
-      ...(item.blocks ?? []).flatMap((block) => block.links.map((link) => link.href)),
-    ]),
-  );
+  menuFor(role, menuSource).flatMap((section) => section.items.flatMap(itemPages).map((page) => page.href));
 
 test("the instrument has 9 dimensions, 36 groups, and 173 steps that match the Excel sheets", () => {
   assert.equal(dimensions.length, 9);
@@ -316,6 +312,30 @@ test("the administrator keeps every page and each role sees only the groups it w
   assert.ok(links("Admin KSKK").includes("/pengaturan?section=role-hak-akses"));
 });
 
+test("the sidebar lists main pages only and opens similar pages as tabs", () => {
+  const menu = menuFor("Admin KSKK", menuSource);
+  const sidebar = menu.flatMap((s) =>
+    s.items.flatMap((i) => [...(i.href ? [i.href] : []), ...(i.blocks ?? []).flatMap((b) => b.links.map((l) => l.href))]),
+  );
+  assert.equal(sidebar.length, 58);
+  assert.equal(links("Admin KSKK").length, 126);
+  // Halaman data dimensi menjadi satu tautan yang membuka halaman pertamanya.
+  const planning = menu[1].items[0].blocks!.at(-1)!;
+  assert.deepEqual(planning.links.map((l) => [l.label, l.href]), [["Dokumen & Data", "/perencanaan?section=dokumen-perencanaan"]]);
+  const tabs = tabsOf(menu, "/pengadaan?section=kontrak");
+  assert.equal(tabs?.label, "Pengadaan Barang/Jasa");
+  assert.deepEqual(tabs?.tabs.map((t) => t.label), ["RUP", "KAK & HPS", "Tender / Seleksi", "Kontrak", "Mobilisasi", "Pemantauan PBJ"]);
+  assert.equal(tabsOf(menu, "/early-warning?section=deviasi-fisik")?.label, "Peringatan Dini");
+  assert.equal(tabsOf(menu, "/monev/pbj/persiapan"), null);
+  // Tab mengikuti menu role: halaman yang tidak ada di menunya tidak ditawarkan.
+  const leader = tabsOf(menuFor("Pimpinan Daerah", menuSource), "/evaluasi?tab=peringkat");
+  assert.deepEqual(leader?.tabs.map((t) => t.href), ["/evaluasi?tab=peringkat", "/evaluasi?tab=keputusan", "/evaluasi?tab=tren", "/evaluasi?tab=rekap"]);
+  // Satu halaman saja tetap tautan biasa tanpa tab.
+  const team = menuFor("Tim Penyusun Renja", menuSource);
+  assert.equal(tabsOf(team, "/perencanaan?section=dokumen-perencanaan"), null);
+  assert.ok(team[1].items[0].blocks!.at(-1)!.links.some((l) => l.label === "Dokumen Perencanaan"));
+});
+
 test("the sidebar follows the responsible role set by the administrator", () => {
   const spip = "/monev/apip/spip";
   const moved = {
@@ -325,7 +345,7 @@ test("the sidebar follows the responsible role set by the administrator", () => 
     ),
   };
   const hrefs = (role: Role) =>
-    menuFor(role, moved).flatMap((s) => s.items.flatMap((i) => (i.blocks ?? []).flatMap((b) => b.links.map((l) => l.href))));
+    menuFor(role, moved).flatMap((s) => s.items.flatMap(itemPages).map((page) => page.href));
   assert.ok(hrefs("Bappeda").includes("/monev/pelayanan-publik/transparansi"));
   assert.ok(!hrefs("Inspektorat/APIP").includes(spip));
   assert.ok(hrefs("Admin KSKK").includes(spip));

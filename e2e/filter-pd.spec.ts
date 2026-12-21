@@ -35,8 +35,9 @@ test("pilihan Kominfo mengikuti menu, ekspor dan rekap sampai PD diganti", async
   await expect(table).not.toContainText("Kegiatan pupr");
 
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
-  await nav.getByRole("button", { name: "Pemantauan & Evaluasi" }).click();
-  await nav.getByRole("link", { name: "Evaluasi OPD" }).click();
+  await nav.getByRole("link", { name: "Pemantauan & Evaluasi" }).click();
+  await page.getByRole("navigation", { name: "Halaman Pemantauan & Evaluasi" })
+    .getByRole("link", { name: "Evaluasi OPD" }).click();
   const filter = page.getByLabel("Perangkat Daerah", { exact: true });
   await expect(filter).toHaveValue("kominfo");
   await expect(table).toContainText("Evaluasi kominfo");
@@ -48,8 +49,9 @@ test("pilihan Kominfo mengikuti menu, ekspor dan rekap sampai PD diganti", async
   expect(csv).toContain("Dinas Kominfo");
   expect(csv).not.toContain("Dinas PUPR");
 
-  await nav.getByRole("button", { name: "Evaluasi & Penghargaan" }).click();
-  await nav.getByRole("link", { name: "Laporan KSKK PD" }).click();
+  await nav.getByRole("link", { name: "Evaluasi & Penghargaan" }).click();
+  // Evaluasi memakai tab di halamannya sendiri, tanpa tab tambahan dari menu.
+  await expect(page.locator(".page-tabs")).toHaveCount(0);
   await expect(filter).toHaveValue("kominfo");
   await expect(table).toContainText("Dinas Kominfo");
   await expect(table).not.toContainText("Dinas PUPR");

@@ -71,3 +71,56 @@
   color: var(--accent);
   text-decoration: underline;
 }
+
+/* Tab halaman sejenis di atas halaman: pengganti daftar submenu panjang di menu samping. */
+.page-tabs {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.page-tabs a {
+  flex: none;
+  padding: 11px 2px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.page-tabs a:hover {
+  color: var(--ink);
+}
+.page-tabs a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+.page-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Layar lebar: tab yang tidak muat turun ke baris berikutnya, tidak perlu digulir ke samping. */
+@media (min-width: 961px) {
+  .page-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+@media (max-width: 960px) {
+  .page-tabs {
+    gap: 16px;
+  }
+  .page-tabs a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media print {
+  .page-tabs {
+    display: none;
+  }
+}

@@ -47,7 +47,7 @@ import { Modal } from "./shared";
 import { CalendarButton } from "./calendar";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
-import { dimensionHome, menuFor, moduleLabels, placeOf, recapHref, reviewerCanOpen, reviewerDimension, uploadsHref, type MenuItem } from "./menu";
+import { dimensionHome, itemPages, menuFor, moduleLabels, pagesOf, placeOf, recapHref, reviewerCanOpen, reviewerDimension, tabsOf, uploadsHref, type MenuItem } from "./menu";
 import { inbox, roleLabel } from "@/lib/kskk/workflow";
 import { flowPages, villagesSection } from "@/lib/kskk/flows";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
@@ -252,6 +252,16 @@ function Shell({
     if (item && (item.top < box.top || item.bottom > box.bottom))
       menu.scrollTop += item.top - box.top - (box.height - item.height) / 2;
   }, [href, mobile, menuTerm]);
+  // Tab halaman ini terlihat meski barisnya lebih lebar dari layar ponsel.
+  const tabsRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    const tab = tabs?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    if (!tabs || !tab) return;
+    const box = tabs.getBoundingClientRect();
+    if (tab.left < box.left || tab.right > box.right)
+      tabs.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+  }, [href]);
   if (!session) return null;
   const dimension = reviewerDimension(session.role);
   const home = dimension ? dimensionHome(dimension) : "/dashboard";
@@ -322,14 +332,15 @@ function Shell({
       : [{ href: "/alur-kerja", label: "Alur kerja", icon: Workflow },
          { href: "/kalender", label: "Kalender", icon: CalendarDays }]),
   ];
-  const matches = menuTerm ? menu.flatMap(({ items }) => items.flatMap((item) => {
-    const links = item.href ? [{ label: item.label, href: item.href }]
-      : item.blocks?.flatMap((block) => block.links) ?? [];
-    return links
+  // Pencarian menu juga menemukan halaman yang dibuka dari tab.
+  const matches = menuTerm ? menu.flatMap(({ items }) => items.flatMap((item) =>
+    itemPages(item)
       .filter((link) => (item.label + " " + link.label).toLowerCase().includes(menuTerm))
-      .map((link) => ({ ...link, parent: item.label }));
-  })) : [];
+      .map((link) => ({ ...link, parent: item.label })),
+  )) : [];
   const place = placeOf(menu, href, module) ?? (dimension ? placeOf(menu, home, "monev") : null);
+  // Evaluasi & Penghargaan sudah punya tab sendiri di halamannya.
+  const pageTabs = module === "evaluasi" ? null : tabsOf(menu, href);
   const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
     const active = place?.item.key === key;
     const Icon = icons[icon];
@@ -375,18 +386,21 @@ function Shell({
             {blocks.map((block, i) => (
               <Fragment key={i}>
                 {block.label && <span className="nav-subcaption">{block.label}</span>}
-                {block.links.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`nav-subitem ${link.href === href ? "active" : ""}`}
-                    aria-current={link.href === href ? "page" : undefined}
-                    onClick={() => setMobile(false)}
-                  >
-                    <span className="submenu-dot" />
-                    <span>{link.label}</span>
-                  </Link>
-                ))}
+                {block.links.map((link) => {
+                  const current = pagesOf(link).some((page) => page.href === href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`nav-subitem ${current ? "active" : ""}`}
+                      aria-current={current ? "page" : undefined}
+                      onClick={() => setMobile(false)}
+                    >
+                      <span className="submenu-dot" />
+                      <span>{link.label}</span>
+                    </Link>
+                  );
+                })}
               </Fragment>
             ))}
           </div>
@@ -622,6 +636,15 @@ function Shell({
                 <Link className="btn" href={uploadsHref}>Unggahan PD</Link>
               )}
               {href !== recapHref && <Link className="btn" href={recapHref}>Penilaian</Link>}
+            </nav>
+          )}
+          {pageTabs && (
+            <nav ref={tabsRef} className="page-tabs" aria-label={`Halaman ${pageTabs.label}`}>
+              {pageTabs.tabs.map((tab) => (
+                <Link key={tab.href} href={tab.href} aria-current={tab.href === href ? "page" : undefined}>
+                  {tab.label}
+                </Link>
+              ))}
             </nav>
           )}
           {children}
