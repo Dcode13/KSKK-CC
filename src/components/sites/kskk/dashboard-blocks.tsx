@@ -1,15 +1,11 @@
 "use client";
-import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  Award,
   ArrowUpRight,
   Gauge,
-  CalendarDays,
   ChartColumn,
   Check,
-  CheckCircle2,
   Clock,
   Coins,
   FileText,
@@ -19,7 +15,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
-  TriangleAlert,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -30,7 +25,6 @@ import {
   instrumentHref,
   mainBudgetStages,
   periodLabel,
-  planningDocumentsHref,
   previousPeriod,
   renjaSteps,
   renjaYear,
@@ -42,7 +36,6 @@ import {
   todayWita,
 } from "@/lib/kskk/workflow";
 import { statusLabel, warningTypeLabel } from "@/lib/kskk/labels";
-import type { Stage } from "@/lib/supabase/types";
 
 /** Indikator KSKK dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna (RLS membatasi OPD). */
 export function useIndicators() {
@@ -118,46 +111,23 @@ function Counts({ items }: { items: [number, string][] }) {
   );
 }
 
-const banners = ["banner.png", "banner1.png", "banner2.png"];
-
-function LocalTime() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const clock = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(clock);
-  }, []);
-  const timeZone = "Asia/Makassar";
-  return (
-    <time className="hero-time" dateTime={now.toISOString()}>
-      <span><CalendarDays size={15} />{now.toLocaleDateString("id-ID", { timeZone, dateStyle: "full" })}</span>
-      <span><Clock size={15} />{now.toLocaleTimeString("id-ID", { timeZone, hour12: false })} WITA</span>
-    </time>
-  );
-}
-
+/** Salam singkat: peran, unit, dan tanggal hari ini, tanpa gambar latar. */
 export function Hero() {
   const { state, session } = useStore();
-  const [slide, setSlide] = useState(0);
   const unit = crossOpd(session)
     ? "Seluruh Perangkat Daerah"
     : (state.opd.find((o) => o.id === session?.opdId)?.short ?? "Perangkat Daerah");
+  const today = new Date().toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "full" });
   return (
-    <section className="dashboard-v2-hero">
-      <Image src={"/sites/kskk/" + banners[slide]} alt="" fill sizes="(max-width: 960px) 100vw, 80vw" />
-      <div className="hero-copy">
+    <header className="dashboard-welcome">
+      <h1>Selamat Datang di SI-KSKK</h1>
+      <p>
         <span className="dashboard-v2-hero-role">
           Dasbor {roleLabel(session?.role ?? "")} · {unit}
         </span>
-        <h1>Selamat Datang di SI-KSKK</h1>
-        <LocalTime />
-      </div>
-      <div className="banner-controls">
-        {banners.map((file, i) => (
-          <button key={file} aria-pressed={slide === i}
-            aria-label={`Tampilkan gambar ${i + 1}`} onClick={() => setSlide(i)} />
-        ))}
-      </div>
-    </section>
+        <span>{today}</span>
+      </p>
+    </header>
   );
 }
 
@@ -288,47 +258,6 @@ const ranked = (value: number) =>
         ? "Perlu Perhatian"
         : "Deviasi";
 
-export function PerformanceStatus() {
-  const { state } = useStore();
-  const values = state.opd.map((o) => score(o, state.settings.weights));
-  const good = values.filter((v) => v >= 75).length,
-    caution = values.filter((v) => v >= 60 && v < 75).length;
-  const green = (good / (values.length || 1)) * 100,
-    yellow = ((good + caution) / (values.length || 1)) * 100;
-  return (
-    <Card icon={CheckCircle2} title="Status Kinerja OPD">
-      <div className="dashboard-v2-status-content">
-        <div className="dashboard-v2-donut-wrap">
-          <div
-            className="dashboard-v2-donut"
-            style={{
-              background: `conic-gradient(#22c55e 0 ${green}%, #facc15 ${green}% ${yellow}%, #ef4444 ${yellow}% 100%)`,
-            }}
-          >
-            <div className="dashboard-v2-donut-center">
-              <strong>{state.opd.length}</strong>
-              <span>OPD</span>
-            </div>
-          </div>
-        </div>
-        <div className="dashboard-v2-legend">
-          {[
-            ["Sesuai Rencana", good, "#22c55e"],
-            ["Perlu Perhatian", caution, "#facc15"],
-            ["Deviasi", values.length - good - caution, "#ef4444"],
-          ].map(([label, n, color]) => (
-            <div className="dashboard-v2-legend-item" key={label}>
-              <span className="color" style={{ background: String(color) }} />
-              <span className="label">{label}</span>
-              <strong>{n}</strong>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 function TrendChart() {
   const { state } = useStore();
   const months = state.opd.map((o) => o.short.replace("Dinas ", ""));
@@ -431,53 +360,6 @@ export function RealisasiCard() {
   );
 }
 
-export function EarlyWarningCounts() {
-  const { state } = useStore();
-  const { activities, today } = useIndicators();
-  const days = (deadline: string) =>
-    (Date.parse(deadline) - Date.parse(today)) / 86400000;
-  return (
-    <Card
-      icon={TriangleAlert}
-      title="Peringatan Dini"
-      className="dashboard-v2-warning-card"
-      link={{ href: "/early-warning?section=semua-warning", label: "Lihat Semua" }}
-    >
-      <Counts
-        items={[
-          [
-            activities.filter(
-              (a) =>
-                a.physical < 100 &&
-                a.deadline >= today &&
-                days(a.deadline) <= state.settings.warningDays,
-            ).length,
-            `Kegiatan dengan tenggat ≤ ${state.settings.warningDays} hari`,
-          ],
-          [
-            activities.filter((a) => a.deadline < today && a.physical < 100)
-              .length,
-            "Kegiatan terlambat",
-          ],
-          [
-            activities.filter((a) => !a.evidence.length).length,
-            "Kegiatan tanpa bukti dukung",
-          ],
-          [
-            activities.filter((a) => a.target - a.physical > 10).length,
-            "Deviasi fisik > 10%",
-          ],
-          [
-            activities.filter((a) => a.financialTarget - a.financial > 10)
-              .length,
-            "Deviasi anggaran > 10%",
-          ],
-        ]}
-      />
-    </Card>
-  );
-}
-
 export function Ranking({ lowest = false }: { lowest?: boolean }) {
   const { state } = useStore();
   const rows = state.opd
@@ -521,33 +403,6 @@ export function Ranking({ lowest = false }: { lowest?: boolean }) {
             })}
           </tbody>
         </table>
-      </div>
-    </Card>
-  );
-}
-
-export function Agenda() {
-  const { activities } = useIndicators();
-  const agenda = [...activities]
-    .filter((a) => a.physical < 100)
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
-    .slice(0, 5);
-  return (
-    <Card
-      icon={CalendarDays}
-      title="Agenda & Tenggat Kegiatan"
-      link={{ href: "/perencanaan", label: "Lihat Semua" }}
-    >
-      <div className="dashboard-v2-agenda">
-        {agenda.map((a) => (
-          <div className="dashboard-v2-agenda-item" key={a.id}>
-            <strong>{date(a.deadline)}</strong>
-            <span>{a.name}</span>
-          </div>
-        ))}
-        {!agenda.length && (
-          <p className="muted">Belum ada kegiatan berjalan pada tahun anggaran ini.</p>
-        )}
       </div>
     </Card>
   );
@@ -703,82 +558,6 @@ export function BudgetProgress() {
   );
 }
 
-/** Rekap Renja per perangkat daerah untuk Sekda, Bappeda, dan Administrator. */
-export function RenjaMatrix() {
-  const { state } = useStore();
-  const today = todayWita();
-  const year = renjaYear(state.settings.year);
-  const steps = renjaSteps.flatMap((step) => {
-    const stage = state.stages.find((s) => s.id === step.id);
-    return stage?.scope === "opd" ? [{ stage, short: step.short }] : [];
-  });
-  return (
-    <Card
-      icon={ScrollText}
-      title={`Progres Renja per Perangkat Daerah · TA ${year}`}
-      link={{ href: planningDocumentsHref, label: "Dokumen Perencanaan" }}
-    >
-      <div className="dashboard-v2-table-wrap">
-        <table className="dashboard-v2-table stage-matrix">
-          <thead>
-            <tr>
-              <th>Perangkat Daerah</th>
-              {steps.map(({ stage, short }) => (
-                <th key={stage.id} title={stage.name}>
-                  {short}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {state.opd.map((o) => (
-              <tr key={o.id}>
-                <td>{o.short}</td>
-                {steps.map(({ stage }) => (
-                  <MatrixCell
-                    key={stage.id}
-                    stage={stage}
-                    year={year}
-                    opdId={o.id}
-                    today={today}
-                  />
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
-
-function MatrixCell({
-  stage,
-  year,
-  opdId,
-  today,
-}: {
-  stage: Stage;
-  year: string;
-  opdId: string;
-  today: string;
-}) {
-  const { state } = useStore();
-  const slot = slotFor(state, stage, year, opdId, today);
-  const late = slot.late && !["Ditetapkan", "Terkunci"].includes(slot.status);
-  return (
-    <td>
-      <Link
-        href={stageHref(stage.id, { year, opdId })}
-        title={`${stage.name}${late ? " · terlambat" : ""}`}
-      >
-        <Status value={slot.status} />
-      </Link>
-      {late && <small className="late">Terlambat</small>}
-    </td>
-  );
-}
-
 /** Daftar ini mengikuti data yang boleh dibaca sesi saat ini, termasuk laporan lintas periode. */
 export function RecentPdUpdates() {
   const { state } = useStore();
@@ -892,49 +671,6 @@ export function ReportsCard() {
           [evaluated.filter((r) => r.category === "Deviasi").length, "Dievaluasi dengan kategori Deviasi"],
         ]}
       />
-    </Card>
-  );
-}
-
-export function DecisionsCard() {
-  const { state, session } = useStore();
-  const latest = [...state.decisions]
-    .sort((a, b) =>
-      (b.decidedAt ?? b.proposedAt ?? b.period).localeCompare(
-        a.decidedAt ?? a.proposedAt ?? a.period,
-      ),
-    )
-    .slice(0, 4);
-  const count = (status: string) =>
-    state.decisions.filter((d) => d.status === status).length;
-  const unit = (id: string) => state.opd.find((o) => o.id === id)?.short ?? id;
-  return (
-    <Card
-      icon={Award}
-      title="Penghargaan & Sanksi"
-      link={{ href: "/evaluasi?tab=keputusan", label: "Keputusan" }}
-    >
-      <p className="muted dashboard-v2-card-note">
-        {count("Diusulkan")} menunggu keputusan Bupati · {count("Ditetapkan")}{" "}
-        ditetapkan · {count("Ditolak")} ditolak
-      </p>
-      <div className="dashboard-v2-agenda">
-        {latest.map((d) => (
-          <Link className="dashboard-v2-agenda-item" key={d.id} href="/evaluasi?tab=keputusan">
-            <strong>{d.kind}</strong>
-            <span>
-              {unit(d.opdId)} · {periodLabel(d.period)} · {d.status}
-            </span>
-          </Link>
-        ))}
-        {!latest.length && (
-          <p className="muted">
-            {session?.role === "Admin KSKK"
-              ? "Belum ada usulan. Usulkan dari tab Evaluasi & Peringkat."
-              : "Belum ada usulan penghargaan atau sanksi."}
-          </p>
-        )}
-      </div>
     </Card>
   );
 }

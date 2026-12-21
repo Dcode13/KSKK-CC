@@ -50,7 +50,9 @@ export const moduleLabels: Record<string, string> = {
 };
 
 const instrumentLabel = moduleLabels.monev;
-const sectionLabels = ["Ruang Kerja", instrumentLabel, "Monitoring", "Evaluasi", "Sistem"];
+/** Satu bagian untuk pemantauan dan evaluasi: masing-masing hanya berisi sedikit butir. */
+const followUp = "Monitoring & Evaluasi";
+const sectionLabels = ["Ruang Kerja", instrumentLabel, followUp, "Sistem"];
 /** `groups` membatasi kelompok instrumen yang tampil; tanpa itu seluruh 36 kelompok. */
 function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSection[] {
   const instrument = dimensions.flatMap((dimension): MenuItem[] => {
@@ -182,11 +184,11 @@ export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): re
       links("penganggaran", pages),
       links("pengadaan", new Set(), ...moduleLink("pengadaan")),
       links("apip", new Set(), ...moduleLink("apip")),
-      ...modulePage("monitoring", "Monitoring"),
-      ...modulePage("early-warning", "Monitoring"),
+      ...modulePage("monitoring", followUp),
+      ...modulePage("early-warning", followUp),
       ...(evaluation.children?.length ? [evaluation] : []),
-      ...modulePage("scorecard", "Evaluasi"),
-      ...modulePage("laporan", "Evaluasi"),
+      ...modulePage("scorecard", followUp),
+      ...modulePage("laporan", followUp),
       ...modulePage("opd", "Sistem"),
       ...modulePage("pengaturan", "Sistem"),
     ],

@@ -454,7 +454,7 @@ test("every page is placed under the menu that covers it", () => {
   assert.equal(place("Admin KSKK", "/perencanaan?section=ssh", "perencanaan"), "Instrumen Monev > Penganggaran");
   // Halaman data yang dibuka operator dari "Akses terkait" tetap menandai dimensinya.
   assert.equal(place("Operator OPD", "/monitoring?section=target-pad", "monitoring"), "Instrumen Monev > Optimalisasi PAD");
-  assert.equal(place("Operator OPD", "/laporan?section=kinerja", "laporan"), "Evaluasi > Laporan");
+  assert.equal(place("Operator OPD", "/laporan?section=kinerja", "laporan"), "Monitoring & Evaluasi > Laporan");
   assert.equal(place("Admin KSKK", "/opd?section=master-opd", "opd"), "Sistem > Data Induk");
   assert.equal(place("Operator OPD", "/opd?section=master-opd", "opd"), null);
   assert.equal(place("Tim Penyusun Renja", "/pengadaan", "pengadaan"), null);

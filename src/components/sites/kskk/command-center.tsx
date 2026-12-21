@@ -28,7 +28,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Monitor,
   PanelLeftClose,
   Search,
   Settings,
@@ -424,15 +423,6 @@ function Shell({
             <small>COMMAND CENTER</small>
           </span>
         </Link>
-        <div className="sidebar-region">
-          <span className="region-icon">
-            <Building2 size={17} />
-          </span>
-          <div>
-            <strong>{state.settings.region}</strong>
-            <small>Tahun Anggaran {state.settings.year}</small>
-          </div>
-        </div>
         <div className="menu-search">
           <Search size={16} />
           <input type="search" value={menuQuery} aria-label="Cari menu" placeholder="Cari menu…"
@@ -600,6 +590,18 @@ function Shell({
                 Profil & Pengaturan
               </Link>
             )}
+            <button disabled={saving} onClick={() => { setProfile(false); void refresh(); }}>
+              Muat ulang data
+            </button>
+            <button
+              onClick={() => {
+                setProfile(false);
+                setPresentation(!presentation);
+                setCollapsed(!presentation);
+              }}
+            >
+              {presentation ? "Keluar mode presentasi" : "Mode presentasi"}
+            </button>
             <button
               onClick={() => {
                 setProfile(false);
@@ -611,28 +613,6 @@ function Shell({
           </div>
         )}
         <main>
-          {module !== "dashboard" && (
-            <div className="page-utility">
-              <span>
-                <span className="live-dot" /> DATA TERINTEGRASI <i /> Tahun{" "}
-                {state.settings.year}
-              </span>
-              <button disabled={saving} onClick={() => void refresh()}>
-                Muat ulang
-              </button>
-              <button
-                onClick={() => {
-                  setPresentation(!presentation);
-                  setCollapsed(!presentation);
-                }}
-              >
-                <Monitor size={14} />
-                {presentation
-                  ? "Keluar Mode Presentasi"
-                  : "Mode Presentasi"}
-              </button>
-            </div>
-          )}
           {dimension && module !== "monev" && (
             <nav className="monev-links" aria-label="Navigasi dimensi">
               <Link className="btn" href={home}>{dimension.title}</Link>

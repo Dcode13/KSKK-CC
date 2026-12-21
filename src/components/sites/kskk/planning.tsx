@@ -143,7 +143,6 @@ function StagePage({
   return (
     <>
       <PageHeader
-        eyebrow="PERENCANAAN & PENGANGGARAN"
         title={title}
         description={description}
         actions={

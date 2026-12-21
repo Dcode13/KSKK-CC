@@ -212,7 +212,7 @@ test("the Kepala PD returns or verifies a village report", async ({ page }) => {
     data,
   });
   await signIn(page, "kepala@example.test");
-  await page.goto("/alur-kerja");
+  await page.goto("/kotak-masuk");
   await page.locator(".inbox-item", { hasText: "1 laporan desa menunggu verifikasi" }).click();
   await expect(page).toHaveURL(/section=desa&year=2027$/);
   await page.getByRole("button", { name: /^Desa Contoh Satu, Musyawarah Desa/ }).click();

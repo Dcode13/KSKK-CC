@@ -1,14 +1,13 @@
 "use client";
 import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactNode } from "react";
-import { ArrowUpRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { statusLabel } from "@/lib/kskk/labels";
+/** Judul halaman: letaknya sudah ditunjukkan breadcrumb, jadi tanpa label kecil di atas judul. */
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
   actions?: ReactNode;
@@ -16,7 +15,6 @@ export function PageHeader({
   return (
     <header className="page-header">
       <div>
-        <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
@@ -31,9 +29,6 @@ export function KPIs({ items }: { items: (string | number)[][] }) {
         <div className="kpi" key={label}>
           <div className="kpi-top">
             <span>{label}</span>
-            <span className="kpi-icon">
-              <ArrowUpRight size={18} />
-            </span>
           </div>
           <strong>{value}</strong>
           {detail && <span className="kpi-detail">{detail}</span>}

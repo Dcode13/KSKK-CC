@@ -116,7 +116,6 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   return (
     <>
       <PageHeader
-        eyebrow={`INSTRUMEN MONEV · DIMENSI ${dimension.no}`}
         title={group.title}
         description={`${rows.length} langkah dimensi ${dimension.title} beserta bukti, batas waktu, dan target ketepatannya.${
           !reviewer && rows.some((r) => r.records.length) ? " Dokumen yang sama juga tampil di Kalender KSKK dan halaman terkait." : ""

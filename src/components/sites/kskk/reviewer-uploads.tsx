@@ -37,7 +37,6 @@ export function ReviewerUploads({ reviewer }: { reviewer: Reviewer }) {
   return (
     <>
       <PageHeader
-        eyebrow={`INSTRUMEN MONEV · ${reviewer.title}`}
         title="Unggahan PD"
         description="Pilih perangkat daerah untuk melihat dokumen dan membuka atau mengunduh berkas dari seluruh kelompok di dimensi ini."
       />

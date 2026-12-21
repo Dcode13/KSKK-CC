@@ -32,8 +32,10 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   for (const [label, items] of [
     ["Ruang Kerja", ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK"]],
     ["Instrumen Monev", ["Perencanaan dan Data", "Penganggaran", "Pengadaan Barang dan Jasa", "Pelayanan Publik", "Manajemen ASN", "Pengelolaan BMD", "Optimalisasi PAD", "APIP & Pencegahan", "Pelaporan"]],
-    ["Monitoring", ["Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini"]],
-    ["Evaluasi", ["Evaluasi & Penghargaan", "Kartu Skor KSKK", "Pelaporan & Analitik"]],
+    ["Monitoring & Evaluasi", [
+      "Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini",
+      "Evaluasi & Penghargaan", "Kartu Skor KSKK", "Pelaporan & Analitik",
+    ]],
     ["Sistem", ["Data Induk", "Administrasi Sistem", "Pengaturan"]],
   ] as const) {
     const section = nav.getByRole("group", { name: label, exact: true });

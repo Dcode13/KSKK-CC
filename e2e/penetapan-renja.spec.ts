@@ -50,6 +50,8 @@ test("Bappeda only verifies the Kepala PD's Rancangan Akhir and submits it to th
   await signIn(page, "bappeda@example.test");
 
   const dialog = await open(page, "akhir-pupr");
+  // Tautan lama dari notifikasi (/alur-kerja?doc=) membuka dokumen di Kotak Masuk.
+  await expect(page).toHaveURL(/\/kotak-masuk\?doc=akhir-pupr$/);
   await expect(dialog).toContainText("rancangan-akhir.pdf");
   await expect(dialog.getByRole("button", { name: "Tetapkan" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Verifikasi & ajukan ke Bupati" }).click();
@@ -104,7 +106,7 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
   await signIn(page, "bupati@example.test");
 
   // Kotak masuk Bupati: dokumen yang diajukan Bappeda menunggu penetapan.
-  await page.goto("/alur-kerja");
+  await page.goto("/kotak-masuk");
   await expect(
     page.locator(".inbox-item", { hasText: "Penetapan Renja PD" }),
   ).toContainText("Tetapkan");
@@ -114,7 +116,7 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
   await expect(akhir).toContainText("Diajukan kepada Bupati");
   await expect(akhir.getByRole("button", { name: "Tetapkan" })).toHaveCount(0);
   await akhir.getByRole("link", { name: "Buka Penetapan Renja PD" }).click();
-  await expect(page).toHaveURL(/\/alur-kerja\?doc=renja-pupr$/);
+  await expect(page).toHaveURL(/\/kotak-masuk\?doc=renja-pupr$/);
 
   const dialog = documentDialog(page);
   await expect(dialog.getByRole("heading", { name: "Berkas Rancangan Akhir Renja PD" })).toBeVisible();
