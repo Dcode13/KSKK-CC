@@ -215,11 +215,17 @@ Tiga hal belum ditetapkan instrumen dan menunggu keputusan Administrator: bobot 
 
 Teks asli 173 langkah berada di `src/lib/kskk/monev-steps.json` (untuk 90 langkah di atas, isi pada database yang ditampilkan); dimensi, kelompok, dan kaitannya dengan tahapan berada di `src/lib/kskk/monev-catalog.ts`.
 
-### Tahapan kerja KSKK 2027 (belum dipakai aplikasi)
+### Tahapan kerja KSKK 2027 (belum tampil di aplikasi)
 
-`docs/prd/monev-kskk/tahapan-kskk-2027.json` berisi 738 tahapan kerja di bawah 173 langkah, diambil dari Excel sumber PDF KSKK 2027 Evaluasi dan Perencanaan (**TEMPLATE KSKK RINCI LENGKAP (Mode Evaluasi-Perencanaan).xlsm**, draf untuk koreksi Tim). Setiap langkah dicocokkan dengan ID di `monev-steps.json` dan punya tepat satu tahap hasil akhir (Dasar: Instrumen). Setiap tahapan memuat hasil tahap, penanggung jawab, dasar, tanggal usulan, penanda "bila", dan aturan tanggal batasnya. Aturan itu dihitung dari tahun pengisian, tanggal pelantikan, tanggal paket PBJ, atau tanggal LHP diterima. Berkas yang sama memuat 39 Temuan, Arti Istilah, aturan status dan Nilai Kecepatan menurut rumus Excel, serta status hasil perhitungan terakhir Excel untuk menguji fungsi status nanti.
+`docs/prd/monev-kskk/tahapan-kskk-2027.json` berisi 738 tahapan kerja di bawah 173 langkah, diambil dari Excel sumber PDF KSKK 2027 Evaluasi dan Perencanaan (**TEMPLATE KSKK RINCI LENGKAP (Mode Evaluasi-Perencanaan).xlsm**, draf untuk koreksi Tim). Setiap langkah dicocokkan dengan ID di `monev-steps.json` dan punya tepat satu tahap hasil akhir (Dasar: Instrumen). Setiap tahapan memuat hasil tahap, penanggung jawab, dasar, tanggal usulan, penanda "bila", dan aturan tanggal batasnya. Aturan itu dihitung dari tahun pengisian, tanggal pelantikan, tanggal paket PBJ, atau tanggal LHP diterima. Berkas yang sama memuat 39 Temuan, Arti Istilah, aturan status dan Nilai Kecepatan menurut rumus Excel, serta tanggal batas dan status hasil perhitungan terakhir Excel sebagai pembanding.
 
-Berkas ini dibuat ulang dari Excel dengan `npm run tahapan:import -- "<berkas .xlsm>"`. Skrip hanya membaca XML di dalam berkas, tanpa menjalankan makronya, dan berhenti bila rumus atau jumlah di Excel berubah dari yang sudah diperiksa. Petunjuk Excel menyebut hanya hasil akhir yang dinilai, sedangkan rumusnya menghitung semua tahap. Bedanya terasa pada tujuh langkah yang punya tahap sesudah hasil akhir, dan aturan mana yang dipakai masih menunggu keputusan Tim.
+Berkas ini dibuat ulang dari Excel dengan `npm run tahapan:import -- "<berkas .xlsm>"`. Skrip hanya membaca XML di dalam berkas, tanpa menjalankan makronya, dan berhenti bila rumus atau jumlah di Excel berubah dari yang sudah diperiksa.
+
+Tahapan yang sama disimpan di tabel `instrument_stages` (migrasi `202612220001_tahapan_instrumen.sql`). Tabel ini dibaca semua akun aktif dan hanya diubah Administrator, misalnya tanggal batas sesudah Tim menjawab Temuan. Nomor, urutan, dan tahap hasil akhir tidak dapat diubah, dan aturan tanggal yang tidak dikenal ditolak. Bila Excel dikoreksi Tim, jalankan ulang skrip lalu tambahkan migrasi baru yang mengubah barisnya; pengujian membandingkan tabel dengan JSON-nya.
+
+`src/lib/kskk/tahapan.ts` menghitung tanggal batas, status tahap (Selesai, Selesai terlambat, Lewat batas, Belum diisi, Belum), status langkah (Selesai, Berjalan, Lewat batas, Belum mulai, Belum diisi), "x dari y tahap", tahap yang sedang dikerjakan, dan Nilai Kecepatan. Aturannya sama dengan rumus Excel, kecuali bahwa yang dinilai hanya hasil akhir, sesuai petunjuk Excel dan PDF. Status dan nilai langkah dihitung dari tahap pertama sampai tahap hasil akhir. Tahap sesudahnya, misalnya 23.5 input SIPD setelah Perbup RKPD Perubahan, tetap dihitung dalam jumlah tahap tetapi tidak menentukan Selesai maupun nilainya. Ini berlaku pada tujuh langkah. Pengujian memastikan tanggal batas dan status ke-738 tahap serta 173 langkah sama dengan perhitungan terakhir Excel, termasuk 161 Belum mulai dan 12 Belum diisi pada PDF hlm. 6.
+
+Tabel isian tanggal selesai, bukti, dan kendala per tahapan belum dibuat. Tabel ini menunggu keputusan siapa yang memeriksa tahapan dan apakah alur dokumen tahapan pedoman disatukan.
 
 ## Alur kerja KSKK
 
@@ -279,6 +285,7 @@ Pada basis data yang memakai data contoh, pemeriksaan EWS pertama akan membuat w
 | `villages`, `village_progress` | Daftar desa dengan PD pembinanya, dan laporan Musdes, RKPDes, serta APBDes per desa, langkah, dan tahun |
 | `instrument_steps`, `instrument_records` | Master 90 langkah instrumen yang tidak memiliki tahapan sendiri, dan catatan realisasinya per PD, tahun, periode, dan objek |
 | `instrument_scores` | Skor kecepatan dan ketepatan 173 langkah per unit dan tahun kerja |
+| `instrument_stages` | 738 tahapan kerja 173 langkah dari Excel KSKK 2027: urutan, penanggung jawab, dasar, tahap hasil akhir, dan aturan tanggal batas |
 | `kskk_reports`, `kskk_decisions` | Laporan KSKK PD bulanan dan usulan/penetapan penghargaan atau sanksi |
 | `ews_runs` | Penanda pemeriksaan EWS harian |
 | `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |

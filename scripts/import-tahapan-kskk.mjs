@@ -218,6 +218,7 @@ const normal = (s) => (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const webSteps = new Map(Object.values(catalog).flat().map((step) => [`${Number(step.id.slice(1, 3))}|${normal(step.name)}`, step.id]));
 const stepStates = {};
 const stageStates = {};
+const dueDates = {};
 const dimensions = [];
 for (let no = 1; no <= 9; no++) {
   const page = sheet(`Dim.${no}`);
@@ -257,11 +258,9 @@ for (let no = 1; no <= 9; no++) {
     const formula = page.formula("F", row);
     const dueDate = formula ? dueRule(formula, where) : null;
     const stored = page.at("F", row)?.value;
-    if (dueDate) {
-      const expected = sampleDue(dueDate);
-      const actual = typeof stored === "number" ? serialDate(stored) : null;
-      check(expected === actual, `${where}: aturan tanggal menghasilkan ${expected}, Excel menyimpan ${actual}.`);
-    }
+    const actual = typeof stored === "number" ? serialDate(stored) : null;
+    if (dueDate) check(sampleDue(dueDate) === actual, `${where}: aturan tanggal menghasilkan ${sampleDue(dueDate)}, Excel menyimpan ${actual}.`);
+    else check(actual === null, `${where}: tanggal batas tanpa rumus.`);
     const stage = {
       id: `${step.stepId}-${step.stages.length + 1}`, ...common,
       output: text(page, "D", row, where),
@@ -276,6 +275,7 @@ for (let no = 1; no <= 9; no++) {
     };
     step.stages.push(stage);
     stageStates[stage.id] = page.at("M", row)?.value ?? null;
+    dueDates[stage.id] = actual;
   }
   // Rumus status, nilai, dan tanggal langkah harus sama untuk setiap langkah: inilah aturan yang dicatat di JSON.
   for (const step of steps) {
@@ -404,9 +404,10 @@ const result = {
   findings,
   glossary,
   snapshot: {
-    note: "Status menurut perhitungan terakhir Excel dengan isian contoh; tanggal hari itu diperkirakan dari sourceModified.",
+    note: "Tanggal batas dan status menurut perhitungan terakhir Excel dengan isian contoh; tanggal hari itu diperkirakan dari sourceModified.",
     inputs: { tahun: sample.tahun, pelantikan: serialDate(sample.pelantikan) },
     summary,
+    dueDates,
     stepStates,
     stageStates,
   },
