@@ -9,6 +9,7 @@ import {
   type InstrumentRecord,
   type InstrumentScore,
   type InstrumentStage,
+  type InstrumentStageEntry,
   type InstrumentStep,
   type KskkDecision,
   type KskkReport,
@@ -115,6 +116,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     villageProgress,
     instrumentSteps,
     instrumentStages,
+    instrumentStageEntries,
     instrumentRecords,
     instrumentScores,
   ] = await Promise.all([
@@ -138,6 +140,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     all<VillageProgress>("village_progress"),
     all<InstrumentStep>("instrument_steps", "id", dimension),
     all<InstrumentStage>("instrument_stages", "id", dimension),
+    all<InstrumentStageEntry>("instrument_stage_entries", "id", dimension),
     all<InstrumentRecord>("instrument_records", "id", dimension),
     all<InstrumentScore>("instrument_scores", "id", dimension),
   ]);
@@ -191,6 +194,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     instrumentSteps,
     // Hanya dibaca: belum ada di stateChanges, sehingga tidak pernah ikut disimpan.
     instrumentStages,
+    instrumentStageEntries,
     instrumentRecords: instrumentRecords.map((r) => ({
       ...r,
       evidence: files("instrumentRecordId", r.id),
@@ -243,6 +247,7 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["instrumentSteps", "instrument_steps"],
     ["instrumentRecords", "instrument_records"],
     ["instrumentScores", "instrument_scores"],
+    ["instrumentStageEntries", "instrument_stage_entries"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]

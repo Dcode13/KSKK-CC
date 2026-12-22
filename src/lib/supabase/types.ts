@@ -203,6 +203,27 @@ export type InstrumentStage = Versioned & {
   conditional: boolean;
   teamNote: string;
 };
+/**
+ * Isian satu tahap (tabel instrument_stage_entries): tanggal selesai, bukti, dan kendala untuk satu tahun kerja, unit,
+ * dan objek. Hanya tahap hasil akhir yang berstatus dan diperiksa pemeriksa dimensi.
+ */
+export type InstrumentStageEntry = Versioned & {
+  id: string;
+  stageId: string;
+  stepId: string;
+  year: string;
+  opdId: string | null;
+  object: string;
+  completedOn: string;
+  /** Bukti: nama atau nomor dokumen; wajib pada tahap hasil akhir. */
+  document: string;
+  /** Kendala. */
+  obstacle: string;
+  status: "Dilaporkan" | "Dikembalikan" | "Terverifikasi" | null;
+  reviewNote: string;
+  verifiedAt?: string | null;
+  history: HistoryEntry[];
+};
 export type InstrumentRecord = Versioned & {
   id: string;
   stepId: string;
@@ -331,6 +352,7 @@ export type AppState = {
   instrumentSteps: InstrumentStep[];
   /** Tahapan kerja setiap langkah (tabel instrument_stages), hanya dibaca. */
   instrumentStages: InstrumentStage[];
+  instrumentStageEntries: InstrumentStageEntry[];
   instrumentRecords: InstrumentRecord[];
   instrumentScores: InstrumentScore[];
 };
@@ -363,6 +385,7 @@ export function emptyState(): AppState {
     villageProgress: [],
     instrumentSteps: [],
     instrumentStages: [],
+    instrumentStageEntries: [],
     instrumentRecords: [],
     instrumentScores: [],
     settings: { ...defaultSettings },

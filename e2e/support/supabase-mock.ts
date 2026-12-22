@@ -32,6 +32,7 @@ export function tables(rows: Partial<Tables>): Tables {
     village_progress: [],
     instrument_steps: [],
     instrument_stages: [],
+    instrument_stage_entries: [],
     instrument_records: [],
     instrument_scores: [],
     ...rows,

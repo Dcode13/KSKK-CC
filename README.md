@@ -72,6 +72,7 @@ Untuk memeriksa pergantian akun dengan proyek Supabase yang terhubung, jalankan 
    - `supabase/migrations/202612160002_pemeriksaan_dimensi.sql` (pemeriksa, izin baca dokumen, penilaian, dan penonaktifan profil Tim Pengendali KSKK)
    - `supabase/migrations/202612170001_hapus_tim_pengendali.sql` (Tim Pengendali KSKK dihapus dari aturan akses, fungsi, pesan galat, dan data contoh; tugasnya dijalankan Administrator)
    - `supabase/migrations/202612170002_keterangan_tenggat_rpjmd.sql` (keterangan tenggat Penyempurnaan RPJMD: tanggal diisi Administrator)
+   - `supabase/migrations/202612220001_tahapan_instrumen.sql` (738 tahapan KSKK 2027) dan `202612220002_isian_tahapan.sql` (isian tahapan), **sebelum** versi aplikasi ini dipasang karena aplikasi membaca kedua tabelnya saat memuat data
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -227,7 +228,13 @@ Tahapan yang sama disimpan di tabel `instrument_stages` (migrasi `202612220001_t
 
 Di setiap halaman kelompok Instrumen Monev (`/monev/<dimensi>/<kelompok>`), baris langkah punya tombol **Lihat N tahapan**. Tombol itu membuka daftar tahapan langsung di bawah barisnya, tanpa jendela baru: nomor, nama tahap, hasil tahap, penanggung jawab, dasar, dan batas waktu. Tahap hasil akhir ditandai "Hasil akhir · dinilai", dan tahap sesudahnya "Sesudah hasil akhir · tidak dinilai". Batas waktu berupa tanggal bila dapat dihitung, yaitu tanggal tetap di Tahun Kerja (Pengaturan) atau tanggal yang dihitung dari Tanggal Pelantikan Kepala Daerah. Tanggal usulan diberi tanda "usulan". Tahap yang bergantung pada tanggal paket PBJ atau LHP diterima menampilkan teks batas waktunya, misalnya "7 hari sebelum tanda tangan kontrak". Begitu pula tahap berbasis pelantikan selama tanggalnya belum diisi. Pada layar sempit, daftar tahapan tetap selebar layar walaupun tabel langkah digeser ke samping. Daftar ini hanya dibaca dan belum menampilkan status per tahap.
 
-Tabel isian tanggal selesai, bukti, dan kendala per tahapan belum dibuat. Tabel ini menunggu keputusan siapa yang memeriksa tahapan dan apakah alur dokumen tahapan pedoman disatukan.
+Isian setiap tahap disimpan di tabel `instrument_stage_entries` (migrasi `202612220002_isian_tahapan.sql`): tanggal selesai, bukti (nama atau nomor dokumen), dan kendala, sama dengan kolom J, K, dan L Excel. Isian dicatat per tahun kerja, per PD untuk langkah tingkat PD, dan per paket atau desa untuk langkah yang dicatat per objek. Status tahap, status langkah, dan Nilai Kecepatan tidak disimpan; semuanya dihitung dari tanggal selesai oleh `stepProgress`, dengan `entriesFor` sebagai pengambil isian satu pelaksanaan langkah.
+
+Pengisinya adalah penanggung jawab langkah, dan untuk langkah tingkat PD juga Kepala dan Operator PD itu. Penanggung jawab diambil dari master instrumen (`instrument_steps.author`) atau dari penyusun tahapan pedoman tempat langkah itu dicatat, sama dengan dasar menu per role. Untuk tujuh langkah modul, penanggung jawabnya PD (rencana aksi LHP dan Laporan KSKK PD) atau Administrator (evaluasi periodik dan usulan penghargaan serta sanksi). Administrator dapat mengisi dan mengoreksi semuanya. `canFillStage` dan `canReviewStage` di `src/lib/kskk/tahapan.ts` mencerminkan aturan database, dan pengujian membandingkan keduanya untuk 173 langkah dan setiap role.
+
+Pemeriksa dimensi hanya memeriksa tahap hasil akhir. Isian hasil akhir wajib berisi bukti dan baru dapat dilaporkan setelah semua tahap sebelumnya bertanggal. Alurnya Dilaporkan → Terverifikasi, atau Dikembalikan dengan catatan wajib yang diberitahukan kepada PD-nya. Pemeriksa tidak dapat mengubah isinya. Isian tahap lain tidak berstatus dan tidak diperiksa. Setelah hasil akhir terverifikasi, isian hasil akhir dan tahap sebelumnya terkunci kecuali bagi Administrator. Tahap sesudah hasil akhir tetap dapat diisi karena hanya dipantau. Tahap bertanda "bila" yang tidak terjadi tetap diberi tanggal dengan kendala "Tidak ada".
+
+Tahapan dokumen pedoman (`stages`, `stage_documents`) dan catatan instrumen (`instrument_records`) belum disatukan dengan isian tahapan dan tetap berjalan seperti sebelumnya. Halaman pengisian tahapan belum dibuat.
 
 ## Alur kerja KSKK
 
@@ -288,6 +295,7 @@ Pada basis data yang memakai data contoh, pemeriksaan EWS pertama akan membuat w
 | `instrument_steps`, `instrument_records` | Master 90 langkah instrumen yang tidak memiliki tahapan sendiri, dan catatan realisasinya per PD, tahun, periode, dan objek |
 | `instrument_scores` | Skor kecepatan dan ketepatan 173 langkah per unit dan tahun kerja |
 | `instrument_stages` | 738 tahapan kerja 173 langkah dari Excel KSKK 2027: urutan, penanggung jawab, dasar, tahap hasil akhir, dan aturan tanggal batas |
+| `instrument_stage_entries` | Isian tahapan: tanggal selesai, bukti, dan kendala per tahun kerja, PD, dan objek; status pemeriksaan hanya pada tahap hasil akhir |
 | `kskk_reports`, `kskk_decisions` | Laporan KSKK PD bulanan dan usulan/penetapan penghargaan atau sanksi |
 | `ews_runs` | Penanda pemeriksaan EWS harian |
 | `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |
@@ -332,7 +340,7 @@ npm run check
 npm start
 ```
 
-`npm run check` menjalankan lint, TypeScript, pengujian, dan build produksi. Pengujian menjalankan migrasi asli di PostgreSQL embedded (PGlite), dengan fixture untuk skema milik Supabase (`auth` dan `storage`). Cakupannya mencakup isolasi OPD, penolakan eskalasi role, constraint, transaksi atomik, konflik versi, akses evidence, notifikasi per akun, audit, gerbang tahapan, alur dokumen dan hak tiap peran, siklus RPJMD/Renstra per masa jabatan, APBD Perubahan, laporan desa per PD pembina, Laporan KSKK PD, keputusan Bupati, penutupan warning, dan mesin EWS. Perhitungan indikator di SQL dibandingkan langsung dengan perhitungan di aplikasi. Isi submenu Instrumen Monev dibandingkan dengan `docs/prd/monev-kskk/katalog-indikator.json`, dan tenggatnya dengan tenggat tahapan yang mencatatnya. Tahapan kerja KSKK 2027 dibandingkan dengan katalog 173 langkah dan angka di PDF.
+`npm run check` menjalankan lint, TypeScript, pengujian, dan build produksi. Pengujian menjalankan migrasi asli di PostgreSQL embedded (PGlite), dengan fixture untuk skema milik Supabase (`auth` dan `storage`). Cakupannya mencakup isolasi OPD, penolakan eskalasi role, constraint, transaksi atomik, konflik versi, akses evidence, notifikasi per akun, audit, gerbang tahapan, alur dokumen dan hak tiap peran, siklus RPJMD/Renstra per masa jabatan, APBD Perubahan, laporan desa per PD pembina, Laporan KSKK PD, keputusan Bupati, penutupan warning, dan mesin EWS. Perhitungan indikator di SQL dibandingkan langsung dengan perhitungan di aplikasi. Isi submenu Instrumen Monev dibandingkan dengan `docs/prd/monev-kskk/katalog-indikator.json`, dan tenggatnya dengan tenggat tahapan yang mencatatnya. Tahapan kerja KSKK 2027 dibandingkan dengan katalog 173 langkah dan angka di PDF. Isian tahapan diuji untuk hak isi setiap role, pemeriksaan hasil akhir, kunci setelah terverifikasi, dan isian per paket.
 
 Pengujian antarmuka dengan Chromium tersedia terpisah:
 

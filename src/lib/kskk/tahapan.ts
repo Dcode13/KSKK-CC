@@ -6,8 +6,18 @@
 // jumlah tahap dan posisi terakhir, tetapi tidak menentukan Selesai atau nilainya. Selebihnya sama dengan rumus Excel
 // (lihat docs/prd/monev-kskk/tahapan-kskk-2027.json, bagian rules).
 import { speedScore, toleranceDays } from "./monev-score";
-import { daysBetween } from "./workflow";
-import type { DueInput, DueRule, InstrumentStage, Score } from "@/lib/supabase/types";
+import { daysBetween, hasStageRole } from "./workflow";
+import { handledBy, partOfStage, recordedIn } from "./monev-catalog";
+import type {
+  AppState,
+  DueInput,
+  DueRule,
+  InstrumentStage,
+  InstrumentStageEntry,
+  Profile,
+  Score,
+  StageRole,
+} from "@/lib/supabase/types";
 
 export type { DueInput, DueRule, InstrumentStage };
 
@@ -168,4 +178,53 @@ export function stageDue(stage: Pick<InstrumentStage, "dueRule" | "deadline">, i
     date: dueDate(rule, inputs),
     text: stage.deadline.trim() || (rule && rule.kind !== "date" ? dueRuleText(rule) : ""),
   };
+}
+
+/**
+ * Penanggung jawab langkah (cermin private.instrument_author): penyusun master instrumen, penyusun tahapan pedoman
+ * tempat langkah itu dicatat, atau penanggung jawab modulnya.
+ */
+export function stepAuthor(stepId: string, state: Pick<AppState, "instrumentSteps" | "stages">): StageRole | null {
+  const master = state.instrumentSteps.find((step) => step.id === stepId);
+  if (master) return master.author;
+  const stageId = recordedIn[stepId]?.[0] ?? partOfStage[stepId];
+  if (stageId) return state.stages.find((stage) => stage.id === stageId)?.author ?? null;
+  return handledBy[stepId] ?? null;
+}
+
+/**
+ * Pengisi tahapan (cermin private.fills_instrument_step): penanggung jawab langkah, dan untuk langkah tingkat PD
+ * (`opdId` terisi) juga Kepala dan Operator PD itu. Administrator mengisi semuanya.
+ */
+export function canFillStage(
+  profile: Profile | null,
+  stepId: string,
+  opdId: string | null,
+  state: Pick<AppState, "instrumentSteps" | "stages">,
+) {
+  const author = stepAuthor(stepId, state);
+  return (!!author && hasStageRole(profile, author, opdId)) || (opdId !== null && hasStageRole(profile, "OPD", opdId));
+}
+
+/** Pemeriksa hasil akhir: pemeriksa dimensi langkahnya, atau Administrator. */
+export const canReviewStage = (profile: Profile | null, stepId: string) =>
+  hasStageRole(profile, stepId.slice(0, 3) as StageRole, null);
+
+/** Satu pelaksanaan langkah: tahun kerja, unit (kosong untuk langkah se-kabupaten), dan objek bila ada. */
+export type EntrySlot = { stepId: string; year: string; opdId: string | null; object?: string };
+
+/** Isian tahapan satu pelaksanaan langkah, menurut ID tahapnya. */
+export function entriesFor(entries: readonly InstrumentStageEntry[], slot: EntrySlot) {
+  const object = (slot.object ?? "").trim().toLowerCase();
+  return new Map(
+    entries
+      .filter(
+        (entry) =>
+          entry.stepId === slot.stepId &&
+          entry.year === slot.year &&
+          entry.opdId === slot.opdId &&
+          entry.object.trim().toLowerCase() === object,
+      )
+      .map((entry) => [entry.stageId, entry]),
+  );
 }

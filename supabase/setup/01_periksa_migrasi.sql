@@ -13,6 +13,7 @@
 --   8. migrasi 202612160001 dan 202612160002 (pemeriksa per dimensi)
 --   9. migrasi 202612170001 dan 202612170002 (Tim Pengendali KSKK dihapus dari aturan akses, fungsi,
 --      dan keterangan tenggat tahapan)
+--  10. migrasi 202612220001 (738 tahapan KSKK 2027) dan 202612220002 (isian tahapan)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
@@ -57,6 +58,14 @@ select
   to_regclass('public.instrument_scores') is not null
     and to_regprocedure('private.guard_instrument_score()') is not null
     and (select count(*) from private.instrument_links) = 83                       as skor_instrumen,
+  (select count(*) from public.instrument_stages) = 738
+    and (select count(*) from public.instrument_stages where final) = 173          as tahapan_kskk_2027,
+  to_regprocedure('private.guard_instrument_stage_entry()') is not null
+    and (select count(*) from private.instrument_links
+         where num_nonnulls("stageId", author) = 1) = 83
+    and 'instrument_stage_entries' = any(private.savable_tables())
+    and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime'
+                and schemaname = 'public' and tablename = 'instrument_stage_entries') as isian_tahapan,
   (select count(*) from public.stages where id in ('se-renja', 'sop-rkpd-renja', 'sk-tim-renja-pd',
      'rancangan-renja-pd', 'rancangan-akhir-renja-pd', 'renja-pd'))  = 6             as alur_renja_6_langkah,
   exists (select 1 from public.stage_unlocks where "stageId" = 'rok')               as rok_transisi_tercatat,
