@@ -4,19 +4,14 @@ import type { ReactNode } from "react";
 import { useStore } from "./store";
 import { ActionSummary } from "./workflow";
 import {
-  Agenda,
   BudgetProgress,
   CriticalWarnings,
-  DecisionsCard,
-  EarlyWarningCounts,
   Hero,
   LhpCard,
   Metrics,
-  PerformanceStatus,
   Ranking,
   RecentPdUpdates,
   RealisasiCard,
-  RenjaMatrix,
   RenjaProgress,
   ReportsCard,
   RkpdProgress,
@@ -31,42 +26,25 @@ function Row({ children }: { children: ReactNode[] | ReactNode }) {
   );
 }
 
-/** Susunan kartu dashboard per peran: tiap peran melihat pekerjaan dan keputusan yang menjadi tanggung jawabnya. */
-function RoleLayout({ role }: { role: string }) {
-  if (reviewerFor(role)) return <Row><ActionSummary /></Row>;
+/**
+ * Kartu pendukung per peran, sesudah daftar tindakan dan ringkasan kinerja. Setiap peran hanya melihat
+ * hal yang menjadi tanggung jawabnya: paling banyak dua kartu sebaris, dua baris untuk pimpinan dan administrator.
+ */
+function RoleCards({ role }: { role: string }) {
   switch (role) {
     case "Pimpinan Daerah":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <RenjaProgress />
-          </Row>
-          <Row>
-            <Ranking />
-            <Ranking lowest />
-            <DecisionsCard />
-          </Row>
-          <Row>
-            <ReportsCard />
-            <CriticalWarnings />
-          </Row>
-        </>
+        <Row>
+          <Ranking />
+          <Ranking lowest />
+        </Row>
       );
     case "Sekretaris Daerah":
       return (
         <>
           <Row>
             <RenjaProgress />
-            <ActionSummary />
-          </Row>
-          <Row>
-            <RenjaMatrix />
-          </Row>
-          <Row>
-            <PerformanceStatus />
             <ReportsCard />
-            <DecisionsCard />
           </Row>
           <Row>
             <Ranking />
@@ -76,127 +54,79 @@ function RoleLayout({ role }: { role: string }) {
       );
     case "Bappeda":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <RenjaProgress />
-          </Row>
-          <Row>
-            <RenjaMatrix />
-          </Row>
-          <Row>
-            <RkpdProgress />
-            <RealisasiCard />
-          </Row>
-        </>
+        <Row>
+          <RenjaProgress />
+          <RkpdProgress />
+        </Row>
       );
     case "BPKAD/TAPD":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <BudgetProgress />
-          </Row>
-          <Row>
-            <RealisasiCard />
-            <PerformanceStatus />
-            <EarlyWarningCounts />
-          </Row>
-          <Row>
-            <Ranking />
-            <Ranking lowest />
-          </Row>
-        </>
+        <Row>
+          <BudgetProgress />
+          <RealisasiCard />
+        </Row>
       );
     case "Inspektorat/APIP":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <LhpCard />
-          </Row>
-          <Row>
-            <CriticalWarnings />
-            <Ranking lowest />
-          </Row>
-        </>
+        <Row>
+          <LhpCard />
+          <CriticalWarnings />
+        </Row>
       );
     case "Kepala OPD":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <ReportsCard />
-          </Row>
-          <Row>
-            <RenjaProgress />
-            <CriticalWarnings />
-          </Row>
-          <Row>
-            <EarlyWarningCounts />
-            <Agenda />
-          </Row>
-        </>
-      );
-    case "Tim Penyusun Renja":
-      // Tim hanya menyusun dokumen Renja PD-nya: tugas dan progres Renja.
-      return (
         <Row>
-          <ActionSummary />
+          <ReportsCard />
           <RenjaProgress />
         </Row>
       );
     case "Operator OPD":
       return (
-        <>
-          <Row>
-            <ActionSummary />
-            <RenjaProgress />
-          </Row>
-          <Row>
-            <EarlyWarningCounts />
-            <CriticalWarnings />
-            <Agenda />
-          </Row>
-        </>
+        <Row>
+          <RenjaProgress />
+          <CriticalWarnings />
+        </Row>
       );
-    default:
-      // Admin KSKK: pengendalian seluruh siklus.
+    case "Tim Penyusun Renja":
+      // Tim hanya menyusun dokumen Renja PD-nya.
+      return (
+        <Row>
+          <RenjaProgress />
+        </Row>
+      );
+    case "Admin KSKK":
       return (
         <>
           <Row>
-            <ActionSummary />
             <CriticalWarnings />
-          </Row>
-          <Row>
-            <RenjaProgress />
             <ReportsCard />
-          </Row>
-          <Row>
-            <PerformanceStatus />
-            <RealisasiCard />
-            <EarlyWarningCounts />
           </Row>
           <Row>
             <Ranking />
             <Ranking lowest />
-            <Agenda />
           </Row>
         </>
       );
+    default:
+      // Pemeriksa dimensi bekerja dari daftar tindakannya saja.
+      return null;
   }
 }
 
+/** Dasbor: tindakan yang menunggu lebih dulu, lalu ringkasan kinerja, lalu kartu peran. */
 export function Dashboard() {
   const { session } = useStore();
+  const role = session?.role ?? "";
+  const focused = !!reviewerFor(role) || role === "Tim Penyusun Renja";
   return (
-    <div className="dashboard-v2" data-role={session?.role ?? ""}>
+    <div className="dashboard-v2" data-role={role}>
       <Hero />
-      {!reviewerFor(session?.role) && <Metrics />}
-      {["Pimpinan Daerah", "Kepala OPD", "Operator OPD"].includes(session?.role ?? "") && (
-        <RecentPdUpdates />
-      )}
-      <RoleLayout role={session?.role ?? ""} />
+      <Row>
+        <ActionSummary />
+      </Row>
+      {!focused && <Metrics />}
+      {["Pimpinan Daerah", "Kepala OPD", "Operator OPD"].includes(role) && <RecentPdUpdates />}
+      <RoleCards role={role} />
     </div>
   );
 }

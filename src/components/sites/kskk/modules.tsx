@@ -83,56 +83,47 @@ const months = [
   "Desember",
 ];
 const statuses = ["On Track", "Warning", "At Risk", "Critical", "Overdue"];
-const descriptions: Record<string, [string, string, string]> = {
+const descriptions: Record<string, [string, string]> = {
   perencanaan: [
-    "RENCANA OPERASIONAL KEGIATAN",
     "Perencanaan & ROK",
     "Rencanakan keluaran, anggaran, dan tahapan pelaksanaan kegiatan.",
   ],
   monitoring: [
-    "PEMANTAUAN & PENGENDALIAN",
     "Pemantauan Kegiatan",
     "Pantau progres pelaksanaan dan tindak lanjuti deviasi kegiatan.",
   ],
   pengadaan: [
-    "PENGADAAN BARANG & JASA",
     "Pengadaan / PBJ",
     "Kendalikan setiap tahapan pengadaan, dari perencanaan hingga serah terima.",
   ],
   "early-warning": [
-    "DETEKSI DINI & TINDAK LANJUT",
     "Pusat Peringatan Dini",
     "Identifikasi deviasi lebih awal. Kendalikan risiko dengan tindakan yang tepat.",
   ],
   apip: [
-    "INSPEKTORAT / APIP",
     "Tindak Lanjut Hasil Pemeriksaan",
     "Pastikan setiap rekomendasi ditindaklanjuti secara terukur dan tepat waktu.",
   ],
   opd: [
-    "DIREKTORI ORGANISASI",
     "Perangkat Daerah",
     "Satu pandangan untuk kinerja seluruh perangkat daerah.",
   ],
   scorecard: [
-    "KINERJA & AKUNTABILITAS",
     "Kartu Skor KSKK",
     "Pandangan menyeluruh atas capaian keluaran dan kepatuhan prosedural.",
   ],
   laporan: [
-    "PUSAT PELAPORAN",
     "Laporan & Analisis",
     "Siapkan ringkasan kinerja untuk rapat pengendalian dan pengambilan keputusan.",
   ],
   pengaturan: [
-    "KONFIGURASI SISTEM",
     "Pengaturan",
     "Sesuaikan identitas daerah, profil pengguna, dan bobot penilaian KSKK.",
   ],
 };
 function Heading({ module, actions }: { module: string; actions?: ReactNode }) {
-  const [eyebrow, title, description] = descriptions[module];
-  return <PageHeader {...{ eyebrow, title, description, actions }} />;
+  const [title, description] = descriptions[module];
+  return <PageHeader {...{ title, description, actions }} />;
 }
 /** Role yang mengubah data operasional (kegiatan, PBJ, warning) sesuai matriks PRD 9. */
 const operational = (profile: Profile | null) =>

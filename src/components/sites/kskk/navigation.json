@@ -245,7 +245,7 @@
   },
   {
     "key": "monitoring",
-    "group": "Monitoring",
+    "group": "Monitoring & Evaluasi",
     "path": "monitoring",
     "label": "Pelaksanaan & Pemantauan",
     "icon": "ef",
@@ -278,7 +278,7 @@
   },
   {
     "key": "keuangan",
-    "group": "Monitoring",
+    "group": "Monitoring & Evaluasi",
     "path": "monitoring",
     "label": "Pengelolaan Keuangan",
     "icon": "ew",
@@ -299,7 +299,7 @@
   },
   {
     "key": "monev",
-    "group": "Monitoring",
+    "group": "Monitoring & Evaluasi",
     "path": "monitoring",
     "label": "Pemantauan & Evaluasi",
     "icon": "ef",
@@ -320,7 +320,7 @@
   },
   {
     "key": "early-warning",
-    "group": "Monitoring",
+    "group": "Monitoring & Evaluasi",
     "path": "early-warning",
     "label": "Peringatan Dini",
     "icon": "ep",
@@ -349,7 +349,7 @@
   },
   {
     "key": "evaluasi",
-    "group": "Evaluasi",
+    "group": "Monitoring & Evaluasi",
     "path": "evaluasi",
     "label": "Evaluasi & Penghargaan",
     "icon": "award",
@@ -378,7 +378,7 @@
   },
   {
     "key": "scorecard",
-    "group": "Evaluasi",
+    "group": "Monitoring & Evaluasi",
     "path": "scorecard",
     "label": "Kartu Skor KSKK",
     "icon": "ek",
@@ -407,7 +407,7 @@
   },
   {
     "key": "laporan",
-    "group": "Evaluasi",
+    "group": "Monitoring & Evaluasi",
     "path": "laporan",
     "label": "Pelaporan & Analitik",
     "icon": "ew",

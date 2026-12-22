@@ -51,7 +51,6 @@ export function AdminSection({
   if (!config || !snapshot)
     return (
       <PageHeader
-        eyebrow="SI-KSKK"
         title="Halaman tidak ditemukan"
         description="Pilih modul melalui navigasi di samping."
       />
@@ -79,7 +78,6 @@ export function AdminSection({
   return (
     <>
       <PageHeader
-        eyebrow="SI-KSKK · DATA TERINTEGRASI"
         title={config.title}
         description={config.description}
         actions={

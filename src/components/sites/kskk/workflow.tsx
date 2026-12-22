@@ -128,26 +128,30 @@ const flow = (stage: Stage) =>
     .join(" → ");
 
 /**
- * Alur Kerja KSKK: timeline pengerjaan perencanaan dan penganggaran, lalu kotak masuk per role.
- * Kalender tahapan berada di menu tersendiri (/kalender).
+ * Alur Kerja KSKK: gambaran tahap dan timeline pengerjaan. Daftar tugas ada di Kotak Masuk; Kalender tahapan
+ * berada di menu tersendiri (/kalender).
  */
 export function WorkflowPage() {
   const params = useSearchParams();
   const router = useRouter();
-  // Tautan lama /alur-kerja?tab=kalender diteruskan ke menu Kalender KSKK.
+  // Tautan lama diteruskan: ?tab=kalender ke Kalender KSKK, dan ?doc= (mis. dari notifikasi) ke Kotak Masuk.
+  const doc = params.get("doc");
   const legacy = params.get("tab") === "kalender";
   useEffect(() => {
+    if (doc) {
+      router.replace(`/kotak-masuk?doc=${encodeURIComponent(doc)}`);
+      return;
+    }
     if (!legacy) return;
     const next = new URLSearchParams(params.toString());
     next.delete("tab");
     const search = next.toString();
     router.replace(search ? `${calendarHref}?${search}` : calendarHref);
-  }, [legacy, params, router]);
-  if (legacy) return null;
+  }, [doc, legacy, params, router]);
+  if (legacy || doc) return null;
   return (
     <>
       <PageHeader
-        eyebrow="ALUR KERJA KSKK"
         title="Alur Kerja KSKK"
         description="Ikuti alur pedoman dari perencanaan, penganggaran, dan pelaksanaan hingga monev, evaluasi, serta pertanggungjawaban. Buka setiap tahap untuk melihat tugas, dokumen, dan penanggung jawabnya."
         actions={
@@ -165,9 +169,26 @@ export function WorkflowPage() {
       />
       <WorkflowJourney />
       <WorkTimeline />
-      <InboxList />
-      <LinkedDocument />
+      <InboxLink />
     </>
+  );
+}
+
+/** Satu baris menuju Kotak Masuk, agar daftar tugas tidak tampil dua kali. */
+function InboxLink() {
+  const { state, session } = useStore();
+  const { unit } = usePdFilter();
+  if (!session) return null;
+  const count = inbox(state, session, undefined, unit).length;
+  return (
+    <Link className="panel inbox-link" href="/kotak-masuk">
+      <InboxIcon size={20} />
+      <span>
+        <strong>{count ? `${count} tindakan menunggu Anda` : "Tidak ada tindakan yang menunggu Anda"}</strong>
+        <small>Kerjakan dari Kotak Masuk, diurutkan dari tenggat terdekat.</small>
+      </span>
+      <ChevronRight size={16} />
+    </Link>
   );
 }
 
@@ -181,7 +202,7 @@ export function InboxPage() {
   if (reviewer)
     return (
       <>
-        <PageHeader eyebrow={reviewer.title} title="Menunggu pemeriksaan" description="Buka catatan untuk memeriksa bukti yang dikirim." />
+        <PageHeader title="Menunggu pemeriksaan" description="Buka catatan untuk memeriksa bukti yang dikirim." />
         <InboxList showFilter />
         {reviewer.code === "D01" && <LinkedDocument />}
       </>
@@ -189,7 +210,6 @@ export function InboxPage() {
   return (
     <>
       <PageHeader
-        eyebrow="RUANG KERJA"
         title="Kotak Masuk"
         description="Dokumen, laporan, dan usulan yang menunggu tindakan akun Anda."
         actions={
@@ -238,7 +258,6 @@ export function CalendarPage() {
   return (
     <>
       <PageHeader
-        eyebrow="KALENDER KSKK"
         title="Kalender Tahapan KSKK"
         description="Timeline pengerjaan tahapan pedoman: perencanaan dan penganggaran untuk tahun anggaran berikutnya, pelaksanaan tahun berjalan, dan pelaporan tahun sebelumnya."
         actions={
@@ -255,7 +274,6 @@ export function CalendarPage() {
 
 function InboxList({ showFilter = false }: { showFilter?: boolean }) {
   const { state, session } = useStore();
-  const pathname = usePathname();
   const { unit, locked } = usePdFilter();
   const today = todayWita();
   const items = inbox(state, session, today, unit);
@@ -294,8 +312,7 @@ function InboxList({ showFilter = false }: { showFilter?: boolean }) {
               <Link
                 className="inbox-item"
                 key={item.key}
-                // Dokumen dibuka di halaman ini, sehingga menutupnya kembali ke daftar yang sama.
-                href={item.href.replace("/alur-kerja?doc=", `${pathname}?doc=`)}
+                href={item.href}
               >
                 <span className={`inbox-kind kind-${item.kind}`}>
                   {item.kind}
@@ -1423,13 +1440,13 @@ function DocumentPanel({
             {doc.sourceId
               ? source &&
                 sourceStage && (
-                  <Link href={`${reviewerFor(session?.role) ? "/kotak-masuk" : "/alur-kerja"}?doc=${source.id}`}>
+                  <Link href={`/kotak-masuk?doc=${source.id}`}>
                     Buka {sourceStage.name}
                   </Link>
                 )
               : forwarded &&
                 forwardedStage && (
-                  <Link href={`${reviewerFor(session?.role) ? "/kotak-masuk" : "/alur-kerja"}?doc=${forwarded.id}`}>
+                  <Link href={`/kotak-masuk?doc=${forwarded.id}`}>
                     Buka {forwardedStage.name}
                   </Link>
                 )}

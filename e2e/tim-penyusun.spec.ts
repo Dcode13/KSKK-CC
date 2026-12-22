@@ -61,11 +61,16 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
   await expect(nav.locator(".nav-subitem")).toHaveText(
     account.focused
       ? ["Renja PD & Perubahan", "Dokumen Perencanaan"]
-      : ["Renja PD & Perubahan", "Dokumen Perencanaan", "ROK & Tonggak Capaian"],
+      : ["Renja PD & Perubahan", "Dokumen & Data"],
   );
 
   // Dokumen Perencanaan: langkah 4 menjadi tugas Tim Penyusun.
   await page.goto("/perencanaan?section=dokumen-perencanaan");
+  // Operator membuka ROK dari tab; akun anggota tim hanya punya satu halaman, tanpa tab.
+  if (account.focused) await expect(page.locator(".page-tabs")).toHaveCount(0);
+  else
+    await expect(page.getByRole("navigation", { name: "Halaman Dokumen & Data" }).getByRole("link"))
+      .toHaveText(["Dokumen Perencanaan", "ROK & Tonggak Capaian"]);
   // SK Tim (3) dan Rancangan Akhir (5) diunggah Kepala PD; Bappeda mengajukannya, Bupati menetapkan (6).
   await expect(page.locator(".workflow-role")).toContainText(
     "Tanggung jawab Anda: 4. Penyusunan Rancangan Awal Renja PD.",
@@ -118,8 +123,16 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
     status: "Draf",
   });
 
-  // Timeline Alur Kerja menandai langkah tim dan membuka dokumen PD-nya.
+  // Draf yang baru dibuat menunggu diajukan tim di kotak masuk.
+  await page.goto("/kotak-masuk");
+  await expect(
+    page.locator(".inbox-item", { hasText: "Penyusunan Rancangan Awal Renja PD" }),
+  ).toContainText("Dinas PUPR · TA 2027 · Draf");
+
+  // Timeline Alur Kerja menandai langkah tim dan membuka dokumen PD-nya; daftar tugasnya cukup ditautkan.
   await page.goto("/alur-kerja");
+  await expect(page.locator(".inbox-link")).toHaveAttribute("href", "/kotak-masuk");
+  await expect(page.locator(".inbox-item")).toHaveCount(0);
   await expect(page.locator(".work-timeline")).toHaveCount(0);
   await page.getByRole("button", { name: /Timeline Perencanaan/ }).click();
   const step = page
@@ -131,11 +144,6 @@ async function signInAndDraft(page: Page, account: (typeof accounts)[number]) {
     "href",
     "/perencanaan?section=dokumen-perencanaan&year=2027&stage=rancangan-renja-pd&opd=pupr",
   );
-  // Draf yang baru dibuat menunggu diajukan tim di kotak masuk.
-  await expect(
-    page.locator(".inbox-item", { hasText: "Penyusunan Rancangan Awal Renja PD" }),
-  ).toContainText("Dinas PUPR · TA 2027 · Draf");
-
   // Menghapus berkas dikonfirmasi; setelah diajukan, penyusun tidak dapat mengubah berkasnya.
   await step.click();
   await dialog.getByRole("button", { name: "Hapus", exact: true }).click();

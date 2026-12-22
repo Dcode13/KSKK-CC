@@ -23,9 +23,9 @@ test("pages refresh on their own: the Bupati sees Bappeda's submission without r
     data,
   });
   await signIn(page, "bupati@example.test");
-  await page.goto("/alur-kerja");
+  await page.goto("/kotak-masuk");
   const item = page.locator(".inbox-item", { hasText: "Penetapan Renja PD" });
-  await expect(page.getByRole("heading", { name: "Alur Kerja KSKK" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kotak Masuk" })).toBeVisible();
   await expect(item).toHaveCount(0);
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 

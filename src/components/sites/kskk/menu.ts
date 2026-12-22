@@ -1,6 +1,7 @@
-// Menu samping per role, sesuai peta submenu KSKK dan pekerjaannya: Ruang Kerja, Instrumen Monev, Monitoring, Evaluasi, dan
-// Sistem. Setiap dimensi instrumen menaungi kelompoknya serta modul data yang sudah ada (pengadaan, aset,
-// PAD/BERPADU, dan seterusnya), sehingga halaman lama tetap terjangkau.
+// Menu samping per role, sesuai peta submenu KSKK dan pekerjaannya: Ruang Kerja, Instrumen Monev, Monitoring & Evaluasi,
+// dan Sistem. Setiap dimensi instrumen menaungi kelompoknya serta modul data yang sudah ada (pengadaan, aset,
+// PAD/BERPADU, dan seterusnya), sehingga halaman lama tetap terjangkau. Menu samping hanya memuat halaman utama:
+// sekumpulan halaman sejenis menjadi satu tautan, dan halaman lainnya dibuka dari tab di atas halaman.
 import { reviewerFor, type Reviewer } from "@/lib/kskk/reviewers";
 import navigation from "./navigation.json";
 import { flowHref, flowPages, villageSteps, villagesSection } from "@/lib/kskk/flows";
@@ -8,7 +9,9 @@ import { dimensions, handledAt, monevHref, recordedIn, type MonevDimension } fro
 import { hasStageRole, planningDocumentsHref, renjaSteps } from "@/lib/kskk/workflow";
 import type { AppState, Profile, Role, StageRole } from "@/lib/supabase/types";
 
-export type MenuLink = { label: string; href: string };
+export type Page = { label: string; href: string };
+/** Tautan menu. Bila punya tab, tautan membuka tab pertamanya dan tab lainnya tampil di atas halaman. */
+export type MenuLink = Page & { tabs?: readonly Page[] };
 export type MenuItem = {
   key: string;
   label: string;
@@ -16,7 +19,9 @@ export type MenuItem = {
   icon: string;
   /** Tautan langsung; butir lain membuka submenunya. */
   href?: string;
-  /** Isi submenu. Halaman data di bawah kelompok instrumen diberi judul modulnya. */
+  /** Halaman sejenis yang dibuka dari tab di atas halaman, termasuk halaman `href`. */
+  tabs?: readonly Page[];
+  /** Isi submenu: kelompok instrumen, lalu halaman data pendukungnya. */
   blocks?: { label?: string; links: MenuLink[] }[];
 };
 export type MenuSection = { label: string; items: MenuItem[] };
@@ -27,8 +32,12 @@ type Entry = {
   path: string;
   label: string;
   icon: string;
-  children?: MenuLink[];
+  children?: Page[];
 };
+
+/** Satu tautan untuk sekumpulan halaman: membuka halaman pertama, dan semuanya menjadi tab. */
+const pageGroup = (label: string, pages: readonly Page[]): MenuLink =>
+  pages.length > 1 ? { label, href: pages[0].href, tabs: pages } : pages[0];
 
 /** Nama halaman utama setiap modul. */
 export const moduleLabels: Record<string, string> = {
@@ -50,7 +59,9 @@ export const moduleLabels: Record<string, string> = {
 };
 
 const instrumentLabel = moduleLabels.monev;
-const sectionLabels = ["Ruang Kerja", instrumentLabel, "Monitoring", "Evaluasi", "Sistem"];
+/** Satu bagian untuk pemantauan dan evaluasi: masing-masing hanya berisi sedikit butir. */
+const followUp = "Monitoring & Evaluasi";
+const sectionLabels = ["Ruang Kerja", instrumentLabel, followUp, "Sistem"];
 /** `groups` membatasi kelompok instrumen yang tampil; tanpa itu seluruh 36 kelompok. */
 function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSection[] {
   const instrument = dimensions.flatMap((dimension): MenuItem[] => {
@@ -59,14 +70,14 @@ function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSec
       .map((group) => ({ label: group.title, href: monevHref(dimension, group) }));
     const data = entries
       .filter((e) => e.group === dimension.no && e.children?.length)
-      .map((e) => ({ label: e.label, links: e.children ?? [] }));
+      .map((e) => pageGroup(e.label, e.children!));
     if (!links.length && !data.length) return [];
     return [
       {
         key: `dimensi-${dimension.no}`,
         label: dimension.title,
         icon: dimension.no,
-        blocks: [...(links.length ? [{ links }] : []), ...data],
+        blocks: [...(links.length ? [{ links }] : []), ...(data.length ? [{ label: "Data pendukung", links: data }] : [])],
       },
     ];
   });
@@ -79,8 +90,8 @@ function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSec
           : entries
               .filter((e) => e.group === label)
               .map(({ key, path, icon, children, label }): MenuItem =>
-                children
-                  ? { key, label, icon, blocks: [{ links: children }] }
+                children?.length
+                  ? { key, icon, ...pageGroup(label, children), label }
                   : { key, label, icon, href: `/${path}` },
               ),
     }))
@@ -164,7 +175,7 @@ export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): re
   const pages = new Set(
     documentPages.filter((page) => page.stages.some((id) => duties.has(id))).map((page) => page.href),
   );
-  const links = (key: string, hrefs: { has: (href: string) => boolean }, ...more: MenuLink[]): Entry => ({
+  const links = (key: string, hrefs: { has: (href: string) => boolean }, ...more: Page[]): Entry => ({
     ...entry(key),
     children: [...(entry(key).children ?? []).filter((c) => hrefs.has(c.href)), ...more],
   });
@@ -182,11 +193,11 @@ export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): re
       links("penganggaran", pages),
       links("pengadaan", new Set(), ...moduleLink("pengadaan")),
       links("apip", new Set(), ...moduleLink("apip")),
-      ...modulePage("monitoring", "Monitoring"),
-      ...modulePage("early-warning", "Monitoring"),
+      ...modulePage("monitoring", followUp),
+      ...modulePage("early-warning", followUp),
       ...(evaluation.children?.length ? [evaluation] : []),
-      ...modulePage("scorecard", "Evaluasi"),
-      ...modulePage("laporan", "Evaluasi"),
+      ...modulePage("scorecard", followUp),
+      ...modulePage("laporan", followUp),
       ...modulePage("opd", "Sistem"),
       ...modulePage("pengaturan", "Sistem"),
     ],
@@ -201,9 +212,22 @@ const locate = (menu: readonly MenuSection[], matches: (item: MenuItem) => boole
     for (const item of section.items) if (matches(item)) return { section, item };
   return null;
 };
-const holds = (href: string) => (item: MenuItem) =>
-  item.href === href ||
-  !!item.blocks?.some((block) => block.links.some((link) => link.href === href));
+/** Halaman yang dibuka tautan ini, termasuk tab-nya. */
+export const pagesOf = (link: MenuLink): readonly Page[] => link.tabs ?? [link];
+/** Semua halaman butir menu: tautannya, tab-nya, dan isi submenunya. */
+export const itemPages = (item: MenuItem): readonly Page[] => [
+  ...(item.href ? pagesOf({ ...item, href: item.href }) : []),
+  ...(item.blocks ?? []).flatMap((block) => block.links.flatMap(pagesOf)),
+];
+const holds = (href: string) => (item: MenuItem) => itemPages(item).some((page) => page.href === href);
+/** Tab halaman ini: halaman sejenis dari tautan menu yang membukanya. */
+export function tabsOf(menu: readonly MenuSection[], href: string) {
+  for (const { items } of menu)
+    for (const item of items)
+      for (const link of [item, ...(item.blocks ?? []).flatMap((block) => block.links)])
+        if (link.tabs?.some((tab) => tab.href === href)) return { label: link.label, tabs: link.tabs };
+  return null;
+}
 /**
  * Letak halaman di menu role ini. Halaman data yang tidak ada di menunya (mis. Target PAD untuk operator)
  * mengikuti butir yang menaunginya di menu administrator, lalu halaman utama modulnya.

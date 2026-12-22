@@ -1189,7 +1189,7 @@ export function inbox(
             : approve.label
           : actionText[doc.status],
       deadline: deadlineFor(state, stage, doc.year, doc.opdId),
-      href: `/alur-kerja?doc=${doc.id}`,
+      href: `/kotak-masuk?doc=${doc.id}`,
     });
   }
   if (!admin) {

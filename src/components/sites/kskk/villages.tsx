@@ -147,7 +147,6 @@ export function VillagesPage() {
   return (
     <>
       <PageHeader
-        eyebrow={reviewer?.title ?? "PERENCANAAN & PENGANGGARAN"}
         title={reviewer ? (reviewer.code === "D02" ? "APBDes" : "Musdes & RKPDes") : "Musdes & APBDes"}
         description={reviewer ? `Bukti pelaksanaan per desa untuk TA ${year}.` : `Pantau Musyawarah Desa, RKPDes, dan APBDes TA ${year} setiap desa sesuai pedoman KSKK. Perangkat daerah pembina mencatat hasilnya, Kepala PD memverifikasi.`}
         actions={

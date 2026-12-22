@@ -1,0 +1,126 @@
+/*
+ * UI Sederhana: lapisan gaya terakhir, dimuat sesudah globals.css dan workspace.css.
+ * Mengurangi dekorasi supaya isi yang perlu dikerjakan lebih mudah dibaca oleh semua role.
+ */
+
+/* Salam dasbor yang ringkas, pengganti banner bergambar. */
+.dashboard-welcome {
+  display: grid;
+  gap: 4px;
+}
+.dashboard-welcome h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(21px, 2vw, 26px);
+  letter-spacing: -0.03em;
+}
+.dashboard-welcome p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dashboard-welcome .dashboard-v2-hero-role {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Kartu angka tidak dapat diklik: satu warna, tanpa garis warna, bayangan, dan efek melayang. */
+.kpi-grid > .kpi,
+.kpi-grid > .kpi:hover {
+  transform: none;
+  box-shadow: none;
+}
+.kpi-grid > .kpi:before {
+  content: none;
+}
+.kpi-grid > .kpi:nth-child(n) > strong {
+  color: var(--ink);
+}
+.kpi-grid > .kpi:nth-child(n) .kpi-detail {
+  min-height: 0;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+/* Alur Kerja: satu baris menuju Kotak Masuk, pengganti daftar tugas yang sama. */
+.inbox-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  color: var(--ink);
+}
+.inbox-link > svg:first-child {
+  flex: none;
+  color: var(--accent);
+}
+.inbox-link > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.inbox-link small {
+  color: var(--muted);
+}
+.inbox-link:hover strong {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Tab halaman sejenis di atas halaman: pengganti daftar submenu panjang di menu samping. */
+.page-tabs {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.page-tabs a {
+  flex: none;
+  padding: 11px 2px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.page-tabs a:hover {
+  color: var(--ink);
+}
+.page-tabs a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+.page-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Layar lebar: tab yang tidak muat turun ke baris berikutnya, tidak perlu digulir ke samping. */
+@media (min-width: 961px) {
+  .page-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+@media (max-width: 960px) {
+  .page-tabs {
+    gap: 16px;
+  }
+  .page-tabs a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media print {
+  .page-tabs {
+    display: none;
+  }
+}

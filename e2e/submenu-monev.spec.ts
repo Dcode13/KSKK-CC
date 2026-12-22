@@ -32,21 +32,23 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   for (const [label, items] of [
     ["Ruang Kerja", ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK"]],
     ["Instrumen Monev", ["Perencanaan dan Data", "Penganggaran", "Pengadaan Barang dan Jasa", "Pelayanan Publik", "Manajemen ASN", "Pengelolaan BMD", "Optimalisasi PAD", "APIP & Pencegahan", "Pelaporan"]],
-    ["Monitoring", ["Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini"]],
-    ["Evaluasi", ["Evaluasi & Penghargaan", "Kartu Skor KSKK", "Pelaporan & Analitik"]],
+    ["Monitoring & Evaluasi", [
+      "Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini",
+      "Evaluasi & Penghargaan", "Kartu Skor KSKK", "Pelaporan & Analitik",
+    ]],
     ["Sistem", ["Data Induk", "Administrasi Sistem", "Pengaturan"]],
   ] as const) {
     const section = nav.getByRole("group", { name: label, exact: true });
     await expect(section.locator(".nav-item > span:not(.nav-no):not(.nav-chevron)")).toHaveText(items);
   }
 
-  // Submenu dimensi: kelompok instrumen, lalu halaman data yang sudah ada.
+  // Submenu dimensi: kelompok instrumen, lalu satu tautan untuk halaman data yang sudah ada.
   await nav.getByRole("button", { name: "Perencanaan dan Data" }).click();
   await expect(nav.locator(".nav-subitem")).toHaveText([
     "RPJMD", "Renstra PD", "RKPD & RKPD Perubahan", "Renja PD & Perubahan", "Pokir DPRD & Dana Desa",
-    "Data Sektoral", "Dokumen Perencanaan", "Dokumen RPJMD & Renstra", "Dokumen Data Sektoral",
-    "Musdes & APBDes", "RPJMD & RKPD", "Renstra & Renja OPD", "ROK & Tonggak Capaian",
+    "Data Sektoral", "Dokumen & Data",
   ]);
+  await expect(nav.locator(".nav-subcaption")).toHaveText(["Data pendukung"]);
   await nav.getByRole("link", { name: "Renja PD & Perubahan" }).click();
   await expect(page).toHaveURL("/monev/perencanaan-data/renja-pd");
   await expect(page.getByRole("heading", { name: "Renja PD & Perubahan", level: 1 })).toBeVisible();
@@ -77,11 +79,30 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   await page.getByLabel("Status", { exact: true }).selectOption({ label: "Belum selesai" });
   await expect(steps.locator("td:first-child")).toHaveText(["25", "26", "27", "28", "29"]);
 
-  // Halaman lama tetap terbuka dan menandai dimensi barunya.
-  await nav.getByRole("link", { name: "Dokumen Perencanaan" }).click();
+  // Halaman lama tetap terbuka dan menandai dimensi barunya; halaman sejenis menjadi tab di atas halaman.
+  await nav.getByRole("link", { name: "Dokumen & Data" }).click();
   await expect(page).toHaveURL("/perencanaan?section=dokumen-perencanaan");
   await expect(page.getByRole("heading", { name: "Dokumen Perencanaan", level: 1 })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Perencanaan dan Data" })).toHaveAttribute("aria-expanded", "true");
+  const tabs = page.getByRole("navigation", { name: "Halaman Dokumen & Data" });
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Dokumen Perencanaan", "Dokumen RPJMD & Renstra", "Dokumen Data Sektoral",
+    "Musdes & APBDes", "RPJMD & RKPD", "Renstra & Renja OPD", "ROK & Tonggak Capaian",
+  ]);
+  await expect(tabs.getByRole("link", { name: "Dokumen Perencanaan" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Musdes & APBDes" }).click();
+  await expect(page).toHaveURL("/perencanaan?section=desa");
+  await expect(tabs.getByRole("link", { name: "Musdes & APBDes" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Dokumen & Data" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".breadcrumb")).toContainText("Perencanaan dan Data");
+
+  // Butir Monitoring & Evaluasi langsung membuka halaman pertamanya; halaman lainnya di tab.
+  await nav.getByRole("link", { name: "Peringatan Dini" }).click();
+  await expect(page).toHaveURL("/early-warning?section=semua-warning");
+  const warnings = page.getByRole("navigation", { name: "Halaman Peringatan Dini" });
+  await warnings.getByRole("link", { name: "Deviasi Fisik" }).click();
+  await expect(page).toHaveURL("/early-warning?section=deviasi-fisik");
+  await expect(nav.getByRole("link", { name: "Peringatan Dini" })).toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 });
 

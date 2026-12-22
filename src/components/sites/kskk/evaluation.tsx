@@ -92,14 +92,12 @@ export function EvaluationPage() {
     <>
       {dimension ? (
         <PageHeader
-          eyebrow={`INSTRUMEN MONEV · DIMENSI ${dimension.no}`}
           description={tab === "rekap" ? "Pilih unit untuk memeriksa bukti dan menetapkan nilai." : dimension.title}
           title={tab === "rekap" ? `Penilaian · ${dimension.title}` : tabs.find(([id]) => id === tab)![1]}
         />
       ) : (
         <>
           <PageHeader
-            eyebrow="EVALUASI & AKUNTABILITAS · PEDOMAN 10.1"
             title="Evaluasi KSKK, Penghargaan & Sanksi"
             description="Kepala PD mengirim Laporan KSKK PD, Pemeriksa Pelaporan mengevaluasi, dan Bupati menetapkan penghargaan atau sanksi dengan Keputusan Bupati."
           />
