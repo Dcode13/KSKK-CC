@@ -70,6 +70,7 @@ test("login, persisted forms, denied writes, submenu records, and file uploads",
     villages: [],
     village_progress: [],
     instrument_steps: [],
+    instrument_stages: [],
     instrument_records: [],
     instrument_scores: [],
   };

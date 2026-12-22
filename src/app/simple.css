@@ -124,3 +124,164 @@
     display: none;
   }
 }
+
+/*
+ * Tahapan kerja langkah instrumen, dibuka dari baris langkahnya. Tabel langkah bergeser ke samping di layar sempit;
+ * daftar tahapan tetap selebar layar dan tidak ikut bergeser, sehingga terbaca tanpa menggeser.
+ */
+.monev-table .table-scroll {
+  container-type: inline-size;
+}
+.monev-table .text-btn.stages-toggle {
+  min-height: 32px;
+  color: #234c73;
+  font-size: 12px;
+  font-weight: 600;
+}
+.stages-toggle svg {
+  transition: transform 0.15s;
+}
+.stages-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.monev-table tr.monev-stages > td {
+  padding: 4px 18px 18px;
+  white-space: normal;
+  background: #f7f9fc;
+}
+.stage-list {
+  position: sticky;
+  left: 18px;
+  width: min(100%, calc(100cqw - 36px));
+}
+.stage-list > p {
+  margin: 0 0 10px;
+  color: #596f87;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.stage-list > p b {
+  color: var(--ink);
+}
+.stage-list ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage-list li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(150px, 230px);
+  gap: 4px 14px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.stage-list li.final {
+  border-color: #a9c4de;
+  box-shadow: inset 3px 0 0 var(--navy);
+}
+.stage-list li.after {
+  background: transparent;
+  border-style: dashed;
+}
+.stage-list .stage-no {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stage-list .stage-body strong {
+  display: inline;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.stage-list .stage-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  color: #1c4265;
+  background: #e6eef7;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.stage-list .stage-tag.muted {
+  color: #5d6e81;
+  background: #eef1f4;
+}
+.stage-list small {
+  display: block;
+  margin-top: 3px;
+  color: #596f87;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.stage-list .stage-due-label {
+  display: block;
+  color: #748397;
+  font-size: 11.5px;
+}
+.stage-list .stage-due b {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.stage-list .stage-due b.stage-due-text {
+  font-weight: 500;
+  line-height: 1.45;
+}
+.stage-list .stage-due em {
+  margin-left: 6px;
+  padding: 1px 6px;
+  color: #8a5200;
+  background: #fdf3e4;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .stage-list li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 10px 12px;
+  }
+  .stage-list .stage-tag {
+    display: table;
+    margin: 4px 0 2px;
+  }
+  .stage-list .stage-due {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+  }
+  .stage-list .stage-due-label {
+    display: inline;
+  }
+  .stage-list .stage-due small {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+  .stage-list .stage-due em {
+    margin-left: 0;
+  }
+}
+@media print {
+  .stage-list {
+    position: static;
+    width: auto;
+  }
+  .stages-toggle {
+    display: none;
+  }
+}

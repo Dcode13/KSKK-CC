@@ -8,6 +8,7 @@ import {
   type EvidenceTarget,
   type InstrumentRecord,
   type InstrumentScore,
+  type InstrumentStage,
   type InstrumentStep,
   type KskkDecision,
   type KskkReport,
@@ -113,6 +114,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     villages,
     villageProgress,
     instrumentSteps,
+    instrumentStages,
     instrumentRecords,
     instrumentScores,
   ] = await Promise.all([
@@ -135,6 +137,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     all<Village>("villages"),
     all<VillageProgress>("village_progress"),
     all<InstrumentStep>("instrument_steps", "id", dimension),
+    all<InstrumentStage>("instrument_stages", "id", dimension),
     all<InstrumentRecord>("instrument_records", "id", dimension),
     all<InstrumentScore>("instrument_scores", "id", dimension),
   ]);
@@ -186,6 +189,8 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
       evidence: files("villageProgressId", p.id),
     })),
     instrumentSteps,
+    // Hanya dibaca: belum ada di stateChanges, sehingga tidak pernah ikut disimpan.
+    instrumentStages,
     instrumentRecords: instrumentRecords.map((r) => ({
       ...r,
       evidence: files("instrumentRecordId", r.id),

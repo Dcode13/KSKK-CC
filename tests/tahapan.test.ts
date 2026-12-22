@@ -9,7 +9,9 @@ import { createDatabase } from "./support/database";
 import excel from "../docs/prd/monev-kskk/tahapan-kskk-2027.json";
 import stepsByGroup from "../src/lib/kskk/monev-steps.json";
 import type { MonevStep } from "../src/lib/kskk/monev-catalog";
-import { dueDate, stagesByStep, stepProgress, stageState, type DueInputs, type DueRule, type InstrumentStage } from "../src/lib/kskk/tahapan";
+import {
+  dueDate, dueRuleText, stageDue, stagesByStep, stepProgress, stageState, type DueInputs, type DueRule, type InstrumentStage,
+} from "../src/lib/kskk/tahapan";
 
 type Rule = { kind: string; from?: string; to?: string; plus?: string };
 type Stage = {
@@ -138,6 +140,31 @@ test("due dates follow the Excel formulas", () => {
   assert.equal(due({ kind: "days", from: "kontrak", days: 7 }), null);
   assert.equal(due({ kind: "share", from: "spmk", to: "selesai", percent: 50 }, { tahun: 2027, spmk: "2027-03-01" }), null);
   assert.equal(due({ kind: "days", from: "selesai", plus: "pemeliharaan", days: 0 }, { tahun: 2027, selesai: "2027-06-29" }), null);
+});
+
+test("every stage shows a due date or a readable deadline", () => {
+  // Tanpa tanggal pelantikan dan tanggal paket: hanya tanggal tetap yang dapat dihitung, sisanya berupa kalimat.
+  const year = { tahun: 2027 };
+  for (const stage of table) {
+    const due = stageDue(stage, year);
+    assert.ok(due.date || due.text, stage.id);
+    if (stage.dueRule?.kind === "date") assert.deepEqual(due, { date: dueDate(stage.dueRule, year), text: "" }, stage.id);
+  }
+  const first = table.find((stage) => stage.id === "D01.01.01-1")!;
+  assert.deepEqual(stageDue(first, year), { date: null, text: "2 hari setelah pelantikan Kepala Daerah" });
+  assert.deepEqual(stageDue(first, sample), { date: "2025-06-22", text: "2 hari setelah pelantikan Kepala Daerah" });
+  const contract = table.find((stage) => stage.id === "D03.04.01-1")!;
+  assert.deepEqual(stageDue(contract, sample), { date: null, text: "7 hari sebelum tanda tangan kontrak" });
+
+  const text = (rule: DueRule) => dueRuleText(rule);
+  assert.equal(text({ kind: "date", month: 6, day: 20 }), "20 Juni");
+  assert.equal(text({ kind: "date", month: 13, day: 10 }), "10 Januari tahun berikutnya");
+  assert.equal(text({ kind: "days", from: "kontrak", days: 0 }), "Saat tanda tangan kontrak");
+  assert.equal(text({ kind: "days", from: "spmk", days: -14 }), "14 hari sebelum mulai kerja (SPMK)");
+  assert.equal(text({ kind: "days", from: "selesai", plus: "pemeliharaan", days: 7 }), "7 hari setelah masa pemeliharaan berakhir");
+  assert.equal(text({ kind: "months", from: "pelantikan", months: 6 }), "6 bulan setelah pelantikan Kepala Daerah");
+  assert.equal(text({ kind: "workdays", from: "lhp", days: 3 }), "3 hari kerja setelah LHP diterima");
+  assert.equal(text({ kind: "share", from: "spmk", to: "selesai", percent: 25 }), "25% waktu kontrak");
 });
 
 test("stage and step states match the Excel at its last calculation", () => {

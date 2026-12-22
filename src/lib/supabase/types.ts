@@ -170,6 +170,39 @@ export type InstrumentStep = Versioned & {
   dueDay: number | null;
   active: boolean;
 };
+/** Tanggal pada Isian Awal yang menjadi dasar tanggal batas. */
+export type DueInput = "pelantikan" | "pemenang" | "kontrak" | "spmk" | "selesai" | "lhp";
+/**
+ * Aturan tanggal batas. date: tanggal di tahun pengisian. days, months, workdays: dihitung dari tanggal `from`;
+ * `plus` menambahkan masa pemeliharaan dalam hari. share: `from` ditambah `percent` persen jarak ke `to`, dibulatkan.
+ */
+export type DueRule =
+  | { kind: "date"; month: number; day: number }
+  | { kind: "days"; from: DueInput; days: number; plus?: "pemeliharaan" }
+  | { kind: "months"; from: DueInput; months: number }
+  | { kind: "workdays"; from: DueInput; days: number }
+  | { kind: "share"; from: DueInput; to: DueInput; percent: number };
+/** Satu baris tabel instrument_stages. */
+export type InstrumentStage = Versioned & {
+  id: string;
+  stepId: string;
+  position: number;
+  no: string;
+  name: string;
+  output: string;
+  /** Teks batas waktu, untuk tahap yang tanggalnya tidak dapat dihitung. */
+  deadline: string;
+  dueRule: DueRule | null;
+  /** Tanggal usulan, belum ada di dokumen resmi (huruf miring cokelat di Excel). */
+  proposedDate: boolean;
+  responsible: string;
+  basis: string;
+  /** Tahap hasil akhir yang dinilai, satu per langkah. */
+  final: boolean;
+  /** Tahap bertanda "bila": bila tidak terjadi, tanggal tetap diisi dan Kendala ditulis "Tidak ada". */
+  conditional: boolean;
+  teamNote: string;
+};
 export type InstrumentRecord = Versioned & {
   id: string;
   stepId: string;
@@ -296,6 +329,8 @@ export type AppState = {
   villages: Village[];
   villageProgress: VillageProgress[];
   instrumentSteps: InstrumentStep[];
+  /** Tahapan kerja setiap langkah (tabel instrument_stages), hanya dibaca. */
+  instrumentStages: InstrumentStage[];
   instrumentRecords: InstrumentRecord[];
   instrumentScores: InstrumentScore[];
 };
@@ -327,6 +362,7 @@ export function emptyState(): AppState {
     villages: [],
     villageProgress: [],
     instrumentSteps: [],
+    instrumentStages: [],
     instrumentRecords: [],
     instrumentScores: [],
     settings: { ...defaultSettings },

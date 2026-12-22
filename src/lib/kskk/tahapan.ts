@@ -7,44 +7,12 @@
 // (lihat docs/prd/monev-kskk/tahapan-kskk-2027.json, bagian rules).
 import { speedScore, toleranceDays } from "./monev-score";
 import { daysBetween } from "./workflow";
-import type { Score } from "@/lib/supabase/types";
+import type { DueInput, DueRule, InstrumentStage, Score } from "@/lib/supabase/types";
 
-/** Tanggal pada Isian Awal yang menjadi dasar tanggal batas. */
-export type DueInput = "pelantikan" | "pemenang" | "kontrak" | "spmk" | "selesai" | "lhp";
-/**
- * Aturan tanggal batas. date: tanggal di tahun pengisian. days, months, workdays: dihitung dari tanggal `from`;
- * `plus` menambahkan masa pemeliharaan dalam hari. share: `from` ditambah `percent` persen jarak ke `to`, dibulatkan.
- */
-export type DueRule =
-  | { kind: "date"; month: number; day: number }
-  | { kind: "days"; from: DueInput; days: number; plus?: "pemeliharaan" }
-  | { kind: "months"; from: DueInput; months: number }
-  | { kind: "workdays"; from: DueInput; days: number }
-  | { kind: "share"; from: DueInput; to: DueInput; percent: number };
+export type { DueInput, DueRule, InstrumentStage };
+
 /** Isian Awal: tahun pengisian (tahun kerja), tanggal dasar (YYYY-MM-DD), dan masa pemeliharaan dalam hari. */
 export type DueInputs = { tahun: number; pemeliharaan?: number | null } & Partial<Record<DueInput, string | null>>;
-
-/** Satu baris tabel instrument_stages. */
-export type InstrumentStage = {
-  id: string;
-  stepId: string;
-  position: number;
-  no: string;
-  name: string;
-  output: string;
-  /** Teks batas waktu, untuk tahap yang tanggalnya tidak dapat dihitung. */
-  deadline: string;
-  dueRule: DueRule | null;
-  /** Tanggal usulan, belum ada di dokumen resmi (huruf miring cokelat di Excel). */
-  proposedDate: boolean;
-  responsible: string;
-  basis: string;
-  /** Tahap hasil akhir yang dinilai, satu per langkah. */
-  final: boolean;
-  /** Tahap bertanda "bila": bila tidak terjadi, tanggal tetap diisi dan Kendala ditulis "Tidak ada". */
-  conditional: boolean;
-  teamNote: string;
-};
 
 export type StageState = "Selesai" | "Selesai, terlambat" | "Lewat batas" | "Belum diisi" | "Belum";
 export type StepState = "Selesai" | "Berjalan" | "Lewat batas" | "Belum mulai" | "Belum diisi";
@@ -160,4 +128,44 @@ export function stagesByStep(stages: readonly InstrumentStage[]) {
   for (const stage of [...stages].sort((a, b) => a.position - b.position))
     steps.set(stage.stepId, [...(steps.get(stage.stepId) ?? []), stage]);
   return steps;
+}
+
+const inputLabel: Record<DueInput, string> = {
+  pelantikan: "pelantikan Kepala Daerah",
+  pemenang: "penetapan pemenang",
+  kontrak: "tanda tangan kontrak",
+  spmk: "mulai kerja (SPMK)",
+  selesai: "kontrak selesai",
+  lhp: "LHP diterima",
+};
+
+/** Aturan tanggal batas dalam kalimat, untuk tahap yang tanggalnya belum dapat dihitung. */
+export function dueRuleText(rule: DueRule): string {
+  switch (rule.kind) {
+    case "date":
+      return `${rule.day} ${new Date(Date.UTC(2001, rule.month - 1)).toLocaleDateString("id-ID", { month: "long", timeZone: "UTC" })}${rule.month > 12 ? " tahun berikutnya" : ""}`;
+    case "days": {
+      const from = rule.plus ? "masa pemeliharaan berakhir" : inputLabel[rule.from];
+      if (!rule.days) return `Saat ${from}`;
+      return `${Math.abs(rule.days)} hari ${rule.days < 0 ? "sebelum" : "setelah"} ${from}`;
+    }
+    case "months":
+      return `${rule.months} bulan setelah ${inputLabel[rule.from]}`;
+    case "workdays":
+      return `${rule.days} hari kerja setelah ${inputLabel[rule.from]}`;
+    case "share":
+      return `${rule.percent}% waktu kontrak`;
+  }
+}
+
+/**
+ * Batas waktu tahap untuk ditampilkan: tanggalnya bila dapat dihitung, dan teks batas waktu atau aturannya (mis. "7 hari
+ * setelah pelantikan Kepala Daerah"). Tanggal tetap di tahun pengisian tidak diberi teks karena tanggalnya sudah cukup.
+ */
+export function stageDue(stage: Pick<InstrumentStage, "dueRule" | "deadline">, inputs: DueInputs) {
+  const rule = stage.dueRule;
+  return {
+    date: dueDate(rule, inputs),
+    text: stage.deadline.trim() || (rule && rule.kind !== "date" ? dueRuleText(rule) : ""),
+  };
 }
