@@ -23,17 +23,15 @@ export function DemoAccountSelect({
       disabled={disabled}
       onChange={(event) => {
         const username = event.target.value;
-        const account = demoLogin.groups.flatMap((group) => group.accounts).find((a) => a.username === username);
-        if (!account) return onSelect("", "");
-        const suffix = account.domain ? demoLogin.sotkSuffix : demoLogin.suffix;
-        onSelect(`${username}@${account.domain ?? "gmail.com"}`, suffix ? username + suffix : "");
+        if (!username) return onSelect("", "");
+        onSelect(`${username}@gmail.com`, username + demoLogin.suffix);
       }}
     >
       <option value="" disabled={switching}>{placeholder}</option>
       {demoLogin.groups.map(({ label, accounts }) => (
         <optgroup key={label} label={label}>
           {accounts.map((account) => {
-            const current = switching && sessionEmail === `${account.username}@${account.domain ?? "gmail.com"}`;
+            const current = switching && sessionEmail === `${account.username}@gmail.com`;
             return (
               <option key={account.username} value={account.username} disabled={current}>
                 {account.label}{current ? " (akun aktif)" : ""}

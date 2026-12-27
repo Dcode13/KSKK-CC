@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { todayWita } from "@/lib/kskk/workflow";
 import { DemoAccountSelect } from "./demo-account-select";
@@ -25,7 +25,6 @@ export function Login({
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState("");
   const [email, setEmail] = useState("");
-  const passwordInput = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   return (
@@ -137,7 +136,6 @@ export function Login({
                     setEmail(email);
                     setPassword(password);
                     setVisible(false);
-                    if (email && !password) passwordInput.current?.focus();
                   }}
                 />
                 <ChevronDown size={19} aria-hidden="true" />
@@ -161,7 +159,6 @@ export function Login({
               <span>Kata Sandi</span>
               <div className="login-v3-password">
                 <input
-                  ref={passwordInput}
                   placeholder="Masukkan kata sandi"
                   autoComplete="current-password"
                   type={visible ? "text" : "password"}

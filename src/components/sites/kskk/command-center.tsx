@@ -43,7 +43,7 @@ import { DemoAccountSelect } from "./demo-account-select";
 import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
-import { Field, Modal } from "./shared";
+import { Modal } from "./shared";
 import { CalendarButton } from "./calendar";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
@@ -174,7 +174,6 @@ function Shell({
     [mobile, setMobile] = useState(false),
     [presentation, setPresentation] = useState(false),
     [groups, setGroups] = useState<Record<string, boolean>>({});
-  const [switchEmail, setSwitchEmail] = useState("");
   const [menuQuery, setMenuQuery] = useState("");
   const menuTerm = menuQuery.trim().toLowerCase();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -266,20 +265,6 @@ function Shell({
   if (!session) return null;
   const dimension = reviewerDimension(session.role);
   const home = dimension ? dimensionHome(dimension) : "/dashboard";
-  const switchAccount = async (email: string, password: string) => {
-    if (!email || saving || switching) return;
-    if (!password) {
-      setSwitchEmail(email);
-      return;
-    }
-    setSwitching(true);
-    const success = await login(email, password);
-    setSwitching(false);
-    if (success) {
-      setSwitchEmail("");
-      router.replace("/dashboard");
-    }
-  };
   const accountSwitch = demoLogin && (
     <div className="account-switch" title="Ganti akun demo">
       <ArrowRightLeft size={16} aria-hidden="true" />
@@ -287,7 +272,13 @@ function Shell({
         label="Ganti akun demo"
         placeholder={switching ? "Beralih akun…" : "Ganti akun demo"}
         disabled={saving || switching}
-        onSelect={switchAccount}
+        onSelect={async (email, password) => {
+          if (!email || saving || switching) return;
+          setSwitching(true);
+          const success = await login(email, password);
+          setSwitching(false);
+          if (success) router.replace("/dashboard");
+        }}
       />
       <ChevronDown size={14} aria-hidden="true" />
     </div>
@@ -733,26 +724,6 @@ function Shell({
             ))}
           </aside>
         </div>
-      )}
-      {switchEmail && (
-        <Modal title="Ganti akun demo" onClose={() => setSwitchEmail("")}>
-          <form onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            void switchAccount(switchEmail, String(data.get("password") ?? ""));
-          }}>
-            <Field label="Email">
-              <input type="email" autoComplete="username" value={switchEmail} readOnly />
-            </Field>
-            <Field label="Kata sandi">
-              <input type="password" autoComplete="current-password" name="password" required />
-            </Field>
-            <div className="form-actions">
-              <button type="button" className="btn" onClick={() => setSwitchEmail("")}>Batal</button>
-              <button className="btn primary" type="submit" disabled={saving || switching}>Masuk</button>
-            </div>
-          </form>
-        </Modal>
       )}
       {confirm && (
         <Modal title="Konfirmasi" onClose={() => setConfirm(false)}>

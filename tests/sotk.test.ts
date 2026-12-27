@@ -57,20 +57,16 @@ test("assigning PD roles is atomic and refuses to take over an active account", 
   }
 });
 
-test("demo login supports the original aliases and both roles for each PD", (t) => {
-  t.mock.property(process, "env", { ...process.env, NEXT_PUBLIC_DEMO_LOGIN_SUFFIX: "", NEXT_PUBLIC_DEMO_SOTK_SUFFIX: "" });
+test("demo login lists both roles for each PD with one email pattern", (t) => {
+  t.mock.property(process, "env", { ...process.env, NEXT_PUBLIC_DEMO_LOGIN_SUFFIX: "" });
   assert.equal(demoLogin(), undefined);
-  process.env.NEXT_PUBLIC_DEMO_LOGIN_SUFFIX = "legacy";
-  const withoutAutofill = demoLogin()!.groups;
-  assert.deepEqual(withoutAutofill.map((g) => g.accounts.length), [6, 22, 22, 9]);
-  process.env.NEXT_PUBLIC_DEMO_SOTK_SUFFIX = "sotk";
+  process.env.NEXT_PUBLIC_DEMO_LOGIN_SUFFIX = "akhiran";
   const groups = demoLogin()!.groups;
-  assert.deepEqual(groups, withoutAutofill);
+  assert.deepEqual(groups.map((g) => g.accounts.length), [6, 22, 22, 9]);
   const all = groups.flatMap((g) => g.accounts);
   assert.equal(new Set(all.map((a) => a.username)).size, 59);
-  assert.equal(all.filter((a) => a.domain === "kskk.example.test").length, 28);
   for (const o of organizations) {
     assert.equal(groups[1].accounts[o.sotkNo - 1].username, "kepala." + o.id);
-    assert.ok([o.id, "operator." + o.id].includes(groups[2].accounts[o.sotkNo - 1].username));
+    assert.equal(groups[2].accounts[o.sotkNo - 1].username, (["bpkad", "bappeda"].includes(o.id) ? "operator." : "") + o.id);
   }
 });
