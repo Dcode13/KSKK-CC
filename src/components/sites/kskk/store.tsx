@@ -24,6 +24,7 @@ import {
   type Profile,
 } from "@/lib/supabase/types";
 import { LoadingScreen } from "./loading-screen";
+import { ChatSession } from "./chatbot";
 import type { DemoLogin } from "./demo-accounts";
 export { roles } from "@/lib/supabase/types";
 export type { Activity } from "@/lib/supabase/types";
@@ -331,7 +332,7 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
         notify: setToast,
       }}
     >
-      {children}
+      <ChatSession key={session?.id}>{children}</ChatSession>
       <LoadingScreen done={ready} />
       {saving && (
         <div className="save-status" role="status">

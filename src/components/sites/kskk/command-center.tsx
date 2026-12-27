@@ -39,6 +39,8 @@ import {
 import { PdScope, usePdFilter } from "./pd-filter";
 import { useStore } from "./store";
 import { Login } from "./login";
+import { Chatbot, MenuPrompt } from "./chatbot";
+import { planningKey } from "./chatbot-help";
 import { DemoAccountSelect } from "./demo-account-select";
 import { Dashboard } from "./dashboard";
 import { AdminSection } from "./sections";
@@ -175,6 +177,9 @@ function Shell({
     [presentation, setPresentation] = useState(false),
     [groups, setGroups] = useState<Record<string, boolean>>({});
   const [menuQuery, setMenuQuery] = useState("");
+  // Menu yang baru diklik dan pertanyaan yang diajukan dari menu.
+  const [chatMenu, setChatMenu] = useState<string | null>(null);
+  const [chatRequest, setChatRequest] = useState<{ question: string } | null>(null);
   const menuTerm = menuQuery.trim().toLowerCase();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -359,7 +364,10 @@ function Shell({
           title={label}
           className={`nav-item ${active ? "active" : ""}`}
           aria-current={active ? "page" : undefined}
-          onClick={() => setMobile(false)}
+          onClick={() => {
+            setMobile(false);
+            setChatMenu(null);
+          }}
         >
           {content}
         </Link>
@@ -373,6 +381,8 @@ function Shell({
           aria-expanded={expanded}
           onClick={() => {
             setGroups({ ...groups, [key]: !expanded });
+            setChatMenu(expanded ? null : key);
+            if (key === planningKey && !mobile && !expanded) setChatRequest({ question: "" });
             if (collapsed) setCollapsed(false);
           }}
         >
@@ -383,6 +393,13 @@ function Shell({
         </button>
         {expanded && (
           <div className="nav-submenu">
+            {mobile && (
+              <MenuPrompt label={label} onAsk={(question) => {
+                setMobile(false);
+                setChatMenu(key);
+                setChatRequest({ question });
+              }} />
+            )}
             {blocks.map((block, i) => (
               <Fragment key={i}>
                 {block.label && <span className="nav-subcaption">{block.label}</span>}
@@ -394,7 +411,10 @@ function Shell({
                       href={link.href}
                       className={`nav-subitem ${current ? "active" : ""}`}
                       aria-current={current ? "page" : undefined}
-                      onClick={() => setMobile(false)}
+                      onClick={() => {
+                        setMobile(false);
+                        setChatMenu(null);
+                      }}
                     >
                       <span className="submenu-dot" />
                       <span>{link.label}</span>
@@ -656,6 +676,16 @@ function Shell({
             </span>
           </footer>
         </main>
+        <Chatbot
+          role={session.role} menu={menu} href={href} steps={state.instrumentSteps} pending={pending}
+          stages={state.stages} instrumentStages={state.instrumentStages} year={state.settings.year}
+          menuKey={chatMenu ?? place?.item.key}
+          request={chatRequest}
+          onDismiss={() => {
+            setChatRequest(null);
+            setChatMenu(null);
+          }}
+        />
       </div>
       {notices && (
         <div
