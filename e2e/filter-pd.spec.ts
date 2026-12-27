@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
 import seed from "../src/components/sites/kskk/seed.json";
-import { instrumentStep, mockSupabase, signIn, tables } from "./support/supabase-mock";
+import { instrumentStep, mockSupabase, signIn, tables, openStep } from "./support/supabase-mock";
 
 const opd = organizations.filter((o) => ["kominfo", "pupr"].includes(o.id));
 const data = () => tables({
@@ -65,7 +65,7 @@ test("pilihan Kominfo mengikuti menu, ekspor dan rekap sampai PD diganti", async
 
   await page.goto("/monev/pelayanan-publik/transparansi");
   await expect(filter).toHaveValue("kominfo");
-  const step = page.getByRole("row", { name: /^1 Standar Pelayanan Publik/ });
+  const step = await openStep(page, "Standar Pelayanan Publik");
   await expect(step).not.toContainText("Terverifikasi");
   await filter.selectOption("pupr");
   await expect(step).toContainText("Terverifikasi");

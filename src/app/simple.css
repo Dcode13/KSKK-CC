@@ -144,10 +144,193 @@
 .stages-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
-.monev-table tr.monev-stages > td {
-  padding: 4px 18px 18px;
+/*
+ * Baris langkah: nama, tanggal batas, dan tombol dokumen. Baris yang diklik berwarna, dan ketujuh kolom instrumennya
+ * muncul di bawahnya dengan warna yang sama.
+ */
+.step-table .table-scroll > table {
+  table-layout: fixed;
+}
+.step-table > .table-scroll > table > thead th:nth-child(2) {
+  width: 22%;
+}
+.step-table > .table-scroll > table > thead th:nth-child(3) {
+  width: 24%;
+}
+.step-row {
+  cursor: pointer;
+}
+.step-row > td,
+.step-row > td.text {
+  max-width: none;
+  padding-block: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  vertical-align: middle;
+}
+.step-row:hover > td {
+  background: #f5f9fd;
+}
+.step-row.open > td {
+  background: #dcebfa;
+  border-bottom-color: #dcebfa;
+}
+.step-row.open > td:first-child,
+.step-detail > td {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.step-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.step-name svg {
+  flex: none;
+  color: #60738a;
+  transition: transform 0.15s;
+}
+.step-name[aria-expanded="true"] svg {
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+.step-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.step-row .planning-action {
+  margin: 0;
+}
+.step-row .text-btn {
+  min-height: 32px;
+  color: #234c73;
+  font-size: 13px;
+  font-weight: 600;
+}
+.step-row .planning-upload {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.step-row small {
+  margin: 0;
+  color: #596f87;
+}
+.step-date + .step-date,
+.step-action + .step-action {
+  margin-top: 8px;
+}
+.monev-table tr.step-detail > td {
+  padding: 14px 18px 18px;
   white-space: normal;
-  background: #f7f9fc;
+  background: #f1f7fd;
+}
+.step-detail .table-scroll {
+  background: #fff;
+  border: 1px solid #cfe0f1;
+  border-radius: 10px;
+}
+.step-detail .table-scroll th {
+  white-space: normal;
+  border-top: 0;
+}
+.step-detail .table-scroll th:first-child {
+  width: 52px;
+}
+.step-detail .table-scroll td {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.step-detail .table-scroll td small {
+  color: #596f87;
+}
+.step-detail .table-scroll td.text {
+  min-width: 0;
+  white-space: pre-line;
+}
+.step-detail .stage-list {
+  position: static;
+  width: auto;
+  margin-top: 10px;
+}
+/* Panel sempit: ketujuh kolom disusun ke bawah dengan labelnya, tanpa digeser ke samping. */
+@container (max-width: 760px) {
+  .step-detail .table-scroll :is(table, tbody, tr) {
+    display: block;
+  }
+  .step-detail .table-scroll thead {
+    display: none;
+  }
+  .step-detail .table-scroll td:nth-child(n) {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 0 12px;
+    max-width: none;
+    padding: 10px 14px;
+  }
+  .step-detail .table-scroll td > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .step-detail .table-scroll td::before {
+    content: attr(data-label);
+    grid-row: 1 / span 6;
+    color: #596f87;
+    font-size: 12px;
+  }
+}
+@container (max-width: 560px) {
+  .step-table > .table-scroll > table,
+  .step-table > .table-scroll > table > tbody {
+    display: block;
+  }
+  .step-table > .table-scroll > table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .step-table .monev-part,
+  .step-table .monev-part th,
+  .step-detail,
+  .step-detail > td {
+    display: block;
+  }
+  .step-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-row > td:nth-child(n) {
+    padding: 0 16px 12px 42px;
+    border: 0;
+  }
+  .step-row > td:nth-child(1) {
+    grid-column: 1 / -1;
+    padding: 12px 16px 4px;
+  }
+  .step-row > td:nth-child(3) {
+    padding-left: 0;
+  }
+  .step-row.open > td:nth-child(n) {
+    background: none;
+    box-shadow: none;
+  }
+  .step-row.open {
+    background: #dcebfa;
+    box-shadow: inset 4px 0 0 var(--accent);
+  }
+  .monev-table tr.step-detail > td {
+    padding-inline: 14px;
+  }
 }
 .stage-list {
   position: sticky;

@@ -4,12 +4,12 @@ import { reviewerFor, supportingStages } from "@/lib/kskk/reviewers";
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight, FolderOpen } from "lucide-react";
+import { ChevronDown, ChevronRight, FolderOpen } from "lucide-react";
 import { useStore, date } from "./store";
 import { opensRecap, pageLabel, recapHref, uploadsHref, visiblePages } from "./menu";
 import { KPIs, PageHeader, Status, Table } from "./shared";
-import { InaugurationNotice, StageState } from "./planning";
-import { InstrumentModal, InstrumentState, InstrumentStepForm } from "./instrument";
+import { InaugurationNotice, StageAction, StageStatus } from "./planning";
+import { InstrumentAction, InstrumentModal, InstrumentStatus, InstrumentStepForm } from "./instrument";
 import { OverviewModal, StageModal, VillageAggregate, countdown } from "./workflow";
 import { StageList, StagesToggle } from "./tahapan";
 import {
@@ -201,26 +201,18 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
           ]}
         />
       )}
-      <section className="panel planning-table monev-table">
+      <section className="panel planning-table monev-table step-table">
         <div className="panel-heading">
           <div>
             <h2>Langkah instrumen</h2>
             <p>
               Tahun kerja {work}
-              {recorded > 0 && ` · ${unitLabel}`}
+              {recorded > 0 && ` · ${unitLabel}`} · klik satu langkah untuk melihat rinciannya
             </p>
           </div>
         </div>
         <Table
-          headers={[
-            "No.",
-            "Langkah KSKK",
-            "Variabel / sub-indikator",
-            "Bukti",
-            "Batas waktu",
-            "Target ketepatan",
-            "Status",
-          ]}
+          headers={["Langkah KSKK", "Batas waktu", "Unggah dokumen"]}
         >
           {shown.map((row, i) => {
             const part = partOf(group.parts, row.step.id);
@@ -229,7 +221,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
               <Fragment key={row.step.id}>
                 {part && part !== previous && (
                   <tr className="monev-part">
-                    <th colSpan={7} scope="colgroup">
+                    <th colSpan={3} scope="colgroup">
                       {part.title}
                     </th>
                   </tr>
@@ -248,7 +240,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
           })}
           {!shown.length && (
             <tr>
-              <td colSpan={7} className="empty">
+              <td colSpan={3} className="empty">
                 Tidak ada langkah dengan status ini.
               </td>
             </tr>
@@ -337,6 +329,18 @@ const partOf = (
   stepId: string,
 ) => parts?.findLast((part) => part.from <= stepId);
 
+/** Kolom instrumen yang muncul setelah langkahnya diklik. */
+const stepColumns = [
+  "No.",
+  "Langkah KSKK",
+  "Variabel / sub-indikator",
+  "Bukti",
+  "Batas waktu",
+  "Target ketepatan",
+  "Status",
+];
+
+/** Satu langkah: nama, tanggal batas, dan tombol dokumennya. Bila diklik, barisnya berwarna dan ketujuh kolomnya muncul. */
 function StepRow({
   row: { step, records, parent, module, entry, indicator, stages },
   work,
@@ -360,104 +364,149 @@ function StepRow({
     : records.length
       ? null
       : instrumentDeadline(step.deadline, work);
+  // Baris tertutup menampilkan tanggalnya saja; kalimat aturannya hanya bila tanggal pastinya belum ada.
+  const dates = [
+    ...(due ? [{ key: "langkah", name: "", date: due.date }] : []),
+    ...records.flatMap((r) =>
+      r.deadline && r.year
+        ? [{ key: r.stage.id, name: records.length > 1 ? r.stage.name : "", date: r.deadline }]
+        : [],
+    ),
+  ];
+  const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const toggle = () => setOpen(!open);
+  const detailId = `langkah-${step.id}`;
   return (
     <>
-      <tr>
-        <td>{step.no || "—"}</td>
+      {/* Seluruh baris dapat diklik; tombol namanya melayani papan ketik dan pembaca layar. */}
+      <tr
+        className={`step-row ${open ? "open" : ""}`}
+        onClick={(e) => {
+          if (!(e.target as Element).closest("a, button")) toggle();
+        }}
+      >
         <td className="text">
-          <strong>{step.name}</strong>
-          <small>{step.id}</small>
-          {stages.length > 0 && (
-            <StagesToggle
-              stepId={step.id}
-              count={stages.length}
-              open={expanded}
-              onToggle={() => setExpanded(!expanded)}
-            />
-          )}
+          <button
+            type="button"
+            className="step-name"
+            aria-expanded={open}
+            aria-controls={open ? detailId : undefined}
+            onClick={toggle}
+          >
+            <ChevronDown size={16} aria-hidden />
+            <span>{step.name}</span>
+          </button>
         </td>
-        <td className="text">{step.variable}</td>
-        <td className="text">{step.evidence}</td>
         <td className="text">
-          {step.deadline ? unbroken(step.deadline) : <Status value="Perlu konfirmasi" />}
-          {due && (
-            <small>
-              {date(due.date)} · TA {due.year}
-            </small>
-          )}
-          {entry?.deadline &&
-            (entry.reported < entry.slots.length ? (
-              <div>{countdown({ days: entry.days, late: entry.late, status: "Belum dimulai" })}</div>
-            ) : (
-              <div>
-                <span className={`countdown ${entry.late ? "late" : "safe"}`}>
-                  {entry.late ? "Lewat tenggat" : "Tepat waktu"}
-                </span>
-              </div>
-            ))}
-          {records.map(
-            (r) =>
-              r.deadline && (
-                <RecordDeadline
-                  key={r.stage.id}
-                  record={r}
-                  name={records.length > 1 ? r.stage.name : step.deadline ? "" : "Kalender KSKK"}
-                />
-              ),
-          )}
+          {dates.map((d) => (
+            <div className="step-date" key={d.key}>
+              {d.name && <small>{d.name}</small>}
+              {date(d.date)}
+            </div>
+          ))}
+          {!dates.length &&
+            (step.deadline ? unbroken(step.deadline) : <Status value="Perlu konfirmasi" />)}
         </td>
-        <td className="text">{step.target || <Status value="Perlu konfirmasi" />}</td>
         <td>
           {records.map((r) => (
-            <div className="monev-record" key={r.stage.id}>
-              {records.length > 1 && <b>{r.stage.name}</b>}
-              <RecordState record={r} onOpen={onOpen} onShow={onShow} />
+            <div className="step-action" key={r.stage.id}>
+              {records.length > 1 && <small>{r.stage.name}</small>}
+              <RecordAction record={r} onOpen={onOpen} onShow={onShow} />
             </div>
           ))}
           {parent && (
-            <>
-              <small>Dicatat bersama tahapan {parent.stage.name}</small>
-              <div className="planning-action">
-                <button className="text-btn" onClick={() => onShow(parent)}>
-                  Buka tahapan
-                  <ChevronRight size={13} />
-                </button>
-              </div>
-            </>
+            <button className="text-btn" onClick={() => onShow(parent)}>
+              Buka tahapan
+              <ChevronRight size={13} />
+            </button>
           )}
           {module && (
-            <>
-              <small>Dicatat di {pageLabel(module)}</small>
-              <div className="planning-action">
-                <Link className="text-btn" href={module}>
-                  Buka halaman
-                  <ChevronRight size={13} />
-                </Link>
-              </div>
-            </>
+            <Link className="text-btn" href={module}>
+              Buka halaman
+              <ChevronRight size={13} />
+            </Link>
           )}
-          {entry && !entry.step.active && <Status value="Tidak digunakan" />}
-          {entry && (
-            <InstrumentState
-              summary={entry}
-              onOpen={() => onEntry(step.id)}
-              onEdit={() => onEdit(step.id)}
-            />
-          )}
-          {indicator && indicator.status !== "Belum Dinilai" && (
-            <small className="monev-score">
-              {indicator.status === "Tidak Berlaku"
-                ? "Tidak berlaku menurut pemeriksa dimensi"
-                : `Skor kecepatan ${scoreText(indicator.speed)} · ketepatan ${scoreText(indicator.accuracy)}`}
-            </small>
-          )}
+          {entry && <InstrumentAction summary={entry} onOpen={() => onEntry(step.id)} />}
         </td>
       </tr>
-      {expanded && (
-        <tr className="monev-stages">
-          <td colSpan={7}>
-            <StageList stepId={step.id} stages={stages} inputs={inputs} />
+      {open && (
+        <tr className="step-detail">
+          <td colSpan={3} id={detailId}>
+            <Table headers={stepColumns}>
+              <tr>
+                <td data-label={stepColumns[0]}>{step.no || "—"}</td>
+                <td className="text" data-label={stepColumns[1]}>
+                  <strong>{step.name}</strong>
+                  <small>{step.id}</small>
+                </td>
+                <td className="text" data-label={stepColumns[2]}>
+                  {step.variable || "—"}
+                </td>
+                <td className="text" data-label={stepColumns[3]}>
+                  {step.evidence || "—"}
+                </td>
+                <td className="text" data-label={stepColumns[4]}>
+                  {step.deadline ? unbroken(step.deadline) : <Status value="Perlu konfirmasi" />}
+                  {due && (
+                    <small>
+                      {date(due.date)} · TA {due.year}
+                    </small>
+                  )}
+                  {entry?.deadline &&
+                    (entry.reported < entry.slots.length ? (
+                      <div>{countdown({ days: entry.days, late: entry.late, status: "Belum dimulai" })}</div>
+                    ) : (
+                      <div>
+                        <span className={`countdown ${entry.late ? "late" : "safe"}`}>
+                          {entry.late ? "Lewat tenggat" : "Tepat waktu"}
+                        </span>
+                      </div>
+                    ))}
+                  {records.map(
+                    (r) =>
+                      r.deadline && (
+                        <RecordDeadline
+                          key={r.stage.id}
+                          record={r}
+                          name={records.length > 1 ? r.stage.name : step.deadline ? "" : "Kalender KSKK"}
+                        />
+                      ),
+                  )}
+                </td>
+                <td className="text" data-label={stepColumns[5]}>
+                  {step.target || <Status value="Perlu konfirmasi" />}
+                </td>
+                <td data-label={stepColumns[6]}>
+                  {records.map((r) => (
+                    <div className="monev-record" key={r.stage.id}>
+                      {records.length > 1 && <b>{r.stage.name}</b>}
+                      <RecordStatus record={r} />
+                    </div>
+                  ))}
+                  {parent && <small>Dicatat bersama tahapan {parent.stage.name}</small>}
+                  {module && <small>Dicatat di {pageLabel(module)}</small>}
+                  {entry && !entry.step.active && <Status value="Tidak digunakan" />}
+                  {entry && <InstrumentStatus summary={entry} onEdit={() => onEdit(step.id)} />}
+                  {indicator && indicator.status !== "Belum Dinilai" && (
+                    <small className="monev-score">
+                      {indicator.status === "Tidak Berlaku"
+                        ? "Tidak berlaku menurut pemeriksa dimensi"
+                        : `Skor kecepatan ${scoreText(indicator.speed)} · ketepatan ${scoreText(indicator.accuracy)}`}
+                    </small>
+                  )}
+                </td>
+              </tr>
+            </Table>
+            {stages.length > 0 && (
+              <StagesToggle
+                stepId={step.id}
+                count={stages.length}
+                open={expanded}
+                onToggle={() => setExpanded(!expanded)}
+              />
+            )}
+            {expanded && <StageList stepId={step.id} stages={stages} inputs={inputs} />}
           </td>
         </tr>
       )}
@@ -481,18 +530,21 @@ function RecordDeadline({ record, name }: { record: StageRecord; name?: string }
   );
 }
 
-function RecordState({
-  record,
-  onOpen,
-  onShow,
-}: {
+type RecordActionProps = {
   record: StageRecord;
   onOpen: (slot: Slot) => void;
   onShow: (record: StageRecord) => void;
-}) {
+};
+
+function RecordStatus({ record }: { record: StageRecord }) {
+  if (record.tally) return <VillageAggregate tally={record.tally} />;
+  return <StageStatus stage={record.stage} slots={record.slots} />;
+}
+
+function RecordAction({ record, onOpen, onShow }: RecordActionProps) {
   if (!record.tally)
     return (
-      <StageState
+      <StageAction
         stage={record.stage}
         slots={record.slots}
         onOpen={onOpen}
@@ -500,14 +552,20 @@ function RecordState({
       />
     );
   return (
+    <div className="planning-action">
+      <Link className="text-btn" href={villagesHref(record.year ?? undefined)}>
+        Per desa
+        <ChevronRight size={13} />
+      </Link>
+    </div>
+  );
+}
+
+function RecordState(props: RecordActionProps) {
+  return (
     <>
-      <VillageAggregate tally={record.tally} />
-      <div className="planning-action">
-        <Link className="text-btn" href={villagesHref(record.year ?? undefined)}>
-          Per desa
-          <ChevronRight size={13} />
-        </Link>
-      </div>
+      <RecordStatus record={props.record} />
+      <RecordAction {...props} />
     </>
   );
 }

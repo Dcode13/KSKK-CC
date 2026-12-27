@@ -57,21 +57,16 @@ const slotColumns = (step: InstrumentStep, several: boolean) => ({
   object: !!step.objectLabel,
 });
 
-/** Isi kolom Status pada tabel langkah. */
-export function InstrumentState({
+/** Status catatan satu langkah; administrator dapat mengubah isi langkahnya. */
+export function InstrumentStatus({
   summary,
-  onOpen,
   onEdit,
 }: {
   summary: InstrumentSummary;
-  onOpen: () => void;
   onEdit: () => void;
 }) {
   const { session } = useStore();
   const { step, slots, records, reported, verified } = summary;
-  const open = slots.some(
-    (s) => canRecord(session, step, s.opdId) && (!s.records.length || !!step.objectLabel),
-  );
   return (
     <>
       {slots.length === 1 && records.length < 2 ? (
@@ -91,30 +86,44 @@ export function InstrumentState({
       {slots.length === 1 && records[0]?.status === "Dilaporkan" && (
         <small>Menunggu {stageRoleLabels[step.approver]}</small>
       )}
-      <div className="planning-action">
-        {open && !isAdmin(session) ? (
-          <button className="btn primary planning-upload" onClick={onOpen}>
-            <Upload size={13} />
-            Catat realisasi
-          </button>
-        ) : (
-          <button className="text-btn" onClick={onOpen}>
-            {records.length ? "Buka" : open ? "Catat realisasi" : "Detail"}
-            <ChevronRight size={13} />
-          </button>
-        )}
-        {isAdmin(session) && (
-          <button
-            className="text-btn"
-            aria-label={`Ubah langkah ${step.name}`}
-            onClick={onEdit}
-          >
+      {isAdmin(session) && (
+        <div className="planning-action">
+          <button className="text-btn" aria-label={`Ubah langkah ${step.name}`} onClick={onEdit}>
             <Pencil size={12} />
             Ubah
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </>
+  );
+}
+
+/** Tombol pembuka catatan satu langkah. */
+export function InstrumentAction({
+  summary: { step, slots, records },
+  onOpen,
+}: {
+  summary: InstrumentSummary;
+  onOpen: () => void;
+}) {
+  const { session } = useStore();
+  const open = slots.some(
+    (s) => canRecord(session, step, s.opdId) && (!s.records.length || !!step.objectLabel),
+  );
+  return (
+    <div className="planning-action">
+      {open && !isAdmin(session) ? (
+        <button className="btn primary planning-upload" onClick={onOpen}>
+          <Upload size={13} />
+          Catat realisasi
+        </button>
+      ) : (
+        <button className="text-btn" onClick={onOpen}>
+          {records.length ? "Buka" : open ? "Catat realisasi" : "Detail"}
+          <ChevronRight size={13} />
+        </button>
+      )}
+    </div>
   );
 }
 

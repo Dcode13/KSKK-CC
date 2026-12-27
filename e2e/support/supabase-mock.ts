@@ -129,6 +129,18 @@ export async function signIn(page: Page, email: string, heading = "Selamat Datan
   await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
 }
 
+/** Baris langkah instrumen yang tertutup: nama, tanggal batas, dan tombol dokumennya. */
+export const stepRow = (page: Page, name: string) =>
+  page.locator("tr.step-row").filter({ has: page.getByRole("button", { name, exact: true }) });
+
+/** Mengklik satu langkah instrumen dan mengembalikan rincian tujuh kolomnya. */
+export async function openStep(page: Page, name: string) {
+  const row = stepRow(page, name);
+  await row.getByRole("button", { name, exact: true }).click();
+  await expect(row).toHaveClass(/open/);
+  return page.locator("tr.step-row.open + tr.step-detail").filter({ has: page.getByText(name, { exact: true }) });
+}
+
 export function stage(id: string, sort: number, name: string, patch: Row) {
   return {
     id,

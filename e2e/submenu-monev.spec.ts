@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
-import { instrumentStep, mockSupabase, renjaStages, signIn, stage, stageDocument, tables } from "./support/supabase-mock";
+import { instrumentStep, mockSupabase, openStep, renjaStages, signIn, stepRow, stage, stageDocument, tables } from "./support/supabase-mock";
 
 const opd = organizations.filter((o) => ["pupr", "pendidikan"].includes(o.id));
 const admin = {
@@ -57,27 +57,49 @@ test("the sidebar opens every dimension with its submenus next to the pages that
 
   // Empat langkah reguler dan dua perubahan; SOP dan forum tetap terlihat sebagai tahapan pendukung.
   const steps = page.getByRole("table").first();
-  await expect(steps.locator("td:first-child")).toHaveText(["24", "25", "26", "27", "28", "29"]);
+  const names = [
+    "SE Bupati Penyusunan Renja PD", "Pembentukan Tim Penyusun Renja PD", "Penyusunan Rancangan Awal Renja PD",
+    "Penetapan Renja PD (Keputusan Bupati)", "Penyusunan Rancangan Renja PD Perubahan", "Penetapan Renja PD Perubahan",
+  ];
+  await expect(steps.locator(".step-name")).toHaveText(names);
+  // Sebelum diklik hanya tiga kolom, dengan tanggal batasnya saja.
+  await expect(steps.locator("thead th")).toHaveText(["Langkah KSKK", "Batas waktu", "Unggah dokumen"]);
+  await expect(steps.locator("tr.step-detail")).toHaveCount(0);
   await expect(steps.locator(".monev-part")).toHaveText(["Renja PD", "Renja PD Perubahan"]);
   await expect(page.getByRole("table").last()).toContainText("Penetapan SOP Penyusunan Renja PD");
   // Langkah tanpa tahapan dicatat pada tabel instrumen; tenggatnya dari master.
-  await expect(page.getByRole("row", { name: /^28 / })).toContainText("0/2 PD dilaporkan");
-  await expect(page.getByRole("row", { name: /^28 / })).toContainText("15 Mei 2026 · TA 2026");
+  await expect(stepRow(page, names[4]).locator("td").nth(1)).toHaveText("15 Mei 2026");
+  const revision = await openStep(page, names[4]);
+  await expect(revision).toContainText("0/2 PD dilaporkan");
+  await expect(revision).toContainText("15 Mei 2026 · TA 2026");
   // Dokumen yang sama dengan halaman Dokumen Perencanaan, termasuk riwayatnya.
-  const letter = page.getByRole("row", { name: /^24 SE Bupati Penyusunan Renja PD/ });
-  await expect(letter).toContainText("Ditetapkan");
-  await expect(letter).toContainText("Tepat waktu");
+  const letter = stepRow(page, names[0]);
+  const closed = await letter.locator("td").first().evaluate((td) => getComputedStyle(td).backgroundColor);
+  // Klik di mana saja pada baris membuka ketujuh kolomnya dan mewarnai barisnya.
+  await letter.locator("td").nth(1).click();
+  await expect(letter).toHaveClass(/open/);
+  await expect(letter.locator("td").first()).not.toHaveCSS("background-color", closed);
+  const letterDetail = letter.locator("+ tr.step-detail");
+  await expect(letterDetail.locator("th")).toHaveText([
+    "No.", "Langkah KSKK", "Variabel / sub-indikator", "Bukti", "Batas waktu", "Target ketepatan", "Status",
+  ]);
+  await expect(letterDetail).toContainText("Ditetapkan");
+  await expect(letterDetail).toContainText("Tepat waktu");
+  // Tombol dokumen pada baris tidak ikut menutup rinciannya.
   await letter.getByRole("button", { name: "Buka" }).click();
   await expect(
     page.getByRole("dialog", { name: "SE Bupati Penyusunan Renja PD · Kabupaten · TA 2027" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(letterDetail).toBeVisible();
+  await letter.locator("td").nth(1).click();
+  await expect(letterDetail).toHaveCount(0);
 
   // Saringan status menyisakan langkah yang cocok.
   await page.getByLabel("Status", { exact: true }).selectOption({ label: "Selesai" });
-  await expect(steps.locator("td:first-child")).toHaveText(["24"]);
+  await expect(steps.locator(".step-name")).toHaveText(names.slice(0, 1));
   await page.getByLabel("Status", { exact: true }).selectOption({ label: "Belum selesai" });
-  await expect(steps.locator("td:first-child")).toHaveText(["25", "26", "27", "28", "29"]);
+  await expect(steps.locator(".step-name")).toHaveText(names.slice(1));
 
   // Halaman lama tetap terbuka dan menandai dimensi barunya; halaman sejenis menjadi tab di atas halaman.
   await nav.getByRole("link", { name: "Dokumen & Data" }).click();
@@ -112,11 +134,13 @@ test("KUA-PPAS keeps two deadlines and the incomplete APBD Perubahan row asks fo
   await signIn(page, admin.email);
 
   await page.goto("/monev/penganggaran/kua-ppas-apbd");
-  const drafting = page.getByRole("row", { name: /^11 Penyusunan KUA dan PPAS/ });
-  await expect(drafting).toContainText("25 Jun 2026 · TA 2027");
-  await expect(drafting).toContainText("Dicatat bersama tahapan KUA-PPAS");
-  const submission = page.getByRole("row", { name: /^12 Penyerahan KUA-PPAS ke DPRD/ });
-  await expect(submission).toContainText("1 Jul 2026 · TA 2027");
+  const drafting = stepRow(page, "Penyusunan KUA dan PPAS");
+  await expect(drafting).toContainText("25 Jun 2026");
+  const draftingDetail = await openStep(page, "Penyusunan KUA dan PPAS");
+  await expect(draftingDetail).toContainText("25 Jun 2026 · TA 2027");
+  await expect(draftingDetail).toContainText("Dicatat bersama tahapan KUA-PPAS");
+  const submission = stepRow(page, "Penyerahan KUA-PPAS ke DPRD");
+  await expect(submission).toContainText("1 Jul 2026");
   await expect(submission.getByRole("button", { name: "Unggah dokumen" })).toBeVisible();
   // Langkah penyusunan membuka dokumen tahapan yang mencatatnya.
   await drafting.getByRole("button", { name: "Buka tahapan" }).click();
@@ -124,12 +148,19 @@ test("KUA-PPAS keeps two deadlines and the incomplete APBD Perubahan row asks fo
   await page.keyboard.press("Escape");
 
   await page.goto("/monev/penganggaran/apbd-perubahan");
-  const rows = page.getByRole("row", { name: /^19 / });
-  await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText("D02.04.04");
-  await expect(rows.first().getByText("Perlu konfirmasi", { exact: true })).toHaveCount(2);
-  await expect(rows.first()).toContainText("Kalender KSKK: 1 Sep 2026 · TA 2026");
-  await expect(rows.last()).toContainText("D02.04.05");
+  const rows = page.locator("tr.step-row");
+  const details = page.locator("tr.step-detail");
+  for (const code of ["D02.04.04", "D02.04.05"]) {
+    // Langkah bernomor 19 ada dua; kodenya terbaca di rincian.
+    const at = code === "D02.04.04" ? 3 : 4;
+    await rows.nth(at).locator(".step-name").click();
+    const detail = details.filter({ hasText: code });
+    await expect(detail.locator("td").nth(1)).toHaveText("19");
+    if (at === 3) {
+      await expect(detail.getByText("Perlu konfirmasi", { exact: true })).toHaveCount(2);
+      await expect(detail).toContainText("Kalender KSKK: 1 Sep 2026 · TA 2026");
+    }
+  }
 
   const missing = await page.goto("/monev/penganggaran/tidak-ada");
   expect(missing?.status()).toBe(404);
@@ -163,8 +194,8 @@ test("a PD operator works from the submenu on its own documents only", async ({ 
   await expect(page.getByLabel("Perangkat Daerah", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Perangkat Daerah", { exact: true })).toHaveValue("pupr");
   await page.getByLabel("Status", { exact: true }).selectOption({ label: "Menunggu Anda" });
-  const draft = page.getByRole("row", { name: /^26 Penyusunan Rancangan Awal Renja PD/ });
-  await expect(draft).toContainText("Menunggu Tim Penyusun Renja");
+  const draft = stepRow(page, "Penyusunan Rancangan Awal Renja PD");
+  await expect(await openStep(page, "Penyusunan Rancangan Awal Renja PD")).toContainText("Menunggu Tim Penyusun Renja");
   await draft.getByRole("button", { name: "Unggah dokumen" }).click();
   const dialog = page.getByRole("dialog", {
     name: "Penyusunan Rancangan Awal Renja PD · Dinas PUPR · TA 2027",
@@ -193,7 +224,7 @@ test("a PD operator works from the submenu on its own documents only", async ({ 
 
   // Halaman data terkait tetap terjangkau dari kelompoknya dan menandai dimensinya.
   await page.goto("/monev/pad/ekstensifikasi");
-  await expect(page.getByRole("row", { name: /^— Identifikasi & Pemetaan Potensi PAD Baru/ })).toBeVisible();
+  await expect(stepRow(page, "Identifikasi & Pemetaan Potensi PAD Baru")).toBeVisible();
   await page.getByRole("navigation", { name: "Akses terkait" }).getByRole("link", { name: "Pemanfaatan Aset" }).click();
   await expect(page).toHaveURL("/opd?section=pemanfaatan-aset");
   await expect(nav.getByRole("button", { name: "Pengelolaan BMD" })).toHaveAttribute("aria-expanded", "true");

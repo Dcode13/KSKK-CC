@@ -533,20 +533,25 @@ function PlanningRow({
   );
 }
 
-/** Status dokumen satu tahapan beserta tombolnya: satu slot, atau ringkasan seluruh perangkat daerah. */
-export function StageState({
-  stage,
-  slots,
-  onOpen,
-  onOverview,
-}: {
+type StageStateProps = {
   stage: Stage;
   /** Kosong bila siklusnya belum ada: tanggal pelantikan KDH belum diisi. */
   slots: Slot[];
   onOpen: (slot: Slot) => void;
   onOverview: () => void;
-}) {
-  const { session } = useStore();
+};
+
+/** Status dokumen satu tahapan beserta tombolnya: satu slot, atau ringkasan seluruh perangkat daerah. */
+export function StageState(props: StageStateProps) {
+  return (
+    <>
+      <StageStatus stage={props.stage} slots={props.slots} />
+      <StageAction {...props} />
+    </>
+  );
+}
+
+export function StageStatus({ stage, slots }: Pick<StageStateProps, "stage" | "slots">) {
   const single = slots.length === 1 ? slots[0] : null;
   const waiting = single && pendingRole(stage, single.document);
   return (
@@ -570,36 +575,44 @@ export function StageState({
       ) : (
         <small>Menunggu tanggal pelantikan KDH</small>
       )}
-      <div className="planning-action">
-        {!slots.length ? null : !single ? (
-          <button className="text-btn" onClick={onOverview}>
-            Per PD
-            <ChevronRight size={13} />
-          </button>
-        ) : single.document ? (
-          <button className="text-btn" onClick={() => onOpen(single)}>
-            Buka
-            <ChevronRight size={13} />
-          </button>
-        ) : single.status === "Terkunci" ? (
-          <button className="text-btn" onClick={() => onOpen(single)}>
-            Lihat prasyarat
-          </button>
-        ) : hasStageRole(session, stage.author, single.opdId) ? (
-          <button
-            className="btn primary planning-upload"
-            onClick={() => onOpen(single)}
-          >
-            <Upload size={13} />
-            Unggah dokumen
-          </button>
-        ) : (
-          <button className="text-btn" onClick={() => onOpen(single)}>
-            Detail
-            <ChevronRight size={13} />
-          </button>
-        )}
-      </div>
     </>
+  );
+}
+
+export function StageAction({ stage, slots, onOpen, onOverview }: StageStateProps) {
+  const { session } = useStore();
+  const single = slots.length === 1 ? slots[0] : null;
+  if (!slots.length) return null;
+  return (
+    <div className="planning-action">
+      {!single ? (
+        <button className="text-btn" onClick={onOverview}>
+          Per PD
+          <ChevronRight size={13} />
+        </button>
+      ) : single.document ? (
+        <button className="text-btn" onClick={() => onOpen(single)}>
+          Buka
+          <ChevronRight size={13} />
+        </button>
+      ) : single.status === "Terkunci" ? (
+        <button className="text-btn" onClick={() => onOpen(single)}>
+          Lihat prasyarat
+        </button>
+      ) : hasStageRole(session, stage.author, single.opdId) ? (
+        <button
+          className="btn primary planning-upload"
+          onClick={() => onOpen(single)}
+        >
+          <Upload size={13} />
+          Unggah dokumen
+        </button>
+      ) : (
+        <button className="text-btn" onClick={() => onOpen(single)}>
+          Detail
+          <ChevronRight size={13} />
+        </button>
+      )}
+    </div>
   );
 }

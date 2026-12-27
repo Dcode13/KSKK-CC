@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
-import { instrumentStep, mockSupabase, signIn, stage, stageDocument, tables, type Row } from "./support/supabase-mock";
+import { instrumentStep, mockSupabase, signIn, stage, stageDocument, tables, type Row, openStep } from "./support/supabase-mock";
 
 // Skor 100/50/0 ditetapkan Administrator pada lembar penilaian; PD membaca rekapnya sendiri.
 const opd = organizations.filter((o) => ["pupr", "pendidikan"].includes(o.id));
@@ -116,7 +116,7 @@ test("a PD reads only its own recap and cannot score", async ({ page }) => {
   });
   await signIn(page, "kepala@example.test");
   await page.goto("/monev/pelayanan-publik/transparansi");
-  await expect(page.getByRole("row", { name: /^1 Standar Pelayanan Publik/ })).toContainText("Skor kecepatan 50 · ketepatan 50");
+  await expect(await openStep(page, "Standar Pelayanan Publik")).toContainText("Skor kecepatan 50 · ketepatan 50");
   await page.getByRole("navigation", { name: "Akses terkait" }).getByRole("link", { name: "Rekap Instrumen Monev" }).click();
   await expect(page).toHaveURL("/evaluasi?tab=rekap&unit=pupr&dimensi=04");
   await expect(page.getByLabel("Unit yang dinilai")).toBeDisabled();

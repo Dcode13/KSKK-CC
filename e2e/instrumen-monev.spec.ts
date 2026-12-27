@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import organizations from "../src/components/sites/kskk/opd.json";
-import { instrumentStep, mockSupabase, renjaStages, signIn, stage, stageDocument, tables, type Row } from "./support/supabase-mock";
+import { instrumentStep, mockSupabase, renjaStages, signIn, stage, stageDocument, tables, type Row, openStep, stepRow } from "./support/supabase-mock";
 
 // Langkah instrumen tanpa tahapan sendiri: PD mencatat, pemeriksa memverifikasi, administrator mengubah masternya.
 const standard = instrumentStep("D04.01.01", "Standar Pelayanan Publik");
@@ -87,9 +87,10 @@ test("a PD operator records a step with its evidence and repeats packages by mon
   });
   await signIn(page, "pupr@example.test");
   await page.goto("/monev/pelayanan-publik/transparansi");
-  const row = page.getByRole("row", { name: /^1 Standar Pelayanan Publik/ });
-  await expect(row).toContainText("Belum dilaporkan");
-  await expect(row.getByRole("button", { name: /^Ubah langkah/ })).toHaveCount(0);
+  const row = stepRow(page, "Standar Pelayanan Publik");
+  const detail = await openStep(page, "Standar Pelayanan Publik");
+  await expect(detail).toContainText("Belum dilaporkan");
+  await expect(detail.getByRole("button", { name: /^Ubah langkah/ })).toHaveCount(0);
   await row.getByRole("button", { name: "Catat realisasi" }).click();
   const dialog = page.getByRole("dialog", { name: "Standar Pelayanan Publik · TA 2026" });
   await dialog.getByLabel("Realisasi waktu pelaksanaan").fill("2026-02-01");
@@ -101,11 +102,11 @@ test("a PD operator records a step with its evidence and repeats packages by mon
   await expect(dialog).toContainText("bukti.pdf");
   await expect(dialog.getByRole("button", { name: "Verifikasi", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(row).toContainText("Menunggu Asisten Pemerintahan dan Kesra (D04)");
+  await expect(detail).toContainText("Menunggu Asisten Pemerintahan dan Kesra (D04)");
 
   // Langkah per paket dicatat berulang; periode dan paketnya wajib diisi.
   await page.goto("/monev/pbj/kontrak");
-  await page.getByRole("row", { name: /^10 / }).getByRole("button", { name: "Catat realisasi" }).click();
+  await stepRow(page, "Pengendalian Waktu Pekerjaan").getByRole("button", { name: "Catat realisasi" }).click();
   const packages = page.getByRole("dialog", { name: "Pengendalian Waktu Pekerjaan · TA 2026" });
   for (const name of ["Jalan A", "Jalan B"]) {
     await packages.getByRole("button", { name: "Catat realisasi" }).click();
@@ -163,6 +164,8 @@ test("the administrator edits a step and corrects a verified record", async ({ p
   });
   await signIn(page, "admin@example.test");
   await page.goto("/monev/pelayanan-publik/transparansi");
+  const row = stepRow(page, "Standar Pelayanan Publik");
+  const detail = await openStep(page, "Standar Pelayanan Publik");
   await page.getByRole("button", { name: "Ubah langkah Standar Pelayanan Publik" }).click();
   const form = page.getByRole("dialog", { name: "Ubah langkah D04.01.01" });
   // Frekuensi terkunci karena langkah ini sudah dicatat.
@@ -175,9 +178,9 @@ test("the administrator edits a step and corrects a verified record", async ({ p
   await form.getByLabel("Tanggal tenggat").fill("31");
   await form.getByRole("button", { name: "Simpan langkah" }).click();
   await expect(form).toHaveCount(0);
-  const row = page.getByRole("row", { name: /^1 Standar Pelayanan Publik/ });
-  await expect(row).toContainText("SK dan foto papan layanan");
-  await expect(row).toContainText("31 Mar 2026 · TA 2026");
+  await expect(detail).toContainText("SK dan foto papan layanan");
+  await expect(row).toContainText("31 Mar 2026");
+  await expect(detail).toContainText("31 Mar 2026 · TA 2026");
   expect(saved[0]).toMatchObject({
     table: "instrument_steps", operation: "update",
     record: { evidence: "SK dan foto papan layanan", approver: "D04", dueMonth: 3, dueDay: 31, frequency: "tahunan" },
