@@ -14,10 +14,13 @@
 --   9. migrasi 202612170001 dan 202612170002 (Tim Pengendali KSKK dihapus dari aturan akses, fungsi,
 --      dan keterangan tenggat tahapan)
 --  10. migrasi 202612220001 (738 tahapan KSKK 2027) dan 202612220002 (isian tahapan)
+--  11. migrasi 202612270001 (SOTK Gorontalo Utara)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
 select
+  (select count(*) = 22 from public.opd
+    where "sotkNo" between 1 and 22 and type in ('A', 'B', 'C'))                   as sotk_2026,
   (select count(*) from pg_enum where enumtypid = 'public.kskk_role'::regtype
     and enumlabel ~ '^Pemeriksa D0[1-9]$') = 9
     and not exists(select from public.profiles where role = 'Tim Pengendali KSKK' and active)

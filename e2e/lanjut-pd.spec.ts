@@ -46,20 +46,20 @@ test("setting one PD's SK Tim continues to the next PD", async ({ page }) => {
     .getByRole("button", { name: "Per PD" })
     .click();
   await page
-    .getByRole("row", { name: /^Bappeda/ })
+    .getByRole("row", { name: /^Bapperida/ })
     .getByRole("button", { name: "Buka" })
     .click();
 
   // Tetapkan & lanjut: dokumen tersimpan, lalu jendela PD berikutnya langsung terbuka.
   const decree = page.getByRole("dialog", { name: "Tetapkan", exact: true });
   const number = decree.getByLabel("Nomor dokumen penetapan (SK/Perbup/Kepbup)", { exact: true });
-  await unitDialog(page, "Bappeda").getByRole("button", { name: "Tetapkan", exact: true }).click();
-  await expect(decree).toContainText("PD berikutnyaBPKAD");
+  await unitDialog(page, "Bapperida").getByRole("button", { name: "Tetapkan", exact: true }).click();
+  await expect(decree).toContainText("PD berikutnyaBadan Keuangan");
   await number.fill("SK 01");
   await decree.getByRole("button", { name: "Tetapkan & lanjut" }).click();
   await expect(decree).toHaveCount(0);
-  await expect(page.locator(".toast")).toContainText("Dokumen Bappeda ditetapkan. Lanjut ke BPKAD.");
-  const bpkad = unitDialog(page, "BPKAD");
+  await expect(page.locator(".toast")).toContainText("Dokumen Bapperida ditetapkan. Lanjut ke Badan Keuangan.");
+  const bpkad = unitDialog(page, "Badan Keuangan");
   await expect(bpkad).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 

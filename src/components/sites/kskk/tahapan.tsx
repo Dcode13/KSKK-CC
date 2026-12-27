@@ -67,7 +67,7 @@ export function StageList({
                 {after && <span className="stage-tag muted">Sesudah hasil akhir · tidak dinilai</span>}
                 {stage.output && <small>Hasil: {stage.output}</small>}
                 <small>
-                  {[stage.responsible, stage.basis && `Dasar: ${stage.basis}`].filter(Boolean).join(" · ")}
+                  {[stage.responsible.replace(/\bBappeda\b/g, "Bapperida"), stage.basis && `Dasar: ${stage.basis}`].filter(Boolean).join(" · ")}
                 </small>
               </div>
               <div className="stage-due">

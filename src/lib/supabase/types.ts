@@ -1,5 +1,4 @@
 import type seed from "@/components/sites/kskk/seed.json";
-import type organizations from "@/components/sites/kskk/opd.json";
 import { reviewers, type Reviewer } from "@/lib/kskk/reviewers";
 
 export const roles = [
@@ -309,7 +308,16 @@ export type Settings = Versioned & {
 };
 export type Activity = Omit<(typeof seed.activities)[number], "evidence"> &
   Versioned & { evidence: Evidence[] };
-export type Organization = (typeof organizations)[number];
+export type Organization = {
+  id: string;
+  sotkNo?: number | null;
+  type?: string | null;
+  name: string;
+  short: string;
+  head: string;
+  budget: number;
+  scores: number[];
+};
 export type SectionRow = Versioned & {
   id: string;
   module: string;

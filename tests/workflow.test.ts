@@ -298,7 +298,7 @@ test("waktu pelaksanaan reads like the pedoman table", () => {
       ["Penetapan SOP Penyusunan Renja PD", "Sekretaris Daerah"],
       ["Pembentukan Tim Penyusun Renja PD", "Kepala PD"],
       ["Penyusunan Rancangan Awal Renja PD", "Tim Penyusun Renja PD"],
-      ["Forum Konsultasi Publik & Musrenbang", "Bappeda / Kepala PD"],
+      ["Forum Konsultasi Publik & Musrenbang", "Bapperida / Kepala PD"],
       ["Penetapan Renja PD", "Bupati"],
     ],
   );

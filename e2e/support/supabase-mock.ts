@@ -75,7 +75,10 @@ export async function mockSupabase(
       });
     }
     if (url.pathname === "/auth/v1/user") return reply(user);
-    if (url.pathname === "/rest/v1/profiles") return reply({ id: actor, active: true, ...profile });
+    if (url.pathname === "/rest/v1/profiles") {
+      const current = { id: actor, active: true, ...profile };
+      return reply(url.searchParams.has("id") ? current : data.profiles ?? [current]);
+    }
     if (url.pathname === "/rest/v1/rpc/kskk_run_ews") return reply(0);
     if (url.pathname === "/rest/v1/rpc/kskk_apply_changes") {
       const { changes } = request.postDataJSON() as { changes: Change[] };

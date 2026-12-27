@@ -30,7 +30,7 @@ test("each step opens its work stages below the row, with the final result marke
   // Tanggal pelantikan belum diisi di Pengaturan: aturannya ditampilkan dalam kalimat.
   await expect(stages.first()).toContainText("Meminta nama wakil dari setiap OPD dan Tim Visi Misi");
   await expect(stages.first()).toContainText("Hasil: Surat permintaan dan daftar nama");
-  await expect(stages.first()).toContainText("Bappeda · Dasar: Usulan");
+  await expect(stages.first()).toContainText("Bapperida · Dasar: Usulan");
   await expect(stages.first().locator(".stage-due b")).toHaveText("2 hari setelah pelantikan Kepala Daerah");
   await expect(page.locator(".stage-tag")).toHaveText(["Hasil akhir · dinilai"]);
   await expect(stages.last()).toContainText("Dasar: Instrumen");

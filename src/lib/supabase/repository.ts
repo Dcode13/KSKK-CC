@@ -26,7 +26,7 @@ const PAGE_SIZE = 500;
 async function all<T>(table: string, order = "id", dimension?: string): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const query = getSupabase().from(table).select("*");
+    const query = getSupabase().from(table).select(table === "profiles" ? "id,name,role,opdId,active" : "*");
     if (dimension) query.like(table === "instrument_steps" ? "id" : "stepId", dimension + ".%");
     const { data, error } = await query.order(order).range(offset, offset + PAGE_SIZE - 1);
     if (error) throw error;
@@ -34,6 +34,9 @@ async function all<T>(table: string, order = "id", dimension?: string): Promise<
     if (data.length < PAGE_SIZE) return rows;
   }
 }
+/** RLS membatasi daftar profil lengkap ke Administrator. */
+export const loadProfiles = () => all<Profile>("profiles");
+
 export function errorMessage(error: unknown) {
   const e = error as { code?: string; message?: string };
   if (e.code === "42501")
