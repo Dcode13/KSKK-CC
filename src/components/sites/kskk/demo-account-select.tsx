@@ -26,7 +26,7 @@ export function DemoAccountSelect({
         const account = demoLogin.groups.flatMap((group) => group.accounts).find((a) => a.username === username);
         if (!account) return onSelect("", "");
         const suffix = account.domain ? demoLogin.sotkSuffix : demoLogin.suffix;
-        if (suffix) onSelect(`${username}@${account.domain ?? "gmail.com"}`, username + suffix);
+        onSelect(`${username}@${account.domain ?? "gmail.com"}`, suffix ? username + suffix : "");
       }}
     >
       <option value="" disabled={switching}>{placeholder}</option>

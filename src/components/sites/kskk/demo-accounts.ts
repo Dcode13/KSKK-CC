@@ -22,8 +22,7 @@ export function demoLogin(): DemoLogin | undefined {
   if (!suffix) return;
 
   const sotkSuffix = process.env.NEXT_PUBLIC_DEMO_SOTK_SUFFIX;
-  const departments = organizations
-    .filter((o) => legacy.has(o.id) || sotkSuffix)
+  const departments = organizations.slice()
     .sort((a, b) => a.sotkNo - b.sotkNo);
   const accounts = (head: boolean) => departments.map(({ id, short, name }) => {
     const unit = id === "pendidikan" ? name : short;

@@ -61,9 +61,11 @@ test("demo login supports the original aliases and both roles for each PD", (t) 
   t.mock.property(process, "env", { ...process.env, NEXT_PUBLIC_DEMO_LOGIN_SUFFIX: "", NEXT_PUBLIC_DEMO_SOTK_SUFFIX: "" });
   assert.equal(demoLogin(), undefined);
   process.env.NEXT_PUBLIC_DEMO_LOGIN_SUFFIX = "legacy";
-  assert.equal(demoLogin()!.groups.flatMap((g) => g.accounts).length, 31);
+  const withoutAutofill = demoLogin()!.groups;
+  assert.deepEqual(withoutAutofill.map((g) => g.accounts.length), [6, 22, 22, 9]);
   process.env.NEXT_PUBLIC_DEMO_SOTK_SUFFIX = "sotk";
   const groups = demoLogin()!.groups;
+  assert.deepEqual(groups, withoutAutofill);
   const all = groups.flatMap((g) => g.accounts);
   assert.equal(new Set(all.map((a) => a.username)).size, 59);
   assert.equal(all.filter((a) => a.domain === "kskk.example.test").length, 28);

@@ -36,9 +36,9 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
 
 ### Login cepat untuk demo
 
-Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk 31 akun awal. Tambahkan `NEXT_PUBLIC_DEMO_SOTK_SUFFIX` untuk 28 akun tambahan di domain contoh `kskk.example.test` setelah akunnya tersedia di Supabase Auth. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan kedua variabel di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
+Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 59 pilihan dan mengisi kata sandi 31 akun awal. Tambahkan `NEXT_PUBLIC_DEMO_SOTK_SUFFIX` untuk mengisi kata sandi 28 akun tambahan di domain contoh `kskk.example.test` setelah akunnya tersedia di Supabase Auth. Tanpa variabel kedua, Login cepat mengisi email 28 akun tersebut dan Ganti akun demo meminta kata sandi. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan kedua variabel di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
 
-Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Jika kedua kelompok akun tersedia, pemilih menampilkan 6 akun kabupaten, 22 Kepala PD, 22 Operator PD, dan 9 pemeriksa dimensi. Login dan hak akses tetap diperiksa oleh Supabase.
+Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 22 Kepala PD, 22 Operator PD, dan 9 pemeriksa dimensi. Login dan hak akses tetap diperiksa oleh Supabase.
 
 Dasbor Operator, Kepala PD, dan Bupati menampilkan lima pembaruan terbaru dari Supabase sesuai hak akses akun. Klik laporan untuk membuka periode dan perangkat daerah yang sesuai. Draf tercatat sebagai draf sampai Kepala PD mengirim laporan.
 
