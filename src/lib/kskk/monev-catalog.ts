@@ -469,3 +469,18 @@ export const handledAt: Readonly<Record<string, string>> = {
   "D09.01.02": "/evaluasi?tab=peringkat",
   "D09.01.03": "/evaluasi?tab=keputusan",
 };
+
+/**
+ * Penanggung jawab langkah modul untuk isian tahapan (cermin private.instrument_links.author). Rencana aksi LHP dan
+ * Laporan KSKK PD dikerjakan PD; evaluasi periodik dan usulan penghargaan serta sanksi dikerjakan Administrator,
+ * pengganti Tim Pengendali KSKK.
+ */
+export const handledBy: Readonly<Record<string, "OPD" | "TIM">> = {
+  "D08.03.01": "OPD",
+  "D08.03.02": "OPD",
+  "D08.03.03": "OPD",
+  "D08.03.04": "OPD",
+  "D09.01.01": "OPD",
+  "D09.01.02": "TIM",
+  "D09.01.03": "TIM",
+};

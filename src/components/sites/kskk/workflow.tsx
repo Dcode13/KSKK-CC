@@ -60,6 +60,7 @@ import {
   phases,
   planningDocumentsHref,
   roleLabel,
+  responsibilities,
   cycleFor,
   slotFor,
   stageRoleLabels,
@@ -71,36 +72,13 @@ import {
   type Slot,
   type Transition,
 } from "@/lib/kskk/workflow";
-import { reviewerFor, reviewers } from "@/lib/kskk/reviewers";
+import { reviewerFor } from "@/lib/kskk/reviewers";
 import type {
   Stage,
   StageDocument,
   StageRole,
 } from "@/lib/supabase/types";
 
-const responsibilities: Record<string, string> = {
-  "Pimpinan Daerah":
-    "Menerbitkan SE Penyusunan Renja; membuka Rancangan Akhir Renja PD yang diajukan Bappeda dan menetapkannya melalui Keputusan Bupati; menetapkan dokumen daerah (Perbup, Kepbup); serta memutuskan penghargaan dan sanksi.",
-  "Sekretaris Daerah":
-    "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
-  "Admin KSKK":
-    "Administrator sistem. Dapat bertindak untuk semua peran; setiap tindakan tercatat atas nama akun Anda.",
-  ...Object.fromEntries(reviewers.map((r) => [
-    r.role, `${r.office} memeriksa bukti, mengembalikan atau memverifikasi catatan, dan menilai dimensi ${r.title} untuk seluruh perangkat daerah.`,
-  ])),
-  Bappeda:
-    "Memverifikasi Rancangan Akhir Renja PD terhadap RKPD lalu mengajukannya kepada Bupati untuk ditetapkan; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
-  "BPKAD/TAPD":
-    "Memimpin SSH, KUA-PPAS, pembahasan RKA, DPA, rekonsiliasi, dan konsolidasi LKPD.",
-  "Inspektorat/APIP":
-    "Mereviu RKA, RUP, HPS, LAKIP, dan LPPD; mengelola temuan dan tindak lanjut LHP.",
-  "Kepala OPD":
-    "Membentuk Tim Penyusun Renja PD (mengunggah dan menetapkan SK Tim), menetapkan Rancangan Awal Renja PD, mengunggah Rancangan Akhir setelah Forum Konsultasi Publik & Musrenbang, menetapkan dokumen internal PD lain, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
-  "Operator OPD":
-    "Sebagai Tim Penyusun Renja PD, menyusun dan mengajukan Rancangan Awal Renja PD kepada Kepala PD. Juga menyusun dokumen tahapan lain, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
-  "Tim Penyusun Renja":
-    "Anggota tambahan Tim Penyusun Renja PD: menyusun Rancangan Awal Renja PD berpedoman pada Renstra PD setelah SK Tim Penyusun ditetapkan, lalu mengajukannya kepada Kepala PD untuk ditetapkan.",
-};
 export const countdown = (slot: Pick<Slot, "days" | "late" | "status">) => {
   if (slot.days === null) return null;
   if (slot.status === "Ditetapkan")
@@ -1390,12 +1368,12 @@ function DocumentPanel({
   const [pending, setPending] = useState<Transition | null>(null);
   const [removing, setRemoving] = useState(false);
   const editable = canEditDocument(stage, doc, session);
-  // Penetapan Renja PD membawa berkas Rancangan Akhir yang diverifikasi Bappeda.
+  // Penetapan Renja PD membawa berkas Rancangan Akhir yang diverifikasi Bapperida.
   const source = doc.sourceId
     ? state.stageDocuments.find((d) => d.id === doc.sourceId)
     : undefined;
   const sourceStage = source && state.stages.find((s) => s.id === source.stageId);
-  // Rancangan Akhir yang diverifikasi Bappeda diputuskan Bupati pada Penetapan Renja PD.
+  // Rancangan Akhir yang diverifikasi Bapperida diputuskan Bupati pada Penetapan Renja PD.
   const forwarded = state.stageDocuments.find((d) => d.sourceId === doc.id);
   const forwardedStage =
     forwarded && state.stages.find((s) => s.id === forwarded.stageId);
@@ -1434,8 +1412,8 @@ function DocumentPanel({
             </strong>
             <p>
               {doc.sourceId
-                ? "Menunggu Kepala PD. Bupati mengembalikan dokumen ini. Kepala PD memperbaiki Rancangan Akhir; setelah diverifikasi ulang Bappeda, dokumen ini diajukan kembali kepada Bupati secara otomatis."
-                : "Menunggu Bupati. Rancangan Akhir telah diverifikasi Bappeda. Bupati menetapkannya melalui Keputusan Bupati pada langkah Penetapan Renja PD, atau mengembalikannya kepada Kepala PD."}
+                ? "Menunggu Kepala PD. Bupati mengembalikan dokumen ini. Kepala PD memperbaiki Rancangan Akhir; setelah diverifikasi ulang Bapperida, dokumen ini diajukan kembali kepada Bupati secara otomatis."
+                : "Menunggu Bupati. Rancangan Akhir telah diverifikasi Bapperida. Bupati menetapkannya melalui Keputusan Bupati pada langkah Penetapan Renja PD, atau mengembalikannya kepada Kepala PD."}
             </p>
             {doc.sourceId
               ? source &&
@@ -1483,7 +1461,7 @@ function DocumentPanel({
             Berkas {sourceStage ? documentName(sourceStage) : source.title}
           </h3>
           <p className="muted">
-            Diunggah Kepala PD dan diverifikasi Bappeda: {source.title}
+            Kepala PD mengunggah dan Bapperida memverifikasi dokumen {source.title}
           </p>
           <EvidenceFiles
             files={source.evidence}

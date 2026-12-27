@@ -35,8 +35,8 @@ const roleLabels: Record<Exclude<Role, Reviewer["role"]>, string> = {
   "Kepala OPD": "Kepala Perangkat Daerah",
   "Operator OPD": "Operator PD / Tim Penyusun Renja",
   "Inspektorat/APIP": "Inspektorat (APIP)",
-  Bappeda: "Bappeda",
-  "BPKAD/TAPD": "BPKAD / TAPD",
+  Bappeda: "Bapperida",
+  "BPKAD/TAPD": "Badan Keuangan / TAPD",
   "Tim Penyusun Renja": "Tim Penyusun Renja PD",
 };
 export function roleLabel(role: string) {
@@ -44,14 +44,38 @@ export function roleLabel(role: string) {
   return reviewer ? `${role} · ${reviewer.title}` : roleLabels[role as keyof typeof roleLabels] ?? role;
 }
 
+export const responsibilities: Record<string, string> = {
+  "Pimpinan Daerah":
+    "Menerbitkan SE Penyusunan Renja; membuka Rancangan Akhir Renja PD yang diajukan Bapperida dan menetapkannya melalui Keputusan Bupati; menetapkan dokumen daerah (Perbup, Kepbup); serta memutuskan penghargaan dan sanksi.",
+  "Sekretaris Daerah":
+    "Memantau seluruh perangkat daerah, menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit, serta melihat hasil evaluasi, penghargaan, dan sanksi.",
+  "Admin KSKK":
+    "Administrator sistem. Dapat bertindak untuk semua peran; setiap tindakan tercatat atas nama akun Anda.",
+  ...Object.fromEntries(reviewers.map((r) => [
+    r.role, `${r.office} memeriksa bukti, mengembalikan atau memverifikasi catatan, dan menilai dimensi ${r.title} untuk seluruh perangkat daerah.`,
+  ])),
+  Bappeda:
+    "Memverifikasi Rancangan Akhir Renja PD terhadap RKPD lalu mengajukannya kepada Bupati untuk ditetapkan; menyusun RKPD, Pokir, LAKIP, LPPD, dan LKPJ.",
+  "BPKAD/TAPD":
+    "Memimpin SSH, KUA-PPAS, pembahasan RKA, DPA, rekonsiliasi, dan konsolidasi LKPD.",
+  "Inspektorat/APIP":
+    "Mereviu RKA, RUP, HPS, LAKIP, dan LPPD; mengelola temuan dan tindak lanjut LHP.",
+  "Kepala OPD":
+    "Membentuk Tim Penyusun Renja PD (mengunggah dan menetapkan SK Tim), menetapkan Rancangan Awal Renja PD, mengunggah Rancangan Akhir setelah Forum Konsultasi Publik & Musrenbang, menetapkan dokumen internal PD lain, mengirim Laporan KSKK PD, dan memastikan tindak lanjut peringatan.",
+  "Operator OPD":
+    "Sebagai Tim Penyusun Renja PD, menyusun dan mengajukan Rancangan Awal Renja PD kepada Kepala PD. Juga menyusun dokumen tahapan lain, mengisi progres dan bukti dukung, serta menindaklanjuti peringatan PD Anda.",
+  "Tim Penyusun Renja":
+    "Anggota tambahan Tim Penyusun Renja PD: menyusun Rancangan Awal Renja PD berpedoman pada Renstra PD setelah SK Tim Penyusun ditetapkan, lalu mengajukannya kepada Kepala PD untuk ditetapkan.",
+};
+
 export const stageRoleLabels: Record<StageRole, string> = {
   BUPATI: "Bupati",
   SEKDA: "Sekda",
   TIM: "Administrator Sistem",
   ...Object.fromEntries(reviewers.map((r) => [r.code, `${r.office} (${r.code})`])) as Record<Reviewer["code"], string>,
   TIM_RENJA: "Tim Penyusun Renja",
-  BAPPEDA: "Bappeda",
-  BPKAD: "BPKAD/TAPD",
+  BAPPEDA: "Bapperida",
+  BPKAD: "Badan Keuangan / TAPD",
   APIP: "Inspektorat",
   OPD: "Perangkat Daerah",
   KEPALA_OPD: "Kepala PD",
@@ -120,7 +144,7 @@ export const renjaSteps: readonly RenjaStep[] = [
     activity:
       "Pembahasan Rancangan Awal Renja bersama Forum Konsultasi Publik dan Musrenbang RKPD",
     output: "Rancangan Akhir Renja PD",
-    pic: "Bappeda / Kepala PD",
+    pic: "Bapperida / Kepala PD",
     alongside: "Musrenbang RKPD",
   },
   {

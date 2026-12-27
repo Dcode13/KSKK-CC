@@ -1,5 +1,4 @@
 import type seed from "@/components/sites/kskk/seed.json";
-import type organizations from "@/components/sites/kskk/opd.json";
 import { reviewers, type Reviewer } from "@/lib/kskk/reviewers";
 
 export const roles = [
@@ -170,6 +169,60 @@ export type InstrumentStep = Versioned & {
   dueDay: number | null;
   active: boolean;
 };
+/** Tanggal pada Isian Awal yang menjadi dasar tanggal batas. */
+export type DueInput = "pelantikan" | "pemenang" | "kontrak" | "spmk" | "selesai" | "lhp";
+/**
+ * Aturan tanggal batas. date: tanggal di tahun pengisian. days, months, workdays: dihitung dari tanggal `from`;
+ * `plus` menambahkan masa pemeliharaan dalam hari. share: `from` ditambah `percent` persen jarak ke `to`, dibulatkan.
+ */
+export type DueRule =
+  | { kind: "date"; month: number; day: number }
+  | { kind: "days"; from: DueInput; days: number; plus?: "pemeliharaan" }
+  | { kind: "months"; from: DueInput; months: number }
+  | { kind: "workdays"; from: DueInput; days: number }
+  | { kind: "share"; from: DueInput; to: DueInput; percent: number };
+/** Satu baris tabel instrument_stages. */
+export type InstrumentStage = Versioned & {
+  id: string;
+  stepId: string;
+  position: number;
+  no: string;
+  name: string;
+  output: string;
+  /** Teks batas waktu, untuk tahap yang tanggalnya tidak dapat dihitung. */
+  deadline: string;
+  dueRule: DueRule | null;
+  /** Tanggal usulan, belum ada di dokumen resmi (huruf miring cokelat di Excel). */
+  proposedDate: boolean;
+  responsible: string;
+  basis: string;
+  /** Tahap hasil akhir yang dinilai, satu per langkah. */
+  final: boolean;
+  /** Tahap bertanda "bila": bila tidak terjadi, tanggal tetap diisi dan Kendala ditulis "Tidak ada". */
+  conditional: boolean;
+  teamNote: string;
+};
+/**
+ * Isian satu tahap (tabel instrument_stage_entries): tanggal selesai, bukti, dan kendala untuk satu tahun kerja, unit,
+ * dan objek. Hanya tahap hasil akhir yang berstatus dan diperiksa pemeriksa dimensi.
+ */
+export type InstrumentStageEntry = Versioned & {
+  id: string;
+  stageId: string;
+  stepId: string;
+  year: string;
+  opdId: string | null;
+  object: string;
+  completedOn: string;
+  /** Bukti: nama atau nomor dokumen; wajib pada tahap hasil akhir. */
+  document: string;
+  /** Kendala. */
+  obstacle: string;
+  status: "Dilaporkan" | "Dikembalikan" | "Terverifikasi" | null;
+  reviewNote: string;
+  verifiedAt?: string | null;
+  history: HistoryEntry[];
+};
 export type InstrumentRecord = Versioned & {
   id: string;
   stepId: string;
@@ -255,7 +308,16 @@ export type Settings = Versioned & {
 };
 export type Activity = Omit<(typeof seed.activities)[number], "evidence"> &
   Versioned & { evidence: Evidence[] };
-export type Organization = (typeof organizations)[number];
+export type Organization = {
+  id: string;
+  sotkNo?: number | null;
+  type?: string | null;
+  name: string;
+  short: string;
+  head: string;
+  budget: number;
+  scores: number[];
+};
 export type SectionRow = Versioned & {
   id: string;
   module: string;
@@ -296,6 +358,9 @@ export type AppState = {
   villages: Village[];
   villageProgress: VillageProgress[];
   instrumentSteps: InstrumentStep[];
+  /** Tahapan kerja setiap langkah (tabel instrument_stages), hanya dibaca. */
+  instrumentStages: InstrumentStage[];
+  instrumentStageEntries: InstrumentStageEntry[];
   instrumentRecords: InstrumentRecord[];
   instrumentScores: InstrumentScore[];
 };
@@ -327,6 +392,8 @@ export function emptyState(): AppState {
     villages: [],
     villageProgress: [],
     instrumentSteps: [],
+    instrumentStages: [],
+    instrumentStageEntries: [],
     instrumentRecords: [],
     instrumentScores: [],
     settings: { ...defaultSettings },

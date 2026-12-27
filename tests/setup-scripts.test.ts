@@ -96,7 +96,7 @@ test("Tim Penyusun script binds accounts to their PD and never overwrites an act
     assert.deepEqual(
       result.rows.map((r) => [r.perangkat_daerah, r.email]),
       [
-        ["Dinas Kesehatan", "renja.dinkes@instansi.go.id"],
+        ["Dinas Kesehatan, PPKB dan PPPA", "renja.dinkes@instansi.go.id"],
         ["Dinas PUPR", "renja.pupr@instansi.go.id"],
         ["Dinas PUPR", "renja2.pupr@instansi.go.id"],
       ],

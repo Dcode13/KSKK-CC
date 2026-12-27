@@ -538,7 +538,7 @@ export function RkpdProgress() {
     <StageTrack
       icon={ScrollText}
       title="Tahapan RKPD"
-      note="Disusun Bappeda dan ditetapkan Bupati melalui Peraturan Bupati."
+      note="Disusun Bapperida dan ditetapkan Bupati melalui Peraturan Bupati."
       steps={["sk-tim-rkpd", "rancangan-rkpd", "pokir-dprd", "musrenbang-rkpd", "perbup-rkpd"].map(
         (id) => ({ id }),
       )}

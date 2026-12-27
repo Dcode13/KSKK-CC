@@ -39,29 +39,29 @@ export const flowPages: readonly FlowPage[] = [
           {
             id: "rpjmd-tim",
             activity:
-              "Bupati membentuk tim penyusun yang dikoordinir Bappeda, melibatkan perwakilan OPD dan Tim Penyusun Visi Misi KDH",
-            pic: "Bupati / Bappeda",
+              "Bupati membentuk tim penyusun yang dikoordinir Bapperida, melibatkan perwakilan OPD dan Tim Penyusun Visi Misi KDH",
+            pic: "Bupati / Bapperida",
             document: "SK Tim Penyusun RPJMD",
           },
           {
             id: "rpjmd-rancangan-awal",
             activity:
               "Memuat tujuan, sasaran, strategi, arah kebijakan, program, kerangka pendanaan, indikator kinerja daerah, sinkronisasi dengan nasional dan provinsi",
-            pic: "Bappeda",
+            pic: "Bapperida",
             document: "Rancangan Awal RPJMD",
           },
           {
             id: "rpjmd-penyempurnaan",
             activity:
               "Berdasarkan hasil evaluasi Gubernur, penyelarasan dan penyempurnaan Rancangan RPJMD",
-            pic: "Bappeda / Tim Penyusun",
+            pic: "Bapperida / Tim Penyusun",
             document: "Rancangan RPJMD",
           },
           {
             id: "rpjmd-musrenbang",
             activity:
               "Memperoleh masukan dari pemangku kepentingan atas rancangan RPJMD",
-            pic: "Bappeda / Tim Penyusun",
+            pic: "Bapperida / Tim Penyusun",
             document: "Berita Acara Musrenbang RPJMD",
           },
           {
@@ -96,7 +96,7 @@ export const flowPages: readonly FlowPage[] = [
             id: "renstra-tim",
             activity:
               "Pembentukan tim penyusun, orientasi penyusunan Renstra, penyusunan agenda kerja, penyiapan data dan informasi",
-            pic: "Kepala PD / Bappeda",
+            pic: "Kepala PD / Bapperida",
             document: "SK Tim Penyusun Renstra",
           },
           {
@@ -123,7 +123,7 @@ export const flowPages: readonly FlowPage[] = [
             id: "renstra-forum",
             activity:
               "Pembahasan rancangan Renstra untuk sinkronisasi program antar PD dan penyelarasan dengan prioritas pembangunan",
-            pic: "Bappeda / Kepala PD",
+            pic: "Bapperida / Kepala PD",
             document: "Hasil Kesepakatan Forum PD Renstra",
           },
           {
@@ -136,9 +136,9 @@ export const flowPages: readonly FlowPage[] = [
           {
             id: "renstra-verifikasi",
             activity:
-              "Memastikan keselarasan dengan RPJMD. Bappeda memberikan rekomendasi perbaikan jika perlu",
-            pic: "Bappeda",
-            document: "Rancangan Akhir Renstra untuk verifikasi Bappeda",
+              "Memastikan keselarasan dengan RPJMD. Bapperida memberikan rekomendasi perbaikan jika perlu",
+            pic: "Bapperida",
+            document: "Rancangan Akhir Renstra untuk verifikasi Bapperida",
           },
           {
             id: "renstra-reviu",
@@ -250,7 +250,7 @@ export const flowPages: readonly FlowPage[] = [
     id: "data-sektoral",
     title: "Data Sektoral",
     description:
-      "Pengumpulan data sektoral perangkat daerah: rencana dan metadata, pengumpulan, verifikasi, rekonsiliasi, sampai dataset final diserahkan ke Bappeda dan Kominfo.",
+      "Pengumpulan data sektoral perangkat daerah: rencana dan metadata, pengumpulan, verifikasi, rekonsiliasi, sampai dataset final diserahkan ke Bapperida dan Kominfo.",
     flows: [
       {
         title: "Pengumpulan Data Sektoral",
@@ -302,8 +302,8 @@ export const flowPages: readonly FlowPage[] = [
           {
             id: "data-sektoral-pelaporan",
             activity:
-              "Data diserahkan ke Bappeda dan Dinas Kominfo untuk dipublikasikan melalui sistem informasi/portal data daerah",
-            pic: "Kepala PD / Bappeda / Kominfo",
+              "Data diserahkan ke Bapperida dan Dinas Kominfo untuk dipublikasikan melalui sistem informasi/portal data daerah",
+            pic: "Kepala PD / Bapperida / Kominfo",
             document: "Data Sektoral untuk publikasi",
           },
         ],

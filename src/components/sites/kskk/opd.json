@@ -1,7 +1,9 @@
 [
   {
     "id": "pupr",
-    "name": "Dinas Pekerjaan Umum dan Penataan Ruang",
+    "sotkNo": 6,
+    "type": "A",
+    "name": "Dinas Pekerjaan Umum, Penataan Ruang, Perumahan Rakyat, Kawasan Permukiman dan Pertanahan",
     "short": "Dinas PUPR",
     "head": "Ir. Ahmad Pratama, M.T.",
     "budget": 380000000000,
@@ -14,6 +16,8 @@
   },
   {
     "id": "pendidikan",
+    "sotkNo": 4,
+    "type": "A",
     "name": "Dinas Pendidikan dan Kebudayaan",
     "short": "Dinas Pendidikan",
     "head": "Dr. Siti Rahmawati, M.Pd.",
@@ -27,8 +31,10 @@
   },
   {
     "id": "kesehatan",
-    "name": "Dinas Kesehatan",
-    "short": "Dinas Kesehatan",
+    "sotkNo": 5,
+    "type": "A",
+    "name": "Dinas Kesehatan, Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak",
+    "short": "Dinas Kesehatan, PPKB dan PPPA",
     "head": "dr. Andi Wijaya, M.Kes.",
     "budget": 260000000000,
     "scores": [
@@ -40,8 +46,10 @@
   },
   {
     "id": "perhubungan",
-    "name": "Dinas Perhubungan",
-    "short": "Dinas Perhubungan",
+    "sotkNo": 12,
+    "type": "A",
+    "name": "Dinas Lingkungan Hidup, Perikanan dan Perhubungan",
+    "short": "Dinas LH, Perikanan dan Perhubungan",
     "head": "Budi Santoso, S.T.",
     "budget": 130000000000,
     "scores": [
@@ -53,8 +61,10 @@
   },
   {
     "id": "bappeda",
-    "name": "Badan Perencanaan Pembangunan Daerah",
-    "short": "Bappeda",
+    "sotkNo": 18,
+    "type": "A",
+    "name": "Badan Perencanaan, Pembangunan, Riset dan Inovasi Daerah",
+    "short": "Bapperida",
     "head": "Dr. Hendra Saputra, M.Si.",
     "budget": 90000000000,
     "scores": [
@@ -66,8 +76,10 @@
   },
   {
     "id": "bpkad",
-    "name": "Badan Pengelolaan Keuangan dan Aset Daerah",
-    "short": "BPKAD",
+    "sotkNo": 19,
+    "type": "A",
+    "name": "Badan Keuangan",
+    "short": "Badan Keuangan",
     "head": "Rina Lestari, S.E., M.Ak.",
     "budget": 100000000000,
     "scores": [
@@ -79,7 +91,9 @@
   },
   {
     "id": "inspektorat",
-    "name": "Inspektorat Daerah",
+    "sotkNo": 3,
+    "type": "B",
+    "name": "Inspektorat",
     "short": "Inspektorat",
     "head": "Drs. Yusuf Ibrahim, M.Si.",
     "budget": 60000000000,
@@ -92,6 +106,8 @@
   },
   {
     "id": "kominfo",
+    "sotkNo": 16,
+    "type": "B",
     "name": "Dinas Komunikasi dan Informatika",
     "short": "Dinas Kominfo",
     "head": "Fajar Hidayat, S.Kom., M.T.",
@@ -101,6 +117,216 @@
       92,
       86,
       94
+    ]
+  },
+  {
+    "id": "setda",
+    "sotkNo": 1,
+    "type": "B",
+    "name": "Sekretariat Daerah",
+    "short": "Setda",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "setwan",
+    "sotkNo": 2,
+    "type": "C",
+    "name": "Sekretariat DPRD",
+    "short": "Sekretariat DPRD",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "satpolpp",
+    "sotkNo": 7,
+    "type": "B",
+    "name": "Dinas Satuan Polisi Pamong Praja",
+    "short": "Satpol PP",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "sosial",
+    "sotkNo": 8,
+    "type": "A",
+    "name": "Dinas Sosial, Pemberdayaan Masyarakat dan Desa",
+    "short": "Dinas Sosial dan PMD",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "dukcapil",
+    "sotkNo": 9,
+    "type": "B",
+    "name": "Dinas Kependudukan dan Pencatatan Sipil",
+    "short": "Dukcapil",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "arsip",
+    "sotkNo": 10,
+    "type": "C",
+    "name": "Dinas Kearsipan dan Perpustakaan",
+    "short": "Dinas Kearsipan dan Perpustakaan",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "poraparekraf",
+    "sotkNo": 11,
+    "type": "A",
+    "name": "Dinas Kepemudaan, Olahraga, Pariwisata dan Ekonomi Kreatif",
+    "short": "Dinas Pora dan Parekraf",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "pertanian",
+    "sotkNo": 13,
+    "type": "A",
+    "name": "Dinas Pertanian dan Ketahanan Pangan",
+    "short": "Dinas Pertanian dan Ketahanan Pangan",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "transnaker",
+    "sotkNo": 14,
+    "type": "B",
+    "name": "Dinas Transmigrasi dan Tenaga Kerja",
+    "short": "Dinas Transmigrasi dan Tenaga Kerja",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "perindagkop",
+    "sotkNo": 15,
+    "type": "B",
+    "name": "Dinas Perdagangan, Perindustrian, Koperasi dan Usaha Kecil Menengah",
+    "short": "Dinas Perindagkop dan UKM",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "dpmptsp",
+    "sotkNo": 17,
+    "type": "B",
+    "name": "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
+    "short": "DPMPTSP",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "bkpsdm",
+    "sotkNo": 20,
+    "type": "C",
+    "name": "Badan Kepegawaian dan Pengembangan Sumber Daya Manusia",
+    "short": "BKPSDM",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "kesbangpol",
+    "sotkNo": 21,
+    "type": "B",
+    "name": "Badan Kesatuan Bangsa dan Politik",
+    "short": "Badan Kesbangpol",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "bpbd",
+    "sotkNo": 22,
+    "type": "A",
+    "name": "Badan Penanggulangan Bencana Daerah",
+    "short": "BPBD",
+    "head": "",
+    "budget": 0,
+    "scores": [
+      0,
+      0,
+      0,
+      0
     ]
   }
 ]

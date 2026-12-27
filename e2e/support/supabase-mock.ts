@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import seed from "../../src/components/sites/kskk/seed.json";
 import instrument from "../../src/lib/kskk/monev-steps.json";
+import tahapan from "../../docs/prd/monev-kskk/tahapan-kskk-2027.json";
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
@@ -30,6 +31,8 @@ export function tables(rows: Partial<Tables>): Tables {
     villages: [],
     village_progress: [],
     instrument_steps: [],
+    instrument_stages: [],
+    instrument_stage_entries: [],
     instrument_records: [],
     instrument_scores: [],
     ...rows,
@@ -72,7 +75,10 @@ export async function mockSupabase(
       });
     }
     if (url.pathname === "/auth/v1/user") return reply(user);
-    if (url.pathname === "/rest/v1/profiles") return reply({ id: actor, active: true, ...profile });
+    if (url.pathname === "/rest/v1/profiles") {
+      const current = { id: actor, active: true, ...profile };
+      return reply(url.searchParams.has("id") ? current : data.profiles ?? [current]);
+    }
     if (url.pathname === "/rest/v1/rpc/kskk_run_ews") return reply(0);
     if (url.pathname === "/rest/v1/rpc/kskk_apply_changes") {
       const { changes } = request.postDataJSON() as { changes: Change[] };
@@ -213,3 +219,30 @@ export const renjaStages = [
     author: "BAPPEDA", approver: "BUPATI", dueMonth: 7, dueDay: 30, prerequisites: ["rancangan-akhir-renja-pd"],
   }),
 ];
+
+/** Baris instrument_stages langkah yang id-nya diawali `prefix`, dari JSON hasil impor Excel (sama dengan migrasinya). */
+export function instrumentStages(prefix: string) {
+  return tahapan.dimensions.flatMap((d) =>
+    d.steps
+      .filter((step) => step.stepId.startsWith(prefix))
+      .flatMap((step) =>
+        step.stages.map((stage, i) => ({
+          id: stage.id,
+          stepId: step.stepId,
+          position: i + 1,
+          no: stage.no,
+          name: stage.name,
+          output: stage.output ?? "",
+          deadline: stage.deadline ?? "",
+          dueRule: stage.dueDate,
+          proposedDate: stage.proposedDate,
+          responsible: stage.responsible ?? "",
+          basis: stage.basis ?? "",
+          final: stage.final,
+          conditional: stage.conditional,
+          teamNote: stage.teamNote ?? "",
+          version: 1,
+        })),
+      ),
+  );
+}

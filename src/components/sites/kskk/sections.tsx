@@ -17,6 +17,7 @@ import {
 import type { SectionRow as Row } from "@/lib/supabase/types";
 import { readsOnly } from "@/lib/kskk/workflow";
 import { statusLabel } from "@/lib/kskk/labels";
+import { SotkDirectory } from "./sotk-directory";
 type Section = { title: string; description: string; category: string };
 type Snapshot = {
   title: string;
@@ -48,6 +49,12 @@ export function AdminSection({
     [status, setStatus] = useState("Semua"),
     [detail, setDetail] = useState<Row | null>(null),
     [adding, setAdding] = useState(false);
+  if (config && ((module === "opd" && ["master-opd", "pengguna"].includes(section)) ||
+    (module === "pengaturan" && ["user-management", "role-hak-akses"].includes(section)))) {
+    return session?.role === "Admin KSKK"
+      ? <SotkDirectory section={section} title={config.title} />
+      : <p role="alert">Halaman ini hanya dapat dibuka oleh Administrator.</p>;
+  }
   if (!config || !snapshot)
     return (
       <PageHeader
@@ -266,7 +273,7 @@ export function AdminSection({
                 description: String(d.get("description")),
                 unit:
                   opd.find((o) => o.id === opdId)?.short ??
-                  "Sekretariat Daerah",
+                  "Tingkat kabupaten",
                 value: String(d.get("value")),
                 period: String(d.get("period")),
                 status: String(d.get("status")),
@@ -295,7 +302,7 @@ export function AdminSection({
                   "Admin KSKK",
                   "Inspektorat/APIP",
                 ].includes(session?.role ?? "") && (
-                  <option value="">Sekretariat Daerah</option>
+                  <option value="">Tingkat kabupaten</option>
                 )}
                 {opd.map((o) => (
                   <option key={o.id} value={o.id}>

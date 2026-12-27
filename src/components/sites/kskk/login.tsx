@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { todayWita } from "@/lib/kskk/workflow";
 import { DemoAccountSelect } from "./demo-account-select";
+import organizations from "./opd.json";
 import { useStore } from "./store";
 
 // Halaman login dibangun statis saat deploy; tahun dibaca di peramban agar tidak tertinggal.
@@ -66,7 +67,7 @@ export function Login({
             </p>
             <div className="login-v3-stats">
               {[
-                ["6", "Peran Pengguna"],
+                [String(organizations.length), "Perangkat Daerah"],
                 ["77", "Submenu Terintegrasi"],
                 ["1", "Pusat Kendali"],
               ].map(([n, label]) => (

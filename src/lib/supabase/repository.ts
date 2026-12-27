@@ -8,6 +8,8 @@ import {
   type EvidenceTarget,
   type InstrumentRecord,
   type InstrumentScore,
+  type InstrumentStage,
+  type InstrumentStageEntry,
   type InstrumentStep,
   type KskkDecision,
   type KskkReport,
@@ -24,7 +26,7 @@ const PAGE_SIZE = 500;
 async function all<T>(table: string, order = "id", dimension?: string): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const query = getSupabase().from(table).select("*");
+    const query = getSupabase().from(table).select(table === "profiles" ? "id,name,role,opdId,active" : "*");
     if (dimension) query.like(table === "instrument_steps" ? "id" : "stepId", dimension + ".%");
     const { data, error } = await query.order(order).range(offset, offset + PAGE_SIZE - 1);
     if (error) throw error;
@@ -32,6 +34,9 @@ async function all<T>(table: string, order = "id", dimension?: string): Promise<
     if (data.length < PAGE_SIZE) return rows;
   }
 }
+/** RLS membatasi daftar profil lengkap ke Administrator. */
+export const loadProfiles = () => all<Profile>("profiles");
+
 export function errorMessage(error: unknown) {
   const e = error as { code?: string; message?: string };
   if (e.code === "42501")
@@ -113,6 +118,8 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     villages,
     villageProgress,
     instrumentSteps,
+    instrumentStages,
+    instrumentStageEntries,
     instrumentRecords,
     instrumentScores,
   ] = await Promise.all([
@@ -135,6 +142,8 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     all<Village>("villages"),
     all<VillageProgress>("village_progress"),
     all<InstrumentStep>("instrument_steps", "id", dimension),
+    all<InstrumentStage>("instrument_stages", "id", dimension),
+    all<InstrumentStageEntry>("instrument_stage_entries", "id", dimension),
     all<InstrumentRecord>("instrument_records", "id", dimension),
     all<InstrumentScore>("instrument_scores", "id", dimension),
   ]);
@@ -186,6 +195,9 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
       evidence: files("villageProgressId", p.id),
     })),
     instrumentSteps,
+    // Hanya dibaca: belum ada di stateChanges, sehingga tidak pernah ikut disimpan.
+    instrumentStages,
+    instrumentStageEntries,
     instrumentRecords: instrumentRecords.map((r) => ({
       ...r,
       evidence: files("instrumentRecordId", r.id),
@@ -238,6 +250,7 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["instrumentSteps", "instrument_steps"],
     ["instrumentRecords", "instrument_records"],
     ["instrumentScores", "instrument_scores"],
+    ["instrumentStageEntries", "instrument_stage_entries"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]

@@ -91,3 +91,39 @@ test("pintasan dan pencarian menu pemeriksa terbatas pada pekerjaannya", async (
   await expect(page).toHaveURL("/kotak-masuk?tab=unggahan");
   expect(errors).toEqual([]);
 });
+
+test("administrator sees actual SOTK assignments, including unfilled positions and inactive users", async ({ page }) => {
+  const email = "admin@example.test";
+  const { saved, errors } = await mockSupabase(page, {
+    email,
+    profile: { name: "Administrator Sistem", role: "Admin KSKK", opdId: null },
+    data: tables({
+      opd: organizations,
+      profiles: [
+        { id: "1", name: "Kepala BPBD", role: "Kepala OPD", opdId: "bpbd", active: true },
+        { id: "2", name: "Petugas BPBD", role: "Operator OPD", opdId: "bpbd", active: false },
+        { id: "3", name: "Operator Setda", role: "Operator OPD", opdId: "setda", active: true },
+      ],
+    }),
+  });
+  await signIn(page, email);
+  await page.goto("/opd?section=master-opd");
+  const rows = page.getByRole("table").locator("tbody tr");
+  await expect(rows).toHaveCount(22);
+  await expect(rows.first()).toContainText("Sekretariat Daerah");
+  await expect(rows.first()).toContainText("Operator Setda");
+  await expect(rows.last().locator("td")).toHaveText([
+    "22", "Badan Penanggulangan Bencana Daerah", "A", "Kepala BPBD", "Belum ditugaskan",
+  ]);
+  await page.getByLabel("Cari Data Induk Perangkat Daerah").fill("perikanan");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Dinas Lingkungan Hidup, Perikanan dan Perhubungan");
+
+  await page.goto("/pengaturan?section=role-hak-akses");
+  await expect(rows.filter({ hasText: "Operator PD / Tim Penyusun Renja" }).locator("td").nth(1)).toHaveText("1");
+  await page.goto("/pengaturan?section=user-management");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({ hasText: "Petugas BPBD" })).toContainText("Nonaktif");
+  expect(saved).toEqual([]);
+  expect(errors).toEqual([]);
+});

@@ -20,7 +20,21 @@ declare
     'bappeda',     jsonb_build_array(),
     'bpkad',       jsonb_build_array(),
     'inspektorat', jsonb_build_array(),
-    'kominfo',     jsonb_build_array()
+    'kominfo',     jsonb_build_array(),
+    'setda',         jsonb_build_array(),
+    'setwan',        jsonb_build_array(),
+    'satpolpp',      jsonb_build_array(),
+    'sosial',        jsonb_build_array(),
+    'dukcapil',      jsonb_build_array(),
+    'arsip',         jsonb_build_array(),
+    'poraparekraf',  jsonb_build_array(),
+    'pertanian',     jsonb_build_array(),
+    'transnaker',    jsonb_build_array(),
+    'perindagkop',   jsonb_build_array(),
+    'dpmptsp',       jsonb_build_array(),
+    'bkpsdm',        jsonb_build_array(),
+    'kesbangpol',    jsonb_build_array(),
+    'bpbd',          jsonb_build_array()
   );
   r record;
   p public.profiles;

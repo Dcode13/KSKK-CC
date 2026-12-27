@@ -11,6 +11,7 @@ import { KPIs, PageHeader, Status, Table } from "./shared";
 import { InaugurationNotice, StageState } from "./planning";
 import { InstrumentModal, InstrumentState, InstrumentStepForm } from "./instrument";
 import { OverviewModal, StageModal, VillageAggregate, countdown } from "./workflow";
+import { StageList, StagesToggle } from "./tahapan";
 import {
   cycleLabel,
   instrumentSummary,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/kskk/workflow";
 import { instrumentDeadline, stageRecord, type StageRecord } from "@/lib/kskk/monev";
 import { indicatorBook, type Indicator } from "@/lib/kskk/monev-score";
+import { stagesByStep, type DueInputs, type InstrumentStage } from "@/lib/kskk/tahapan";
 import {
   findGroup,
   handledAt,
@@ -43,6 +45,8 @@ type Row = {
   entry: InstrumentSummary | null;
   /** Skor pemeriksa dimensi; kosong pada ringkasan seluruh PD karena skor langkah PD ditetapkan per PD. */
   indicator: Indicator | undefined;
+  /** Tahapan kerja langkah ini dari tabel instrument_stages. */
+  stages: InstrumentStage[];
 };
 const recordedBy = ({ records, entry }: Row) => [...records, ...(entry ? [entry] : [])];
 const done = (row: Row) => recordedBy(row).length > 0 && recordedBy(row).every((r) => r.done);
@@ -83,6 +87,9 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const admin = session.role === "Admin KSKK";
   const master = (stepId: string | null) => state.instrumentSteps.find((s) => s.id === stepId);
   const book = indicatorBook(state, steps);
+  const tahapan = stagesByStep(state.instrumentStages);
+  // Tanggal batas tahapan: tanggal tetap di tahun kerja, atau dihitung dari tanggal pelantikan di Pengaturan.
+  const inputs: DueInputs = { tahun: Number(work), pelantikan: state.settings.inaugurationDate };
   const indicators = new Map(
     [...book(null), ...(unit ? book(unit) : [])].map((i) => [i.step.id, i]),
   );
@@ -98,6 +105,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
         module: handledAt[source.id],
         entry: own ? instrumentSummary(state, session, own, unit, today) : null,
         indicator: indicators.get(source.id),
+        stages: tahapan.get(source.id) ?? [],
       },
     ];
   });
@@ -229,6 +237,7 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
                 <StepRow
                   row={row}
                   work={work}
+                  inputs={inputs}
                   onOpen={setOpen}
                   onShow={show}
                   onEntry={setEntryId}
@@ -329,8 +338,9 @@ const partOf = (
 ) => parts?.findLast((part) => part.from <= stepId);
 
 function StepRow({
-  row: { step, records, parent, module, entry, indicator },
+  row: { step, records, parent, module, entry, indicator, stages },
   work,
+  inputs,
   onOpen,
   onShow,
   onEntry,
@@ -338,6 +348,7 @@ function StepRow({
 }: {
   row: Row;
   work: string;
+  inputs: DueInputs;
   onOpen: (slot: Slot) => void;
   onShow: (record: StageRecord) => void;
   onEntry: (stepId: string) => void;
@@ -349,90 +360,108 @@ function StepRow({
     : records.length
       ? null
       : instrumentDeadline(step.deadline, work);
+  const [expanded, setExpanded] = useState(false);
   return (
-    <tr>
-      <td>{step.no || "—"}</td>
-      <td className="text">
-        <strong>{step.name}</strong>
-        <small>{step.id}</small>
-      </td>
-      <td className="text">{step.variable}</td>
-      <td className="text">{step.evidence}</td>
-      <td className="text">
-        {step.deadline ? unbroken(step.deadline) : <Status value="Perlu konfirmasi" />}
-        {due && (
-          <small>
-            {date(due.date)} · TA {due.year}
-          </small>
-        )}
-        {entry?.deadline &&
-          (entry.reported < entry.slots.length ? (
-            <div>{countdown({ days: entry.days, late: entry.late, status: "Belum dimulai" })}</div>
-          ) : (
-            <div>
-              <span className={`countdown ${entry.late ? "late" : "safe"}`}>
-                {entry.late ? "Lewat tenggat" : "Tepat waktu"}
-              </span>
+    <>
+      <tr>
+        <td>{step.no || "—"}</td>
+        <td className="text">
+          <strong>{step.name}</strong>
+          <small>{step.id}</small>
+          {stages.length > 0 && (
+            <StagesToggle
+              stepId={step.id}
+              count={stages.length}
+              open={expanded}
+              onToggle={() => setExpanded(!expanded)}
+            />
+          )}
+        </td>
+        <td className="text">{step.variable}</td>
+        <td className="text">{step.evidence}</td>
+        <td className="text">
+          {step.deadline ? unbroken(step.deadline) : <Status value="Perlu konfirmasi" />}
+          {due && (
+            <small>
+              {date(due.date)} · TA {due.year}
+            </small>
+          )}
+          {entry?.deadline &&
+            (entry.reported < entry.slots.length ? (
+              <div>{countdown({ days: entry.days, late: entry.late, status: "Belum dimulai" })}</div>
+            ) : (
+              <div>
+                <span className={`countdown ${entry.late ? "late" : "safe"}`}>
+                  {entry.late ? "Lewat tenggat" : "Tepat waktu"}
+                </span>
+              </div>
+            ))}
+          {records.map(
+            (r) =>
+              r.deadline && (
+                <RecordDeadline
+                  key={r.stage.id}
+                  record={r}
+                  name={records.length > 1 ? r.stage.name : step.deadline ? "" : "Kalender KSKK"}
+                />
+              ),
+          )}
+        </td>
+        <td className="text">{step.target || <Status value="Perlu konfirmasi" />}</td>
+        <td>
+          {records.map((r) => (
+            <div className="monev-record" key={r.stage.id}>
+              {records.length > 1 && <b>{r.stage.name}</b>}
+              <RecordState record={r} onOpen={onOpen} onShow={onShow} />
             </div>
           ))}
-        {records.map(
-          (r) =>
-            r.deadline && (
-              <RecordDeadline
-                key={r.stage.id}
-                record={r}
-                name={records.length > 1 ? r.stage.name : step.deadline ? "" : "Kalender KSKK"}
-              />
-            ),
-        )}
-      </td>
-      <td className="text">{step.target || <Status value="Perlu konfirmasi" />}</td>
-      <td>
-        {records.map((r) => (
-          <div className="monev-record" key={r.stage.id}>
-            {records.length > 1 && <b>{r.stage.name}</b>}
-            <RecordState record={r} onOpen={onOpen} onShow={onShow} />
-          </div>
-        ))}
-        {parent && (
-          <>
-            <small>Dicatat bersama tahapan {parent.stage.name}</small>
-            <div className="planning-action">
-              <button className="text-btn" onClick={() => onShow(parent)}>
-                Buka tahapan
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          </>
-        )}
-        {module && (
-          <>
-            <small>Dicatat di {pageLabel(module)}</small>
-            <div className="planning-action">
-              <Link className="text-btn" href={module}>
-                Buka halaman
-                <ChevronRight size={13} />
-              </Link>
-            </div>
-          </>
-        )}
-        {entry && !entry.step.active && <Status value="Tidak digunakan" />}
-        {entry && (
-          <InstrumentState
-            summary={entry}
-            onOpen={() => onEntry(step.id)}
-            onEdit={() => onEdit(step.id)}
-          />
-        )}
-        {indicator && indicator.status !== "Belum Dinilai" && (
-          <small className="monev-score">
-            {indicator.status === "Tidak Berlaku"
-              ? "Tidak berlaku menurut pemeriksa dimensi"
-              : `Skor kecepatan ${scoreText(indicator.speed)} · ketepatan ${scoreText(indicator.accuracy)}`}
-          </small>
-        )}
-      </td>
-    </tr>
+          {parent && (
+            <>
+              <small>Dicatat bersama tahapan {parent.stage.name}</small>
+              <div className="planning-action">
+                <button className="text-btn" onClick={() => onShow(parent)}>
+                  Buka tahapan
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </>
+          )}
+          {module && (
+            <>
+              <small>Dicatat di {pageLabel(module)}</small>
+              <div className="planning-action">
+                <Link className="text-btn" href={module}>
+                  Buka halaman
+                  <ChevronRight size={13} />
+                </Link>
+              </div>
+            </>
+          )}
+          {entry && !entry.step.active && <Status value="Tidak digunakan" />}
+          {entry && (
+            <InstrumentState
+              summary={entry}
+              onOpen={() => onEntry(step.id)}
+              onEdit={() => onEdit(step.id)}
+            />
+          )}
+          {indicator && indicator.status !== "Belum Dinilai" && (
+            <small className="monev-score">
+              {indicator.status === "Tidak Berlaku"
+                ? "Tidak berlaku menurut pemeriksa dimensi"
+                : `Skor kecepatan ${scoreText(indicator.speed)} · ketepatan ${scoreText(indicator.accuracy)}`}
+            </small>
+          )}
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="monev-stages">
+          <td colSpan={7}>
+            <StageList stepId={step.id} stages={stages} inputs={inputs} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
