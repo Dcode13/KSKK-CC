@@ -57,23 +57,25 @@ test("assigning PD roles is atomic and refuses to take over an active account", 
   }
 });
 
-test("akun demo: satu akun per pejabat, dan pemeriksa tampil dengan nama jabatannya", (t) => {
+test("akun demo: pemeriksa terpisah dari Kepala PD dan tampil dengan nomor Monev serta jabatannya", (t) => {
   t.mock.property(process, "env", { ...process.env, NEXT_PUBLIC_DEMO_LOGIN_SUFFIX: "" });
   assert.equal(demoLogin(), undefined);
   process.env.NEXT_PUBLIC_DEMO_LOGIN_SUFFIX = "akhiran";
   const groups = demoLogin()!.groups;
-  assert.deepEqual(groups.map((g) => g.accounts.length), [6, 7, 18, 22]);
+  assert.deepEqual(groups.map((g) => g.accounts.length), [6, 9, 22, 22]);
   const all = groups.flatMap((g) => g.accounts);
-  assert.equal(new Set(all.map((a) => a.username)).size, 53);
-  assert.equal(new Set(all.map((a) => a.label)).size, 53);
+  assert.equal(new Set(all.map((a) => a.username)).size, 59);
+  assert.equal(new Set(all.map((a) => a.label)).size, 59);
   assert.deepEqual(groups[1].accounts.map((a) => [a.label, a.username]), [
-    ["Monev 1 & 9 · Kepala Bapperida", "kepala.bappeda"], ["Monev 2 & 6 · Kepala Badan Keuangan", "kepala.bpkad"], ["Monev 3 · Kabag PBJ", "kabanpbj"],
-    ["Monev 4 · Asisten Pemerintahan dan Kesra", "asistenkesra"], ["Monev 5 · Kepala BKPSDM", "kepala.bkpsdm"],
-    ["Monev 7 · Asisten Administrasi dan Umum", "asistenumum"], ["Monev 8 · Inspektur Daerah", "kepala.inspektorat"],
+    ["Monev 1 · Kepala Bapperida", "bappedaperencanaan"], ["Monev 2 · Kepala Badan Keuangan", "keuangananggaran"],
+    ["Monev 3 · Kabag PBJ", "kabanpbj"], ["Monev 4 · Asisten Pemerintahan dan Kesra", "asistenkesra"],
+    ["Monev 5 · Kepala BKPSDM", "kepalabkpp"], ["Monev 6 · Kepala Badan Keuangan", "keuanganbmd"],
+    ["Monev 7 · Asisten Administrasi dan Umum", "asistenumum"], ["Monev 8 · Inspektur Daerah", "inspekturdaerah"],
+    ["Monev 9 · Kepala Bapperida", "bappedapelaporan"],
   ]);
   assert.ok(!all.some((a) => /D0\d/.test(a.label)));
   for (const o of organizations) {
-    assert.equal(all.filter((a) => a.username === "kepala." + o.id).length, 1, o.id);
+    assert.equal(groups[2].accounts[o.sotkNo - 1].username, "kepala." + o.id);
     assert.equal(groups[3].accounts[o.sotkNo - 1].username, (["bpkad", "bappeda"].includes(o.id) ? "operator." : "") + o.id);
   }
 });

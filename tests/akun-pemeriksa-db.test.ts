@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createDatabase } from "./support/database";
 
-const merge = readFileSync(new URL("../supabase/setup/06_gabung_akun_pemeriksa.sql", import.meta.url), "utf8");
+const split = readFileSync(new URL("../supabase/setup/06_pisah_akun_pemeriksa.sql", import.meta.url), "utf8");
 const accounts = [
   ["bappedaperencanaan", "Pemeriksa D01", null], ["bappedapelaporan", "Pemeriksa D09", null],
   ["keuangananggaran", "Pemeriksa D02", null], ["keuanganbmd", "Pemeriksa D06", null],
@@ -12,6 +12,10 @@ const accounts = [
   ["kepala.bappeda", "Kepala OPD", "bappeda"], ["kepala.bpkad", "Kepala OPD", "bpkad"],
   ["kepala.bkpsdm", "Kepala OPD", "bkpsdm"], ["kepala.inspektorat", "Kepala OPD", "inspektorat"],
 ] as const;
+
+const duties = `update public.profiles p set "reviewDimensions" = v.d from (values
+  ('bappeda','{D01,D09}'::text[]), ('bpkad','{D02,D06}'), ('bkpsdm','{D05}'), ('inspektorat','{D08}')) v(o,d)
+  where p."opdId" = v.o and p.role = 'Kepala OPD'`;
 
 async function setup() {
   const db = await createDatabase();
@@ -35,27 +39,29 @@ async function setup() {
   return { db, id, login };
 }
 
-test("penggabungan memindahkan riwayat dan tugas ke akun kepala, lalu menghapus akun dobel", async () => {
+test("pemisahan mencabut tugas dari akun Kepala PD yang sudah punya akun pemeriksa sendiri", async () => {
   const { db, id, login } = await setup();
+  const held = async () => (await db.query<{ email: string; dims: string[] }>(
+    `select u.email, p."reviewDimensions" as dims from public.profiles p join auth.users u using (id) where p."reviewDimensions" <> '{}' order by 1`,
+  )).rows.map((r) => [r.email.split("@")[0], ...r.dims]);
+  const records = async () => (await db.query<{ id: string }>("select id from public.instrument_records order by id")).rows.map((r) => r.id);
   try {
-    await db.query(`update public.instrument_records set "verifiedBy"=$1 where id like 'r-D01-%'`, [id.get("bappedaperencanaan")]);
-    await db.query("insert into public.audit_logs(actor_id,table_name,record_id,operation) values ($1,'uji','uji','UPDATE')", [id.get("bappedaperencanaan")]);
-    const { rows: before } = await db.query(`select count(*) from public.instrument_records where "verifiedBy" is not null`);
-    await db.exec(merge);
-    assert.equal((await db.query("select from auth.users")).rows.length, accounts.length - 6);
-    const { rows } = await db.query<{ email: string; dims: string[] }>(
-      `select u.email, p."reviewDimensions" as dims from public.profiles p join auth.users u using (id) where p."reviewDimensions" <> '{}' order by 1`);
-    assert.deepEqual(rows.map((r) => [r.email.split("@")[0], ...r.dims]), [
-      ["kepala.bappeda", "D01", "D09"], ["kepala.bkpsdm", "D05"], ["kepala.bpkad", "D02", "D06"], ["kepala.inspektorat", "D08"],
-    ]);
-    assert.deepEqual((await db.query(`select count(*) from public.instrument_records where "verifiedBy" = $1`, [id.get("kepala.bappeda")])).rows, before);
-    assert.equal((await db.query("select from public.audit_logs where record_id='uji' and actor_id=$1", [id.get("kepala.bappeda")])).rows.length, 1);
-    // Dijalankan dua kali: akun lama sudah tidak ada, sehingga tidak ada yang berubah.
-    await assert.rejects(db.exec(merge), /Tidak ada yang diubah/);
-    await db.exec("rollback");
+    await db.exec(duties);
+    // Akun pemeriksa yang nonaktif belum dapat menggantikan Kepala PD.
+    await db.query("update public.profiles set active=false where id=$1", [id.get("keuanganbmd")]);
+    await db.exec(split);
+    assert.deepEqual(await held(), [["kepala.bpkad", "D06"]]);
+    await db.query("update public.profiles set active=true where id=$1", [id.get("keuanganbmd")]);
+    await db.exec(split);
+    assert.deepEqual(await held(), []);
+    assert.equal((await db.query("select from auth.users")).rows.length, accounts.length);
 
+    const all = await records();
     await login("kepala.bappeda");
+    assert.deepEqual(await records(), all.filter((r) => r.endsWith("-bappeda")));
     await assert.rejects(db.exec(`update public.profiles set "reviewDimensions"='{D02}'`), { code: "42501" });
+    await login("bappedaperencanaan");
+    assert.deepEqual(await records(), all.filter((r) => r.startsWith("r-D01-")));
   } finally {
     await db.close();
   }
@@ -64,7 +70,7 @@ test("penggabungan memindahkan riwayat dan tugas ke akun kepala, lalu menghapus 
 test("Kepala PD yang memeriksa membaca data PD-nya dan dimensinya, dan hanya memverifikasi dimensinya", async () => {
   const { db, login } = await setup();
   try {
-    await db.exec(merge);
+    await db.exec(duties);
     const ids = async (sql: string) => (await db.query<{ id: string }>(sql)).rows.map((r) => r.id).sort();
     const verify = (record: string) => db.query("update public.instrument_records set status='Terverifikasi' where id=$1", [record]);
     const all = await ids("select id from public.instrument_records");

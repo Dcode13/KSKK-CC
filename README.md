@@ -36,9 +36,9 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
 
 ### Login cepat untuk demo
 
-Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 53 akun dan mengisi email serta kata sandinya. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan variabel ini di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
+Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 59 akun dan mengisi email serta kata sandinya. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan variabel ini di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
 
-Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 7 pejabat pemeriksa Instrumen Monev, 18 Kepala PD lainnya, dan 22 Operator PD. Pemeriksa tampil dengan nomor Monev dan nama jabatannya, misalnya **Monev 1 & 9 · Kepala Bapperida**. Kepala PD yang juga memeriksa memakai satu akun, yaitu akun Kepala PD-nya. Login dan hak akses tetap diperiksa oleh Supabase.
+Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 9 pemeriksa Instrumen Monev, 22 Kepala PD, dan 22 Operator PD. Pemeriksa tampil dengan nomor Monev dan nama jabatannya, misalnya **Monev 1 · Kepala Bapperida**. Akun pemeriksa terpisah dari akun Kepala PD, walaupun pejabatnya sama. Login dan hak akses tetap diperiksa oleh Supabase.
 
 Dasbor Operator dan Kepala PD menampilkan lima pembaruan terbaru dari Supabase sesuai hak akses akun. Klik laporan untuk membuka periode dan perangkat daerah yang sesuai. Draf tercatat sebagai draf sampai Kepala PD mengirim laporan.
 
@@ -84,7 +84,7 @@ Jalankan `npm run test:live` saat server pengembangan berhenti untuk menguji ked
    - `03_ews_terjadwal.sql` (opsional): mengaktifkan Supabase Cron dan menjadwalkan EWS harian pukul 00.05 WITA.
    - `04_akun_tim_penyusun.sql` (opsional): menetapkan akun anggota Tim Penyusun Renja tambahan di luar operator untuk masing-masing PD. Isi email per PD terlebih dahulu.
    - `05_akun_pd.sql` menampilkan jumlah Kepala dan Operator setiap PD. Untuk menetapkan akun, buat pengguna di Auth dahulu dan isi email yang sesuai.
-   - `06_gabung_akun_pemeriksa.sql` (hanya untuk basis data demo yang masih memiliki akun pemeriksa terpisah): memindahkan tugas, verifikasi, dan jejak audit 6 akun pemeriksa ke akun Kepala PD pejabat yang sama, lalu **menghapus** keenam akun itu. Pasang versi aplikasi ini lebih dulu. Bila satu akun tidak cocok, seluruh perubahan dibatalkan.
+   - `06_pisah_akun_pemeriksa.sql` (hanya bila akun Kepala PD pernah diberi tugas memeriksa): mencabut tugas itu untuk dimensi yang sudah memiliki akun pemeriksa aktif. Tidak ada akun yang dihapus.
 4. Di **Authentication → Providers → Email**, aktifkan login email/password. Nonaktifkan pendaftaran publik untuk aplikasi internal ini.
 5. Buat pengguna lewat **Authentication → Users → Add user → Create new user**. Gunakan email dan password sendiri, dengan email terkonfirmasi.
 6. Aktifkan profil dan tetapkan role melalui SQL Editor seperti contoh di bawah.
@@ -159,16 +159,9 @@ Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyata
 
 ### Pemeriksa dokumen Instrumen Monev
 
-Satu pejabat memakai satu akun. Kepala PD yang juga memeriksa tetap memakai role `Kepala OPD`, dan dimensinya diisi pada `profiles."reviewDimensions"`:
+Setiap dimensi memiliki satu akun pemeriksa dengan role pada tabel berikut dan `"opdId" = null`. Akun ini terpisah dari akun Kepala PD, walaupun pejabatnya sama: Kepala Bapperida memakai satu akun untuk urusan Bapperida, satu akun untuk memeriksa Perencanaan dan Data, dan satu akun untuk memeriksa Pelaporan. Kode D01 sampai D09 hanya dipakai di basis data; aplikasi menampilkan nama jabatan dan bidangnya. Untuk penugasan baru, buat pengguna di Auth lalu aktifkan profil dengan peran yang sesuai.
 
-```sql
-update public.profiles set "reviewDimensions" = array['D01','D09']
-where id = (select id from auth.users where email = 'EMAIL_KEPALA_BAPPERIDA');
-```
-
-Pejabat yang bukan Kepala PD (Kabag PBJ dan kedua Asisten) memakai akun dengan role pemeriksa, satu dimensi, dan `"opdId" = null`. Kode D01 sampai D09 hanya dipakai di basis data; aplikasi menampilkan nama jabatan dan bidangnya.
-
-Akun dengan lebih dari satu tugas memilihnya lewat **Bertugas sebagai** di atas halaman, misalnya **Kepala PD**, **Pemeriksa Perencanaan dan Data**, atau **Pemeriksa Pelaporan**. Angka di sebelahnya adalah jumlah tugas yang menunggu. Dasbor, menu, dan data mengikuti tugas yang dipilih.
+Basis data juga mendukung satu akun Kepala PD dengan tugas memeriksa lewat kolom `profiles."reviewDimensions"`. Akun seperti itu memilih tugasnya lewat **Bertugas sebagai** di atas halaman. Kolom ini kosong pada akun demo.
 
 | Peran | Dimensi | Koordinator |
 | --- | --- | --- |
