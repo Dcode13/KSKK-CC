@@ -7,6 +7,8 @@ const modules = [
   "kotak-masuk",
   "alur-kerja",
   "kalender",
+  "tahapan-perencanaan",
+  "tahapan-pelaksanaan",
   "evaluasi",
   "perencanaan",
   "monitoring",

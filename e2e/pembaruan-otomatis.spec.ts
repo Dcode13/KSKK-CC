@@ -22,7 +22,7 @@ test("pages refresh on their own: the Bupati sees Bappeda's submission without r
     profile: { name: "Bupati", role: "Pimpinan Daerah", opdId: null },
     data,
   });
-  await signIn(page, "bupati@example.test");
+  await signIn(page, "bupati@example.test", "Dasbor Bupati");
   await page.goto("/kotak-masuk");
   const item = page.locator(".inbox-item", { hasText: "Penetapan Renja PD" });
   await expect(page.getByRole("heading", { name: "Kotak Masuk" })).toBeVisible();

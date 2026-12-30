@@ -18,6 +18,8 @@ import {
   BellRing,
   Building2,
   CalendarDays,
+  CalendarRange,
+  ListChecks,
   PanelLeftOpen,
   ChartNoAxesCombined,
   ChevronDown,
@@ -38,11 +40,13 @@ import {
 } from "lucide-react";
 import { PdScope, usePdFilter } from "./pd-filter";
 import { useStore } from "./store";
+import { ThemeToggle } from "./theme";
 import { Login } from "./login";
 import { Chatbot, MenuPrompt } from "./chatbot";
 import { planningKey } from "./chatbot-help";
 import { DemoAccountSelect } from "./demo-account-select";
 import { Dashboard } from "./dashboard";
+import { ApbdPage } from "./apbd";
 import { AdminSection } from "./sections";
 import { ModulePage } from "./modules";
 import { Modal } from "./shared";
@@ -66,6 +70,8 @@ const icons: Record<string, typeof LayoutDashboard> = {
   eS: Settings,
   workflow: Workflow,
   calendar: CalendarDays,
+  plan: CalendarRange,
+  execute: ListChecks,
   award: Award,
   inbox: Inbox,
 };
@@ -93,7 +99,7 @@ function Center({ module, path, children }: Props) {
         : `/${module}`);
   const dimension = reviewerDimension(session?.role);
   const requestedDimension = params.get("dimensi");
-  const redirect = dimension && (
+  const redirect = dimension && module !== "login" && (
     !reviewerCanOpen(dimension, href) ||
     (href === recapHref && requestedDimension && requestedDimension !== dimension.no)
   ) ? dimensionHome(dimension) : null;
@@ -133,6 +139,8 @@ function Center({ module, path, children }: Props) {
       <Shell module={module} href={href}>
         {children ? (
           children
+        ) : module === "tahapan-perencanaan" || module === "tahapan-pelaksanaan" ? (
+          <ApbdPage planning={module === "tahapan-perencanaan"} />
         ) : module === "perencanaan" && section === "dokumen-perencanaan" ? (
           <PlanningDocuments />
         ) : flow ? (
@@ -269,7 +277,6 @@ function Shell({
   }, [href]);
   if (!session) return null;
   const dimension = reviewerDimension(session.role);
-  const home = dimension ? dimensionHome(dimension) : "/dashboard";
   const accountSwitch = demoLogin && (
     <div className="account-switch" title="Ganti akun demo">
       <ArrowRightLeft size={16} aria-hidden="true" />
@@ -329,7 +336,7 @@ function Shell({
   };
   const menu = menuFor(session.role, state);
   const shortcuts = [
-    { href: home, label: dimension ? "Instrumen" : "Dasbor", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Dasbor", icon: LayoutDashboard },
     { href: "/kotak-masuk", label: "Kotak masuk", icon: Inbox },
     ...(dimension
       ? [{ href: uploadsHref, label: "Unggahan", icon: ClipboardList },
@@ -343,7 +350,7 @@ function Shell({
       .filter((link) => (item.label + " " + link.label).toLowerCase().includes(menuTerm))
       .map((link) => ({ ...link, parent: item.label })),
   )) : [];
-  const place = placeOf(menu, href, module) ?? (dimension ? placeOf(menu, home, "monev") : null);
+  const place = placeOf(menu, href, module) ?? (dimension ? placeOf(menu, dimensionHome(dimension), "monev") : null);
   // Evaluasi & Penghargaan sudah punya tab sendiri di halamannya.
   const pageTabs = module === "evaluasi" ? null : tabsOf(menu, href);
   const menuItem = ({ key, label, icon, href: direct, blocks = [] }: MenuItem) => {
@@ -442,7 +449,7 @@ function Shell({
         <button ref={drawerClose} className="drawer-close icon-btn" aria-label="Tutup navigasi" onClick={() => setMobile(false)}>
           <X size={20} />
         </button>
-        <Link href={home} className="brand" onClick={() => setMobile(false)}>
+        <Link href="/dashboard" className="brand" onClick={() => setMobile(false)}>
           <span className="brand-mark">
             <Image width={48} height={48}
               src="/sites/kskk/logo.png"
@@ -589,6 +596,7 @@ function Shell({
                 </button>
               </>
             )}
+            <ThemeToggle />
             <button
               className="avatar top-avatar"
               aria-label="Menu profil"
@@ -601,8 +609,7 @@ function Shell({
         </div>
         <nav className="mobile-bar" aria-label="Navigasi cepat">
           {shortcuts.map(({ href: target, label, icon: Icon }) => {
-            const current = target === home && dimension ? module === "monev"
-              : target === uploadsHref ? uploadsOpen : !uploadsOpen && href === target;
+            const current = target === uploadsHref ? uploadsOpen : !uploadsOpen && href === target;
             return (
               <Link key={target} href={target} aria-current={current ? "page" : undefined}>
                 <Icon size={20} />{label}
@@ -649,7 +656,9 @@ function Shell({
         <main>
           {dimension && module !== "monev" && (
             <nav className="monev-links" aria-label="Navigasi dimensi">
-              <Link className="btn" href={home}>{dimension.title}</Link>
+              <Link className="btn" href={dimensionHome(dimension)} aria-label={"Instrumen " + dimension.title}>
+                {module === "dashboard" ? "Instrumen" : dimension.title}
+              </Link>
               {uploadsOpen ? (
                 <Link className="btn" href="/kotak-masuk">Menunggu pemeriksaan</Link>
               ) : (

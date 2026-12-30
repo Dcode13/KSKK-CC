@@ -35,6 +35,7 @@ export function tables(rows: Partial<Tables>): Tables {
     instrument_stage_entries: [],
     instrument_records: [],
     instrument_scores: [],
+    apbd_entries: [],
     ...rows,
   } as Tables;
 }

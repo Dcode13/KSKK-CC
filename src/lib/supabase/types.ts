@@ -33,6 +33,7 @@ export type Evidence = {
   decisionId?: string | null;
   villageProgressId?: string | null;
   instrumentRecordId?: string | null;
+  apbdEntryId?: string | null;
 };
 export type EvidenceTarget =
   | { activityId: string }
@@ -41,7 +42,22 @@ export type EvidenceTarget =
   | { reportId: string }
   | { decisionId: string }
   | { villageProgressId: string }
-  | { instrumentRecordId: string };
+  | { instrumentRecordId: string }
+  | { apbdEntryId: string };
+export type ApbdEntry = Versioned & {
+  id: string;
+  year: string;
+  opdId: string;
+  checkCode: string;
+  activity: string;
+  completedOn: string;
+  result: string;
+  reviewer: Reviewer["code"];
+  status: "Draf" | "Diajukan" | "Dikembalikan" | "Terverifikasi";
+  reviewNote: string;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
 /** Peran pada tahapan KSKK; dipetakan ke role akun oleh private.has_stage_role. */
 export type StageRole =
   | "BUPATI"
@@ -363,6 +379,8 @@ export type AppState = {
   instrumentStageEntries: InstrumentStageEntry[];
   instrumentRecords: InstrumentRecord[];
   instrumentScores: InstrumentScore[];
+  apbdEntries: ApbdEntry[];
+  apbdAvailable: boolean;
 };
 export const defaultSettings: Settings = {
   region: "Pemerintah Daerah",
@@ -396,6 +414,8 @@ export function emptyState(): AppState {
     instrumentStageEntries: [],
     instrumentRecords: [],
     instrumentScores: [],
+    apbdEntries: [],
+    apbdAvailable: true,
     settings: { ...defaultSettings },
   };
 }

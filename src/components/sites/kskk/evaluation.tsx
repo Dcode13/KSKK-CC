@@ -342,7 +342,7 @@ function Reports({ period }: { period: string }) {
   );
 }
 
-function ReportModal({
+export function ReportModal({
   opd,
   report,
   values,
@@ -841,13 +841,13 @@ function Decisions() {
   );
 }
 
-function DecisionModal({
+export function DecisionModal({
   decision,
   onEdit,
   onClose,
 }: {
   decision: KskkDecision;
-  onEdit: () => void;
+  onEdit?: () => void;
   onClose: () => void;
 }) {
   const { state, session, setState, notify, saving } = useStore();
@@ -895,7 +895,7 @@ function DecisionModal({
         editable={pending && (bupati || controller)}
         hint="Unggah Keputusan Bupati yang telah ditandatangani · PDF · maks. 10 MB"
       />
-      {pending && controller && (
+      {pending && controller && onEdit && (
         <div className="form-actions">
           <button
             className="btn"

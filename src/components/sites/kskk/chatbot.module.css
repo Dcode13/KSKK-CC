@@ -17,8 +17,8 @@
 }
 
 .widget img {
-  background: #dceeff;
-  border: 2px solid white;
+  background: light-dark(#dceeff, #233242);
+  border: 2px solid light-dark(white, #283748);
   border-radius: 50%;
 }
 
@@ -28,8 +28,8 @@
   right: -3px;
   padding: 3px;
   color: white;
-  background: var(--navy);
-  border: 2px solid white;
+  background: light-dark(var(--navy), #1f5288);
+  border: 2px solid light-dark(white, #283748);
   border-radius: 50%;
 }
 
@@ -48,7 +48,7 @@
   max-height: calc(100dvh - var(--offset) - 12px);
   overflow: hidden;
   color: var(--ink);
-  background: white;
+  background: light-dark(white, #162434);
   border-radius: 18px;
   box-shadow: 0 12px 48px #102c4933, 0 2px 8px #102c491a;
 }
@@ -70,7 +70,7 @@
 .header {
   gap: 6px;
   padding: 12px;
-  background: var(--navy);
+  background: light-dark(var(--navy), #1f5288);
   color: white;
 }
 
@@ -122,7 +122,7 @@
   padding: 9px 14px;
   max-width: 88%;
   color: white;
-  background: var(--accent);
+  background: light-dark(var(--accent), #1f6fb8);
   border-radius: 16px 4px 16px 16px;
 }
 
@@ -130,7 +130,7 @@
   justify-self: start;
   max-width: 96%;
   padding: 12px 14px;
-  background: white;
+  background: light-dark(white, #162434);
   border: 1px solid var(--border);
   border-radius: 4px 16px 16px;
 }
@@ -216,13 +216,13 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
-  background: white;
-  border: 1px solid #c4dbf0;
+  background: light-dark(white, #162434);
+  border: 1px solid light-dark(#c4dbf0, #30506c);
   border-radius: 20px;
 }
 
 .suggestions button:hover {
-  background: #e5f2ff;
+  background: light-dark(#e5f2ff, #202e3f);
 }
 
 .composer {
@@ -243,12 +243,12 @@
 }
 
 .composer button {
-  background: var(--accent);
+  background: light-dark(var(--accent), #1f6fb8);
   color: white;
 }
 
 .composer button:enabled:hover {
-  background: var(--navy);
+  background: light-dark(var(--navy), #1f5288);
 }
 
 .menuPrompt {
@@ -276,13 +276,13 @@
 
 .menuPrompt img {
   border-radius: 50%;
-  background: #dceeff;
+  background: light-dark(#dceeff, #233242);
 }
 
 .menuPrompt > div {
   margin-top: 7px;
-  background: white;
-  color: var(--navy);
+  background: light-dark(white, #162434);
+  color: light-dark(var(--navy), #cfe2f7);
   border-radius: 8px;
 }
 

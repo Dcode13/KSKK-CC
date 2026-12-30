@@ -34,9 +34,11 @@ test("Bupati melihat laporan yang sama setelah beralih dari Kominfo", async ({ p
   }
 
   const latest = own.sort((a, b) => Date.parse(b.updated_at!) - Date.parse(a.updated_at!))[0];
-  const recent = page.locator(`.pd-updates a[href*="report=${latest.id}"]`);
-  await expect(recent).toContainText(latest.status);
-  await recent.click();
+  await expect(page.getByRole("region", { name: "Pengiriman data PD" })).toBeVisible();
+  await expect(page.locator(".pd-updates")).toHaveCount(0);
+  await page.goto("/evaluasi?" + new URLSearchParams({
+    tab: "laporan", period: latest.period, opd: latest.opdId, report: latest.id,
+  }));
   const dialog = page.getByRole("dialog", { name: /Laporan KSKK PD · Dinas Kominfo/ });
   await expect(dialog).toBeVisible();
   await expect(page.getByLabel("Periode", { exact: true })).toHaveValue(latest.period);
@@ -62,7 +64,7 @@ test("akun SOTK baru hanya memuat perangkat daerah yang ditugaskan", async ({ pa
   expect(await kepala).toEqual(["setwan"]);
 
   const operator = visibleUnits();
-  await page.locator(".sidebar-bottom").getByRole("combobox", { name: "Ganti akun demo" }).selectOption("operator.bpbd");
+  await page.locator(".sidebar-bottom").getByRole("combobox", { name: "Ganti akun demo" }).selectOption("bpbd");
   await expect(page.locator(".dashboard-v2")).toHaveAttribute("data-role", "Operator OPD");
   expect(await operator).toEqual(["bpbd"]);
 });

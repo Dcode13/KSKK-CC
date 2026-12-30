@@ -526,7 +526,7 @@ function NewRecord({
   );
 }
 
-function RecordPanel({ step, record }: { step: InstrumentStep; record: InstrumentRecord }) {
+export function RecordPanel({ step, record }: { step: InstrumentStep; record: InstrumentRecord }) {
   const { state, session, setState, notify, saving } = useStore();
   const [returning, setReturning] = useState(false);
   const admin = isAdmin(session);

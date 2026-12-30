@@ -28,6 +28,20 @@
     "icon": "calendar"
   },
   {
+    "key": "tahapan-perencanaan",
+    "group": "Tahapan Kegiatan",
+    "path": "tahapan-perencanaan",
+    "label": "Tahapan Perencanaan",
+    "icon": "plan"
+  },
+  {
+    "key": "tahapan-pelaksanaan",
+    "group": "Tahapan Kegiatan",
+    "path": "tahapan-pelaksanaan",
+    "label": "Tahapan Pelaksanaan",
+    "icon": "execute"
+  },
+  {
     "key": "perencanaan",
     "group": "01",
     "path": "perencanaan",

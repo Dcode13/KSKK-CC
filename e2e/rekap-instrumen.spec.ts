@@ -134,8 +134,8 @@ test("D04 only scores its assigned dimension, including via direct links", async
     profile: { name: "Asisten Pemerintahan dan Kesra", role: "Pemeriksa D04", opdId: null },
     data: rows(),
   });
-  await signIn(page, "review@example.test", "Transparansi Pelayanan Publik");
-  await page.getByRole("link", { name: "Penilaian dimensi" }).click();
+  await signIn(page, "review@example.test", "Dasbor Pemeriksa D04");
+  await page.getByRole("link", { name: "Penilaian" }).click();
   await expect(page.getByRole("heading", { name: /Rekap Pelayanan Publik/ })).toBeVisible();
   await expect(page.getByLabel("Dimensi", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("tab")).toHaveCount(0);
@@ -160,20 +160,22 @@ test("Kabag PBJ sees only the procurement instrument on login and after navigati
   const { errors } = await mockSupabase(page, {
     email: "kabanpbj@example.test", profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null }, data: rows(),
   });
-  await signIn(page, "kabanpbj@example.test", "Persiapan Administrasi Kegiatan");
+  await signIn(page, "kabanpbj@example.test", "Dasbor Pemeriksa D03");
+  await expect(page).toHaveURL("/dashboard");
+  await page.getByRole("navigation", { name: "Navigasi dimensi" }).getByRole("link", { name: "Pengadaan Barang dan Jasa" }).click();
   await expect(page).toHaveURL("/monev/pbj/administrasi");
   const sidebar = page.getByRole("navigation", { name: "Navigasi utama" });
-  await expect(sidebar.getByRole("group")).toHaveCount(1);
+  await expect(sidebar.getByRole("group")).toHaveCount(2);
   await expect(sidebar.getByRole("button", { name: /Pengadaan Barang dan Jasa/ })).toHaveCount(1);
-  await expect(sidebar.locator("a")).toHaveCount(6);
-  await expect(sidebar.locator('a:not([href^="/monev/pbj/"])')).toHaveCount(0);
+  await expect(sidebar.locator("a")).toHaveCount(7);
+  await expect(sidebar.locator('a:not([href^="/monev/pbj/"])')).toHaveAttribute("href", "/dashboard");
   await expect(page.getByLabel("Pencarian global")).toHaveCount(0);
   await expect(page.locator('a[href^="/pengadaan"]')).toHaveCount(0);
   for (const table of ["instrument_steps","instrument_records","instrument_scores"])
     expect(filters.get(table)).toEqual("like.D03.%");
   await sidebar.getByRole("link", { name: "Persiapan Pengadaan" }).click();
   await expect(page).toHaveURL("/monev/pbj/persiapan");
-  for (const href of ["/monev/apip/spip", "/evaluasi?tab=laporan", "/dashboard", "/pengaturan"]) {
+  for (const href of ["/monev/apip/spip", "/evaluasi?tab=laporan", "/pengaturan"]) {
     await page.goto(href);
     await expect(page).toHaveURL("/monev/pbj/administrasi");
     await expect(page.getByRole("heading", { name: "Persiapan Administrasi Kegiatan" })).toBeVisible();

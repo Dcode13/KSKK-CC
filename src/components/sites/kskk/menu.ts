@@ -1,4 +1,4 @@
-// Menu samping per role, sesuai peta submenu KSKK dan pekerjaannya: Ruang Kerja, Instrumen Monev, Monitoring & Evaluasi,
+// Menu samping per role: Ruang Kerja, Tahapan Kegiatan, Instrumen Monev, Monitoring & Evaluasi,
 // dan Sistem. Setiap dimensi instrumen menaungi kelompoknya serta modul data yang sudah ada (pengadaan, aset,
 // PAD/BERPADU, dan seterusnya), sehingga halaman lama tetap terjangkau. Menu samping hanya memuat halaman utama:
 // sekumpulan halaman sejenis menjadi satu tautan, dan halaman lainnya dibuka dari tab di atas halaman.
@@ -45,6 +45,8 @@ export const moduleLabels: Record<string, string> = {
   "kotak-masuk": "Kotak Masuk",
   "alur-kerja": "Alur Kerja KSKK",
   kalender: "Kalender KSKK",
+  "tahapan-perencanaan": "Tahapan Perencanaan",
+  "tahapan-pelaksanaan": "Tahapan Pelaksanaan",
   monev: "Instrumen Monev",
   evaluasi: "Evaluasi & Penghargaan",
   perencanaan: "Perencanaan & Penganggaran",
@@ -61,7 +63,7 @@ export const moduleLabels: Record<string, string> = {
 const instrumentLabel = moduleLabels.monev;
 /** Satu bagian untuk pemantauan dan evaluasi: masing-masing hanya berisi sedikit butir. */
 const followUp = "Monitoring & Evaluasi";
-const sectionLabels = ["Ruang Kerja", instrumentLabel, followUp, "Sistem"];
+const sectionLabels = ["Ruang Kerja", "Tahapan Kegiatan", instrumentLabel, followUp, "Sistem"];
 /** `groups` membatasi kelompok instrumen yang tampil; tanpa itu seluruh 36 kelompok. */
 function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSection[] {
   const instrument = dimensions.flatMap((dimension): MenuItem[] => {
@@ -144,7 +146,7 @@ export function reviewerDimension(role?: string) {
 export const dimensionHome = (dimension: MonevDimension) => monevHref(dimension, dimension.groups[0]);
 
 export function reviewerCanOpen(dimension: MonevDimension, href: string) {
-  if (href === "/kotak-masuk" || href === recapHref) return true;
+  if (href === "/dashboard" || href === "/kotak-masuk" || href === recapHref) return true;
   if (dimension.groups.some((group) => href === monevHref(dimension, group))) return true;
   if (href === flowHref(villagesSection)) return ["01", "02"].includes(dimension.no);
   return Object.entries(handledAt).some(([id, source]) => id.startsWith("D" + dimension.no) && source === href);
@@ -154,7 +156,7 @@ export type MenuSource = Pick<AppState, "stages" | "instrumentSteps">;
 export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): readonly MenuSection[] {
   if (role === "Admin KSKK") return adminMenu;
   const dimension = reviewerDimension(role);
-  if (dimension) return build([], new Set(dimension.groups.map((group) => group.id)));
+  if (dimension) return build([entry("dashboard")], new Set(dimension.groups.map((group) => group.id)));
   const actor: Profile = { id: "", name: "", role, opdId: "*", active: true };
   const involves = (...codes: (StageRole | null)[]) =>
     codes.some((code) => !!code && hasStageRole(actor, code, "*", true));
@@ -189,6 +191,7 @@ export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): re
   return build(
     [
       ...workspace,
+      ...entries.filter((e) => e.group === "Tahapan Kegiatan" && role !== "Tim Penyusun Renja"),
       links("perencanaan", pages, ...moduleLink("perencanaan", "ROK & Tonggak Capaian")),
       links("penganggaran", pages),
       links("pengadaan", new Set(), ...moduleLink("pengadaan")),

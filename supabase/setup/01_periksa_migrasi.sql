@@ -15,10 +15,18 @@
 --      dan keterangan tenggat tahapan)
 --  10. migrasi 202612220001 (738 tahapan KSKK 2027) dan 202612220002 (isian tahapan)
 --  11. migrasi 202612270001 (SOTK Gorontalo Utara)
+--  12. migrasi 202612300001 (subkegiatan dan bukti siklus APBD)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
 select
+  to_regclass('public.apbd_entries') is not null
+    and to_regprocedure('private.guard_apbd_entry()') is not null
+    and 'apbd_entries' = any(private.savable_tables())
+    and exists(select from pg_attribute where attrelid = 'public.evidence'::regclass
+               and attname = 'apbdEntryId' and not attisdropped)
+    and exists(select from pg_publication_tables where pubname = 'supabase_realtime'
+               and schemaname = 'public' and tablename = 'apbd_entries') as tahapan_apbd,
   (select count(*) = 22 from public.opd
     where "sotkNo" between 1 and 22 and type in ('A', 'B', 'C'))                   as sotk_2026,
   (select count(*) from pg_enum where enumtypid = 'public.kskk_role'::regtype

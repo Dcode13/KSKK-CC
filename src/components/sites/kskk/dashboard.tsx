@@ -3,6 +3,7 @@ import { reviewerFor } from "@/lib/kskk/reviewers";
 import type { ReactNode } from "react";
 import { useStore } from "./store";
 import { ActionSummary } from "./workflow";
+import { SubmissionDashboard } from "./submission-dashboard";
 import {
   BudgetProgress,
   CriticalWarnings,
@@ -32,13 +33,6 @@ function Row({ children }: { children: ReactNode[] | ReactNode }) {
  */
 function RoleCards({ role }: { role: string }) {
   switch (role) {
-    case "Pimpinan Daerah":
-      return (
-        <Row>
-          <Ranking />
-          <Ranking lowest />
-        </Row>
-      );
     case "Sekretaris Daerah":
       return (
         <>
@@ -108,7 +102,6 @@ function RoleCards({ role }: { role: string }) {
         </>
       );
     default:
-      // Pemeriksa dimensi bekerja dari daftar tindakannya saja.
       return null;
   }
 }
@@ -117,15 +110,22 @@ function RoleCards({ role }: { role: string }) {
 export function Dashboard() {
   const { session } = useStore();
   const role = session?.role ?? "";
-  const focused = !!reviewerFor(role) || role === "Tim Penyusun Renja";
+  const reviewer = reviewerFor(role);
+  if (session && (reviewer || role === "Pimpinan Daerah")) {
+    return (
+      <div className="dashboard-v2" data-role={role}>
+        <SubmissionDashboard profile={session} reviewer={reviewer} />
+      </div>
+    );
+  }
   return (
     <div className="dashboard-v2" data-role={role}>
       <Hero />
       <Row>
         <ActionSummary />
       </Row>
-      {!focused && <Metrics />}
-      {["Pimpinan Daerah", "Kepala OPD", "Operator OPD"].includes(role) && <RecentPdUpdates />}
+      {role !== "Tim Penyusun Renja" && <Metrics />}
+      {["Kepala OPD", "Operator OPD"].includes(role) && <RecentPdUpdates />}
       <RoleCards role={role} />
     </div>
   );

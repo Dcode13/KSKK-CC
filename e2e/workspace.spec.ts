@@ -230,7 +230,7 @@ test("pintasan dan pencarian menu pemeriksa terbatas pada pekerjaannya", async (
     email, profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null },
     data: tables({ opd: organizations }),
   });
-  await signIn(page, email, "Persiapan Administrasi Kegiatan");
+  await signIn(page, email, "Dasbor Pemeriksa D03");
   await page.getByRole("button", { name: "Chatbot KSKK" }).click();
   const chat = page.getByRole("dialog", { name: "Chatbot KSKK" });
   await chat.getByRole("button", { name: "Cara memeriksa unggahan PD" }).click();
@@ -241,7 +241,7 @@ test("pintasan dan pencarian menu pemeriksa terbatas pada pekerjaannya", async (
   await expect(chat.locator('a[href^="/pengaturan"]')).toHaveCount(0);
   await page.keyboard.press("Escape");
   const bar = page.getByRole("navigation", { name: "Navigasi cepat" });
-  await expect(bar.getByRole("link")).toHaveText(["Instrumen", /Kotak masuk/, "Unggahan", "Penilaian"]);
+  await expect(bar.getByRole("link")).toHaveText(["Dasbor", /Kotak masuk/, "Unggahan", "Penilaian"]);
   await bar.getByRole("button", { name: "Menu" }).click();
   const search = page.getByLabel("Cari menu");
   await search.fill("pengaturan");

@@ -19,6 +19,20 @@ const budgetHref = flowHref("apbd-perubahan");
 
 type Guide = { about: string; how: string[]; questions?: string[] };
 const guides: Record<string, Guide> = {
+  "/tahapan-perencanaan": {
+    about: "Siklus perencanaan APBD 2028 yang disusun pada 2027, dari Musrenbang desa sampai penetapan Perda.",
+    questions: ["Filter PD", "Apa tugas saya?"],
+    how: ["Pilih P1–P6 dan baca indikator serta contoh bukti.",
+      "Kepala atau Operator PD mengisi subkegiatan, memilih pemeriksa dan mengirim berkas.",
+      "Buka Instrumen Monev pada titik pantau untuk melihat hasil pemeriksaan."],
+  },
+  "/tahapan-pelaksanaan": {
+    about: "Siklus pelaksanaan APBD 2027 dari kesiapan DPA sampai tutup buku dan evaluasi akhir.",
+    questions: ["Filter PD", "Apa tugas saya?"],
+    how: ["Pilih L1–L6 dan lihat tanggal pantau serta bukti yang diperlukan.",
+      "Kepala atau Operator PD mengisi capaian, memilih pemeriksa dan mengirim berkas.",
+      "Buka Instrumen Monev pada titik pantau untuk melihat hasil pemeriksaan."],
+  },
   "/dashboard": {
     about: "Ringkasan tugas yang menunggu dan kinerja sesuai peran Anda.",
     how: ["Mulai dari Tindakan Menunggu Anda. Klik salah satunya untuk membuka dokumennya.", "Klik kartu angka untuk melihat rinciannya.",
@@ -153,7 +167,10 @@ function canEdit(role: Role, href: string) {
   if (role === "Inspektorat/APIP" && !href.startsWith("/apip")) return false;
   return !href.startsWith("/pengaturan") || role === "Admin KSKK";
 }
-export function aboutPage(href: string) {
+const submissionDashboard = (role?: Role) => role === "Pimpinan Daerah" || !!reviewerFor(role);
+export function aboutPage(href: string, role?: Role) {
+  if (href === "/dashboard" && submissionDashboard(role))
+    return "Grafik PD yang sudah dan belum mengirim data serta dokumen yang menunggu persetujuan Anda.";
   const [module, section] = href.slice(1).split("?section=");
   const group = groupOf(href);
   return (group && groupDescriptions[group.id]) ?? guides[href]?.about ?? directories[href]?.about
@@ -204,7 +221,7 @@ export function pageAnswer(question: string, { menu, role, href, menuKey, previo
     return found.filter((x) => x.label.length === size);
   };
   const cardOf = (page: Page, item?: MenuItem): PageReply => ({
-    purpose: "melihat " + page.label, text: [page.label, aboutPage(page.href)].filter(Boolean).join("\n"),
+    purpose: "melihat " + page.label, text: [page.label, aboutPage(page.href, role)].filter(Boolean).join("\n"),
     links: [page], suggestions: pageQuestions(page, role, item), menu: item?.key, page: page.href,
   });
   const listOf = (item: MenuItem): PageReply => {
@@ -259,8 +276,15 @@ export function pageAnswer(question: string, { menu, role, href, menuKey, previo
   const base = { links: [page], suggestions, menu: owner?.key, page: page.href };
   const columns = tableOf(page.href);
   if (action === "about") {
-    const about = aboutPage(page.href);
+    const about = aboutPage(page.href, role);
     return about ? { ...base, purpose: "mengetahui fungsi " + page.label, text: page.label + "\n" + about } : undefined;
+  }
+  if (action === "how" && page.href === "/dashboard" && submissionDashboard(role)) {
+    return { ...base, purpose: "menggunakan Dasbor", text: aboutPage(page.href, role)!, steps: [
+      role === "Pimpinan Daerah" ? "Pilih tahun kerja dan dimensi Monev." : "Pilih tahun kerja untuk dimensi Anda.",
+      "Lihat nama PD pada kelompok Sudah mengirim dan Belum mengirim. Satu kiriman sudah dihitung. Draf belum dihitung.",
+      "Di Persetujuan dokumen, tekan Tinjau untuk memeriksa bukti dan memilih tindakan yang tersedia.",
+    ] };
   }
   if (action === "how" && guides[page.href]) {
     return { ...base, purpose: "menggunakan halaman " + page.label, text: "Cara menggunakan " + page.label + ".", steps: guides[page.href].how };
@@ -304,8 +328,10 @@ export function menuGuide({ menu, role, href, menuKey }: { menu: readonly MenuSe
     key: page?.href ?? item.key, home: page?.href === "/dashboard", item, page,
     title: page && page.label !== item.label ? item.label + " · " + page.label : item.label,
     heading: "Ada pertanyaan tentang " + name + "?",
-    text: (page && aboutPage(page.href)) ?? "Pilih rekomendasi di bawah ini atau ketik nama submenu yang ingin dibahas.",
-    suggestions: page?.href === "/dashboard" ? ["Menu apa saja?", "Tugas saya hari ini apa?", "Cara menggunakan Dasbor", "Cara unggah dokumen",
+    text: (page && aboutPage(page.href, role)) ?? "Pilih rekomendasi di bawah ini atau ketik nama submenu yang ingin dibahas.",
+    suggestions: page?.href === "/dashboard" && submissionDashboard(role)
+      ? ["Cara menggunakan Dasbor", ...(reviewerFor(role) ? ["Cara memeriksa unggahan PD", "Bagaimana memberi nilai?"] : []), "Menu apa saja?"]
+      : page?.href === "/dashboard" ? ["Menu apa saja?", "Tugas saya hari ini apa?", "Cara menggunakan Dasbor", "Cara unggah dokumen",
         ...(menu.some((s) => s.items.some((x) => itemPages(x).some((p) => p.href.startsWith("/monev/")))) ? ["Cara mengisi Instrumen Monev"] : [])]
       : page ? pageQuestions(page, role, item) : menuQuestions(item, role),
   };

@@ -17,6 +17,7 @@ import {
 } from "../src/lib/kskk/monev-catalog";
 import { reviewers } from "../src/lib/kskk/reviewers";
 import { reviewerUploads } from "../src/lib/kskk/reviewer-uploads";
+import { pendingApprovals, submissionGroups } from "../src/lib/kskk/submissions";
 import seed from "../src/components/sites/kskk/seed.json";
 import { canScore, canReview } from "../src/lib/kskk/workflow";
 import { roles } from "../src/lib/supabase/types";
@@ -317,10 +318,15 @@ test("the sidebar lists main pages only and opens similar pages as tabs", () => 
   const sidebar = menu.flatMap((s) =>
     s.items.flatMap((i) => [...(i.href ? [i.href] : []), ...(i.blocks ?? []).flatMap((b) => b.links.map((l) => l.href))]),
   );
-  assert.equal(sidebar.length, 58);
-  assert.equal(links("Admin KSKK").length, 126);
+  assert.equal(sidebar.length, 60);
+  assert.equal(links("Admin KSKK").length, 128);
+  for (const role of ["Admin KSKK", "Kepala OPD", "Operator OPD"] as const) {
+    const sections = menuFor(role, menuSource);
+    assert.deepEqual(sections.slice(1, 3).map((s) => s.label), ["Tahapan Kegiatan", "Instrumen Monev"]);
+    assert.deepEqual(sections[1].items.map((i) => i.href), ["/tahapan-perencanaan", "/tahapan-pelaksanaan"]);
+  }
   // Halaman data dimensi menjadi satu tautan yang membuka halaman pertamanya.
-  const planning = menu[1].items[0].blocks!.at(-1)!;
+  const planning = menu.find((s) => s.label === "Instrumen Monev")!.items[0].blocks!.at(-1)!;
   assert.deepEqual(planning.links.map((l) => [l.label, l.href]), [["Dokumen & Data", "/perencanaan?section=dokumen-perencanaan"]]);
   const tabs = tabsOf(menu, "/pengadaan?section=kontrak");
   assert.equal(tabs?.label, "Pengadaan Barang/Jasa");
@@ -365,6 +371,41 @@ const entry = (patch: Partial<InstrumentRecord> & Pick<InstrumentRecord, "id" | 
   evidence: [],
   ...patch,
 });
+test("dasbor membatasi data tiap pemeriksa dan membedakan kiriman, draf, dan persetujuan", () => {
+  const data = state({
+    instrumentSteps: menuSource.instrumentSteps,
+    instrumentRecords: [
+      entry({ id: "spp", stepId: "D04.01.01" }),
+      entry({ id: "lain", stepId: "D04.01.05", status: "Dikembalikan" }),
+      entry({ id: "lama", stepId: "D04.01.01", year: "2026", opdId: "dikbud", status: "Terverifikasi" }),
+    ],
+    stages: [stage({ id: "renja-pd", approver: "BUPATI" }), stage({ id: "sk-tim-renja-pd" })],
+    stageDocuments: [
+      document({ id: "renja", stageId: "renja-pd", opdId: "dikbud", status: "Diajukan" }),
+      document({ id: "sk", stageId: "sk-tim-renja-pd", opdId: "pupr", status: "Draf" }),
+    ],
+    reports: [
+      { id: "r", opdId: "pupr", period: "2027-03", status: "Dikirim", note: "", category: null,
+        recommendation: "", history: [], evidence: [] },
+      { id: "draft", opdId: "dikbud", period: "2027-03", status: "Draf", note: "", category: null,
+        recommendation: "", history: [], evidence: [] },
+    ],
+  });
+  const byDimension: Record<string, string[]> = { D01: ["dikbud"], D04: ["pupr"], D09: ["pupr"] };
+  const pending: Record<string, string[]> = { D04: ["spp"], D09: ["r"] };
+  for (const reviewer of reviewers) {
+    const { submitted, missing } = submissionGroups(data, "2027", reviewer);
+    assert.deepEqual(submitted.map((u) => u.id), byDimension[reviewer.code] ?? [], reviewer.code);
+    assert.equal(submitted.length + missing.length, 2);
+    assert.deepEqual(pendingApprovals(data, profile(reviewer.role)).map((i) => i.id), pending[reviewer.code] ?? [], reviewer.code);
+  }
+  assert.deepEqual(submissionGroups(data, "2027").missing, []);
+  assert.deepEqual(submissionGroups(data, "2026").submitted.map((u) => u.id), ["dikbud"]);
+  assert.deepEqual(submissionGroups(data, "2028").submitted, []);
+  assert.deepEqual(pendingApprovals(data, profile("Pimpinan Daerah")).map((i) => i.id), ["renja"]);
+  assert.deepEqual(pendingApprovals(data, profile("Operator OPD", "pupr")), []);
+});
+
 test("each reviewer sees actual attachments grouped by their source PD, including shared and regional stages", () => {
   const file = (id: string) => ({
     id, name: id + ".pdf", path: id, date: "2027-02-03", size: 123, mime: "application/pdf",
@@ -487,11 +528,12 @@ test("each reviewer has the full menu and review rights only for their dimension
     const actor = profile(role);
     const menu = links(role);
     assert.deepEqual(menu,
-      groups.filter((g) => "D" + g.dimension.no === code).map((g) => g.href));
+      ["/dashboard", ...groups.filter((g) => "D" + g.dimension.no === code).map((g) => g.href)]);
     const assigned = reviewerDimension(role)!;
-    assert.equal(dimensionHome(assigned), menu[0]);
+    assert.equal(dimensionHome(assigned), menu[1]);
+    assert.equal(reviewerCanOpen(assigned, "/dashboard"), true);
     for (const { href } of groups) assert.equal(reviewerCanOpen(assigned, href), menu.includes(href));
-    for (const path of ["/dashboard", "/pengaturan", "/monitoring", "/kalender", "/alur-kerja", "/opd"])
+    for (const path of ["/pengaturan", "/monitoring", "/kalender", "/alur-kerja", "/opd"])
       assert.equal(reviewerCanOpen(assigned, path), false);
     assert.equal(reviewerCanOpen(assigned, "/evaluasi?tab=rekap"), true);
     assert.equal(reviewerCanOpen(assigned, "/evaluasi?tab=laporan"), code === "D09");

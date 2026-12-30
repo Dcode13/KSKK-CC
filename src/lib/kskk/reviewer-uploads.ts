@@ -2,6 +2,7 @@ import type { AppState, Evidence, EvidenceTarget } from "@/lib/supabase/types";
 import { dimensions, partOfStage, recordedIn } from "./monev-catalog";
 import { supportingStages, type Reviewer } from "./reviewers";
 import { cycleLabel, periodLabel, periodsOf } from "./workflow";
+import { checkByCode } from "./apbd";
 
 export type UploadedDocument = {
   title: string;
@@ -11,16 +12,22 @@ export type UploadedDocument = {
   files: Evidence[];
 };
 
-/** Satu berkas mengikuti PD dokumen asal. Renja yang meneruskan berkas tidak dihitung dua kali. */
-export function reviewerUploads(state: AppState, reviewer: Reviewer) {
+export function reviewerStages(reviewer: Reviewer) {
   const { code } = reviewer;
   const dimension = dimensions.find((d) => "D" + d.no === code)!;
   const matches = (id: string) => id.startsWith(code + ".");
-  const sources = new Set([
+  return new Set([
     ...dimension.groups.flatMap((g) => supportingStages(g, reviewer)),
     ...Object.keys(recordedIn).filter(matches).flatMap((id) => recordedIn[id]),
     ...Object.keys(partOfStage).filter(matches).map((id) => partOfStage[id]),
   ]);
+}
+
+/** Satu berkas mengikuti PD dokumen asal. Renja yang meneruskan berkas tidak dihitung dua kali. */
+export function reviewerUploads(state: AppState, reviewer: Reviewer) {
+  const { code } = reviewer;
+  const matches = (id: string) => id.startsWith(code + ".");
+  const sources = reviewerStages(reviewer);
   const steps = new Map(state.instrumentSteps.map((step) => [step.id, step]));
   const stages = new Map(state.stages.map((stage) => [stage.id, stage]));
   const villages = new Map(state.villages.map((v) => [v.id, v]));
@@ -32,6 +39,17 @@ export function reviewerUploads(state: AppState, reviewer: Reviewer) {
     byUnit.set(opdId, documents);
   };
 
+  for (const entry of state.apbdEntries) {
+    const check = checkByCode.get(entry.checkCode);
+    if (entry.status === "Draf" || !check?.steps.some(matches)) continue;
+    add(entry.opdId, {
+      title: entry.activity,
+      detail: `${check.code} · ${check.cycle} · Pemeriksa ${entry.reviewer}`,
+      status: entry.status,
+      target: { apbdEntryId: entry.id },
+      files: entry.evidence,
+    });
+  }
   for (const r of state.instrumentRecords) {
     if (!matches(r.stepId) || !r.evidence.length) continue;
     const step = steps.get(r.stepId);

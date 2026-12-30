@@ -62,6 +62,7 @@ test("the sidebar opens every dimension with its submenus next to the pages that
     "Penetapan Renja PD (Keputusan Bupati)", "Penyusunan Rancangan Renja PD Perubahan", "Penetapan Renja PD Perubahan",
   ];
   await expect(steps.locator(".step-name")).toHaveText(names);
+  await expect(steps.locator(".apbd-label")).toHaveCount(0);
   // Sebelum diklik hanya tiga kolom, dengan tanggal batasnya saja.
   await expect(steps.locator("thead th")).toHaveText(["Langkah KSKK", "Batas waktu", "Unggah dokumen"]);
   await expect(steps.locator("tr.step-detail")).toHaveCount(0);
@@ -228,5 +229,27 @@ test("a PD operator works from the submenu on its own documents only", async ({ 
   await page.getByRole("navigation", { name: "Akses terkait" }).getByRole("link", { name: "Pemanfaatan Aset" }).click();
   await expect(page).toHaveURL("/opd?section=pemanfaatan-aset");
   await expect(nav.getByRole("button", { name: "Pengelolaan BMD" })).toHaveAttribute("aria-expanded", "true");
+  expect(errors).toEqual([]);
+});
+
+test("titik pantau membedakan TA dan tidak mengganti batas waktu instrumen", async ({ page }) => {
+  const data = tables({ opd });
+  data.settings[0].year = "2027";
+  const { errors } = await mockSupabase(page, { ...admin, data });
+  await signIn(page, admin.email);
+  await page.goto("/monev/perencanaan-data/rkpd");
+  const musrenbang = await openStep(page, "Musrenbang RKPD & Forum Konsultasi Publik");
+  await expect(musrenbang.locator("table")).toContainText("15 Mei N-1");
+  await expect(musrenbang.locator(".apbd-checks")).toContainText("31 Mar 2027 · Perencanaan TA 2028");
+  await expect(musrenbang.locator(".apbd-checks")).toContainText("BA Musrenbang RKPD");
+  const perubahan = await openStep(page, "Penetapan Perbup RKPD Perubahan");
+  await expect(perubahan.locator(".apbd-checks")).toContainText("15 Agu 2027 · Pelaksanaan TA 2027");
+  await page.goto("/monev/penganggaran/kua-ppas-apbd");
+  const rapbd = await openStep(page, "Persetujuan & Evaluasi Rancangan APBD");
+  await expect(rapbd.locator(".apbd-checks article")).toHaveCount(3);
+  await page.goto("/monev/pelaporan/lkpj");
+  const lkpj = await openStep(page, "Penetapan LKPJ & Penyampaian ke DPRD");
+  await expect(lkpj.locator(".apbd-checks")).toContainText("L2.4 · 31 Mar 2027 · Pelaporan TA 2026");
+  await expect(lkpj.locator(".apbd-checks")).not.toContainText("Pokja UKPBJ");
   expect(errors).toEqual([]);
 });

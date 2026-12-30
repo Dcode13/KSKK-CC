@@ -135,10 +135,10 @@ function destinations({ role, menu }: HelpContext) {
   return pages;
 }
 
-function describe(page: Destination) {
+function describe(page: Destination, role: Role) {
   const description = page.href.startsWith("/monev/")
     ? "Klik nama langkah untuk melihat bukti, batas waktu dan target. Kolom Unggah dokumen menunjukkan tindakan yang tersedia."
-    : aboutPage(page.href);
+    : aboutPage(page.href, role);
   return [page.path, description].filter(Boolean).join("\n");
 }
 
@@ -419,7 +419,7 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
       return { ...reply("Ada beberapa halaman bernama " + found.label + ". Pilih jalur menu yang sesuai."),
         links: sameName.map((page) => ({ label: page.path, href: page.href })) };
     }
-    return reply(describe(found), [found.href], [], ["Menu apa saja?"]);
+    return reply(describe(found, role), [found.href], [], ["Menu apa saja?"]);
   }
   if (group && (dimension || !found) && !isUpload && !has("gagal", "tidak")) {
     const items = itemPages(group);
@@ -439,7 +439,7 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
     && (!topic || vagueTopics.includes(topic)) && !/\b(kenapa|mengapa)\b/i.test(question) && !has("gagal", "tidak", "format", "ukuran")) {
     if (!found) return offer(["upload", "evidence", "report"]);
     purpose = "mengunggah berkas di halaman " + found.label;
-    return reply(describe(found), [found.href], [], ["Format berkas unggah"]);
+    return reply(describe(found, role), [found.href], [], ["Format berkas unggah"]);
   }
   const fileRule = subject === "renja" ? renjaFormat : subject === "renstra" ? renstraFormat : subject === "report" ? reportFormat : formats;
   if (isUpload && has("renstra") && !has("monev", "instrumen")) topic = "renstra";
@@ -488,6 +488,8 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
     case "guide":
       return reply("Alur KSKK mencakup perencanaan, penganggaran, pelaksanaan, Monev, evaluasi, dan pelaporan. Pedoman teknis menjelaskan urutan dan penanggung jawab tiap tahap.", ["/alur-kerja", guidePath]);
     case "dashboard":
+      if (reviewer || role === "Pimpinan Daerah")
+        return reply(aboutPage("/dashboard", role)! + " Pilih Tinjau untuk membuka dokumen.", ["/dashboard", "/kotak-masuk"]);
       return pages.has("/dashboard") ? reply("Dasbor merangkum tindakan yang menunggu dan kinerja sesuai peran Anda. Klik kartu angka untuk melihat rinciannya.", ["/dashboard", "/kotak-masuk"]) : unavailable();
     case "data":
       return reply("Pilih menu sesuai jenis data dan cek PD serta periode. Pada tabel yang menyediakan Tambah / Perbarui, isi kolom wajib lalu simpan. Untuk Instrumen Monev, gunakan tombol pada baris langkah.", [], [], ["Menu apa saja?", "Cara mengisi Instrumen Monev"]);
@@ -598,8 +600,8 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
         : "Pada halaman yang menyediakan filter Perangkat Daerah, pilih nama PD atau Semua PD. Pilihan ini mengikuti akun selama sesi di tab yang sama.");
   }
 
-  if (found) return reply(describe(found), [found.href]);
-  if (abbreviation) return reply(describe(pages.get(abbreviation)!), [abbreviation]);
+  if (found) return reply(describe(found, role), [found.href]);
+  if (abbreviation) return reply(describe(pages.get(abbreviation)!, role), [abbreviation]);
   if (isMenu) return unavailable();
   if (guide) return reply("Sebutkan nama dokumen atau kode langkah yang ingin dibahas di " + guide.title + ".", [], [], guide.suggestions);
   const hints = nearestTopics(words).filter((t) => questions[t]);

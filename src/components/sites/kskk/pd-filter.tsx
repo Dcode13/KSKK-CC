@@ -27,7 +27,8 @@ export function PdScope({ module, children }: { module: string; children: ReactN
   const shared = section
     ? pdSections.has(`/${module}?section=${section}`)
     : ["monitoring", "early-warning", "evaluasi", "scorecard", "laporan", "monev",
-       "perencanaan", "apip", "pengadaan", "alur-kerja", "kotak-masuk"].includes(module);
+       "perencanaan", "apip", "pengadaan", "alur-kerja", "kotak-masuk",
+       "tahapan-perencanaan", "tahapan-pelaksanaan"].includes(module);
   const selected = shared && state.opd.some((o) => o.id === selectedPd) ? selectedPd : "";
   const recap = module === "evaluasi" && params.get("tab") === "rekap";
   // Rekap memakai ?unit=, halaman lain menggunakan ?opd=. Tautan hanya boleh memilih PD yang tersedia.

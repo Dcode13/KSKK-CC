@@ -1,0 +1,291 @@
+[
+  {
+    "id": "P1", "title": "Persiapan dan Musrenbang desa", "period": "Januari",
+    "executor": "Bappeda / Pemdes", "supervisor": "Inspektorat / Camat", "validator": "Kades / Lurah",
+    "checks": [
+      {
+        "date": "15 Jan", "steps": ["D01.03.01"],
+        "activities": ["Pembentukan Tim RKPD 2028", "Orientasi teknis"],
+        "target": "Periksa SK tim RKPD 2028, keterwakilan OPD dan pelaksanaan orientasi teknis.",
+        "evidence": "SK tim, daftar hadir dan materi orientasi.",
+        "note": "Pemeriksaan awal sebelum batas SK pada 31 Januari. Konfirmasi SK dengan pejabat penerbit."
+      },
+      {
+        "date": "31 Jan", "steps": ["D01.03.03"],
+        "activities": ["Musrenbang desa/kelurahan", "Input usulan awal di SIPD-RI"],
+        "target": "Cocokkan usulan Musrenbang desa/kelurahan dengan input awal SIPD-RI menurut lokasi dan OPD tujuan.",
+        "evidence": "BA Musrenbang desa/kelurahan dan rekap usulan SIPD-RI.",
+        "note": "Gunakan sebagai bahan rancangan awal RKPD. Musdes dan RKPDes Oktober tetap dipantau terpisah."
+      }
+    ]
+  },
+  {
+    "id": "P2", "title": "Musrenbang kecamatan, FKP, forum OPD dan Pokir", "period": "Februari–Maret",
+    "executor": "Bappeda / OPD / Camat", "supervisor": "Inspektorat / APIP", "validator": "Kepala Daerah / Pimpinan DPRD",
+    "checks": [
+      {
+        "date": "28 Feb", "steps": ["D01.03.03", "D01.04.03"],
+        "activities": ["Musrenbang kecamatan", "Forum konsultasi publik", "Forum OPD"],
+        "target": "Telusuri hasil Musrenbang kecamatan, forum konsultasi publik (FKP) dan forum OPD ke rancangan RKPD dan Renja.",
+        "evidence": "BA kecamatan, FKP dan forum OPD serta matriks usulan per OPD.",
+        "note": "Tandai usulan yang belum mempunyai lokasi, sasaran atau OPD penanggung jawab."
+      },
+      {
+        "date": "31 Mar", "steps": ["D01.05.03"],
+        "activities": ["Input Pokir DPRD"],
+        "target": "Cocokkan Pokir DPRD di SIPD dengan kamus dan catat hasil verifikasi setiap usulan.",
+        "evidence": "BA verifikasi Pokir dan ekspor SIPD.",
+        "note": "Periksa kesiapan. Instrumen menjadwalkan sosialisasi 1 April, batas input 20 April dan penguncian 30 April."
+      },
+      {
+        "date": "31 Mar", "steps": ["D01.03.05"],
+        "activities": ["Musrenbang RKPD kabupaten/kota/provinsi"],
+        "target": "Periksa hasil Musrenbang RKPD dan tindak lanjut masukan lintas tingkat pemerintahan.",
+        "evidence": "BA Musrenbang RKPD, daftar hadir dan matriks tindak lanjut.",
+        "note": "Siklus APBD menjadwalkan pemantauan pada Maret. Tenggat instrumen jatuh pada 15 Mei. Konfirmasi jadwal forum dan urutannya terhadap desk TAPD 30 April."
+      }
+    ]
+  },
+  {
+    "id": "P3", "title": "Rancangan akhir, fasilitasi dan penetapan RKPD", "period": "April–Juni",
+    "executor": "Bappeda / OPD / Bagian Hukum", "supervisor": "Inspektorat", "validator": "Kepala Daerah",
+    "checks": [
+      {
+        "date": "30 Apr", "steps": ["D01.03.04", "D08.02.17"],
+        "activities": ["Reviu APIP atas rancangan akhir RKPD"],
+        "target": "Cocokkan pendanaan hasil desk TAPD dengan rancangan akhir RKPD. Catat rekomendasi reviu APIP dan penanggung jawab perbaikannya.",
+        "evidence": "BA desk TAPD, laporan hasil reviu (LHR) APIP dan daftar tindak lanjut.",
+        "note": "Pisahkan tanggal desk, penerimaan hasil reviu dan penyelesaian koreksi."
+      },
+      {
+        "date": "30 Jun", "steps": ["D01.03.06", "D01.03.07", "D01.04.04"],
+        "activities": ["Fasilitasi provinsi/Kemendagri", "Penetapan Perkada RKPD 2028 dan Renja OPD"],
+        "target": "Telusuri hasil fasilitasi provinsi ke Perbup RKPD, SIPD dan Renja OPD. Samakan kode, indikator, target dan pagu.",
+        "evidence": "BA fasilitasi, Perbup RKPD 2028, ekspor SIPD dan Renja OPD.",
+        "note": "Instrumen memuat Perbup 10 Juni, SIPD 20 Juni dan penetapan Renja 30 Juli. Periksa kesiapan Renja pada Juni."
+      }
+    ]
+  },
+  {
+    "id": "P4", "title": "KUA dan PPAS", "period": "Juli–Agustus",
+    "executor": "TAPD / OPD", "supervisor": "Banggar DPRD / Inspektorat", "validator": "Kepala Daerah dan Pimpinan DPRD",
+    "checks": [
+      {
+        "date": "15 Jul", "steps": ["D02.03.01", "D02.03.02", "D07.01.02"],
+        "activities": ["Penyusunan KUA dan PPAS 2028", "Penentuan pagu definitif OPD"],
+        "target": "Cocokkan target PAD dan pagu OPD dengan RKPD dan rancangan KUA-PPAS yang diterima DPRD.",
+        "evidence": "Rekap PAD terverifikasi, rancangan KUA-PPAS, surat pengantar dan tanda terima DPRD.",
+        "note": "Tinjau kembali dokumen yang menurut instrumen disusun 25 Juni dan diserahkan 1 Juli. PAD diperiksa pada OPD pengampu."
+      },
+      {
+        "date": "14 Agu", "steps": ["D02.03.02", "D02.03.03"],
+        "activities": ["Pembahasan Banggar", "Nota kesepakatan KUA-PPAS"],
+        "target": "Periksa hasil pembahasan Banggar dan pagu yang disepakati per OPD sebelum penyusunan RKA.",
+        "evidence": "Risalah Banggar, nota kesepakatan KUA-PPAS 2028 dan lampiran pagu.",
+        "note": "Bedakan bukti penyerahan dari bukti kesepakatan. Pisahkan berkas TA 2028 dari perubahan TA 2027."
+      }
+    ]
+  },
+  {
+    "id": "P5", "title": "RKA, RAPBD dan persetujuan bersama", "period": "September–November",
+    "executor": "OPD / TAPD", "supervisor": "Inspektorat / Komisi DPRD", "validator": "Kepala Daerah dan DPRD",
+    "checks": [
+      {
+        "date": "2 Okt", "steps": ["D02.01.06", "D02.03.03", "D06.01.01"],
+        "activities": ["Penyusunan RKA-SKPD berbasis SHS/ASB", "Verifikasi TAPD"],
+        "target": "Uji RKA-SKPD terhadap pagu, standar harga (SSH/SHS), ASB dan rencana kebutuhan aset. Periksa hasil verifikasi TAPD.",
+        "evidence": "SE RKA, RKA-SKPD, referensi harga di SIPD, RKBMD bila relevan dan BA verifikasi.",
+        "note": "Tanggal ini untuk pemeriksaan RKA. Input SSH tetap mengikuti batas 15 Juni di instrumen."
+      },
+      {
+        "date": "2 Okt", "steps": ["D02.03.04"],
+        "activities": ["Pengajuan Raperda APBD"],
+        "target": "Telusuri RKA yang telah diverifikasi ke rancangan Perda APBD yang diajukan kepada DPRD.",
+        "evidence": "Dokumen RAPBD 2028, surat pengantar dan tanda terima DPRD.",
+        "note": "Catat tanggal pengajuan terpisah dari tanggal persetujuan."
+      },
+      {
+        "date": "30 Nov", "steps": ["D02.03.04"],
+        "activities": ["Paripurna persetujuan bersama"],
+        "target": "Periksa persetujuan bersama hasil paripurna dan kesesuaian angka dengan lampiran RAPBD.",
+        "evidence": "BA persetujuan bersama DPRD dan Kepala Daerah beserta lampiran.",
+        "note": "Tandai setiap selisih pagu dan rujukan keputusan sebelum evaluasi."
+      }
+    ]
+  },
+  {
+    "id": "P6", "title": "Evaluasi dan penetapan APBD", "period": "Desember",
+    "executor": "TAPD / Bagian Hukum", "supervisor": "Inspektorat", "validator": "Gubernur / Kemendagri",
+    "checks": [
+      {
+        "date": "15 Des", "steps": ["D02.03.04", "D08.02.17"],
+        "activities": ["Evaluasi Gubernur/Kemendagri", "Penyempurnaan hasil evaluasi"],
+        "target": "Telusuri hasil evaluasi RAPBD ke penyempurnaan setiap butir dan versi dokumen hasil koreksi.",
+        "evidence": "SK evaluasi, matriks tindak lanjut dan rancangan yang disempurnakan.",
+        "note": "Catat evaluator sesuai tingkat pemerintahan dan bedakan dari pejabat penetap Perda."
+      },
+      {
+        "date": "31 Des", "steps": ["D02.03.05"],
+        "activities": ["Penetapan Perda APBD 2028 dan Perkada penjabaran"],
+        "target": "Bandingkan Perda APBD 2028 dan Perkada penjabaran dengan data final SIPD hingga tingkat subkegiatan.",
+        "evidence": "Perda APBD 2028, Perkada penjabaran dan bukti input final SIPD.",
+        "note": "Konfirmasi arti 15 September pada instrumen. Pisahkan input rancangan dan pembaruan final setelah penetapan."
+      }
+    ]
+  },
+  {
+    "id": "L1", "title": "Kesiapan pelaksanaan dan DPA", "period": "Januari",
+    "executor": "OPD", "supervisor": "Inspektorat / Bappeda", "validator": "PPKD",
+    "checks": [
+      {
+        "date": "15 Jan", "steps": ["D03.01.01", "D08.02.12"],
+        "activities": ["Penetapan SK pengelola", "Penyusunan DPA-SKPD dan anggaran kas"],
+        "target": "Pastikan SK pengelola tersedia. Cocokkan DPA-SKPD yang disahkan dengan anggaran kas TA 2027.",
+        "evidence": "SK PA/KPA/PPK, DPA-SKPD dan anggaran kas.",
+        "note": "Untuk TA 2027, periksa kembali SK yang ditargetkan 25 Desember 2026. Bedakan dari persiapan TA 2028."
+      },
+      {
+        "date": "31 Jan", "steps": ["D03.02.02", "D08.01.01"],
+        "activities": ["Pengumuman RUP di SiRUP"],
+        "target": "Cocokkan paket RUP TA 2027 yang diumumkan di SiRUP dengan DPA dan hasil reviu APIP.",
+        "evidence": "Daftar ID paket, tangkapan layar SiRUP dan catatan reviu.",
+        "note": "Periksa ulang pengumuman TA 2027 dengan batas instrumen 30 Desember 2026. Simpan tanggal pengumuman asli."
+      }
+    ]
+  },
+  {
+    "id": "L2", "title": "Tender, triwulan I dan laporan tahun sebelumnya", "period": "Februari–Maret",
+    "executor": "Pokja UKPBJ / PPK", "supervisor": "Inspektorat / Bappeda", "validator": "PA / BUD",
+    "checks": [
+      {
+        "date": "28 Feb", "steps": ["D03.02.03", "D03.03.01", "D08.01.03", "D08.01.05"],
+        "activities": ["Proses tender dini"],
+        "target": "Periksa kesiapan tender dini dan hasil reviu dokumen pemilihan serta klausul kontrak untuk paket strategis.",
+        "evidence": "Dokumen pemilihan, catatan reviu APIP dan BA hasil pemilihan bila tersedia.",
+        "note": "Gunakan jadwal setiap paket. Lakukan reviu sebelum pengumuman atau tanda tangan sesuai objeknya."
+      },
+      {
+        "date": "31 Mar", "steps": ["D03.04.01"],
+        "activities": ["Kontrak paket strategis"],
+        "target": "Hitung paket strategis yang telah berkontrak dari seluruh paket strategis dan catat hambatan sisanya.",
+        "evidence": "Daftar paket, SPK atau kontrak bertanggal dan ditandatangani.",
+        "note": "Catat per paket. Bandingkan tanggal kontrak dengan jadwal pemilihan."
+      },
+      {
+        "date": "31 Mar", "steps": ["D08.02.14", "D09.01.01"],
+        "activities": ["Penyerapan triwulan I"],
+        "target": "Bandingkan realisasi keuangan dan fisik triwulan I dengan target. Jelaskan selisih dan tindak lanjut.",
+        "evidence": "SPJ triwulan I dan laporan capaian per kegiatan.",
+        "note": "Gunakan posisi akhir Maret untuk data. Ikuti jadwal pelaporan masing-masing langkah."
+      },
+      {
+        "date": "31 Mar", "steps": ["D09.02.03", "D09.04.04"], "reportYear": 2026,
+        "activities": ["LKjIP dan LKPJ TA 2026"],
+        "target": "Periksa tanda terima LKPJ kepada DPRD dan pengiriman LKjIP/LAKIP setelah reviu untuk TA 2026.",
+        "evidence": "Tanda terima LKPJ dan bukti kirim LKjIP/LAKIP TA 2026.",
+        "note": "Gunakan tim pelaporan dan penerima masing-masing dokumen. LKPJ mengikuti minggu kedua dan ketiga Maret di instrumen."
+      }
+    ]
+  },
+  {
+    "id": "L3", "title": "Pekerjaan fisik dan evaluasi semester I", "period": "April–Juni",
+    "executor": "Penyedia / PPK", "supervisor": "Konsultan / Inspektorat", "validator": "PPK / Tim Evaluasi",
+    "checks": [
+      {
+        "date": "15 Jun", "steps": ["D03.04.03", "D03.04.05"],
+        "activities": ["Pekerjaan fisik lapangan", "MC-0", "Pengendalian mutu"],
+        "target": "Periksa hasil pengukuran awal (MC-0), volume pekerjaan dan pengendalian mutu di lapangan.",
+        "evidence": "BA MC-0, hasil uji mutu dan laporan pengawasan.",
+        "note": "MC-0 mengikuti jadwal awal kontrak. Juni menjadi saat pemeriksaan bukti."
+      },
+      {
+        "date": "30 Jun", "steps": ["D03.05.03", "D08.02.14", "D02.04.01"],
+        "activities": ["Evaluasi capaian fisik semester I ≥45%"],
+        "target": "Bandingkan kemajuan fisik dengan rencana paket dan target fisik ≥45%. Jika tertinggal, susun rencana pemulihan.",
+        "evidence": "Laporan semester I, kurva S, realisasi keuangan dan rencana pemulihan.",
+        "note": "Gunakan ambang sebagai peringatan dini untuk pekerjaan fisik yang relevan. Catat penyebab, penanggung jawab dan batas koreksi."
+      }
+    ]
+  },
+  {
+    "id": "L4", "title": "APBD Perubahan dan triwulan III", "period": "Juli–September",
+    "executor": "TAPD / OPD", "supervisor": "DPRD / Inspektorat", "validator": "Kepala Daerah / DPRD",
+    "checks": [
+      {
+        "date": "15 Agu", "steps": ["D01.03.10", "D01.04.06", "D02.04.02", "D02.04.03"],
+        "activities": ["Rasionalisasi program", "Perubahan RKPD"],
+        "target": "Telusuri rasionalisasi program dari perubahan RKPD dan Renja ke usulan perubahan DPA dan KUPA-PPAS.",
+        "evidence": "Perbup RKPD Perubahan, Renja Perubahan, usulan DPA dan tanda terima KUPA-PPAS.",
+        "note": "Periksa dokumen yang dijadwalkan Juni–Juli. Pisahkan tim atau jadwal dari pembahasan KUA-PPAS 2028 pada 14 Agustus."
+      },
+      {
+        "date": "15 Agu", "steps": ["D02.04.04", "D02.04.05"],
+        "activities": ["Penyusunan RKA Perubahan"],
+        "target": "Bandingkan alokasi sebelum dan sesudah perubahan per kegiatan, alasan perubahan dan penyelesaian koreksi APIP.",
+        "evidence": "RKA Perubahan, tabel selisih dan LHR Inspektorat.",
+        "note": "Usulan untuk langkah 19 pertama yang kosong. Siapkan RKA sebelum reviu 1 Agustus dan pantau perbaikannya pada 15 Agustus."
+      },
+      {
+        "date": "30 Sep", "steps": ["D02.04.05", "D08.02.12"],
+        "activities": ["Perubahan APBD dan penetapan DPPA"],
+        "target": "Jika ada perubahan, cocokkan hasil reviu dengan Perda, Perkada APBD-P dan DPPA-SKPD yang disahkan.",
+        "evidence": "Perda dan Perkada APBD-P, DPPA-SKPD dan rekap koreksi.",
+        "note": "Catat nomor dan tanggal setiap dokumen. Penetapan dipantau terpisah dari hasil reviu RKA."
+      },
+      {
+        "date": "30 Sep", "steps": ["D09.01.01", "D08.02.14"],
+        "activities": ["Capaian triwulan III"],
+        "target": "Bandingkan realisasi fisik dan keuangan triwulan III dengan pagu yang berlaku pada tanggal pelaporan.",
+        "evidence": "Laporan Monev triwulan III dan rekap deviasi per kegiatan.",
+        "note": "Cantumkan versi DPA atau DPPA yang dipakai dan rencana penyelesaian selisih."
+      }
+    ]
+  },
+  {
+    "id": "L5", "title": "Penyelesaian pekerjaan dan PHO", "period": "Oktober–November",
+    "executor": "Penyedia / PPTK", "supervisor": "Inspektorat / Pengawas lapangan", "validator": "PPK / PA",
+    "checks": [
+      {
+        "date": "15 Nov", "steps": ["D03.04.04", "D03.05.02", "D03.05.03"],
+        "activities": ["Penyelesaian konstruksi ≥90%", "Desk monitoring mingguan"],
+        "target": "Pantau paket fisik setiap minggu. Bandingkan kemajuan dengan jadwal kontrak dan target fisik ≥90%.",
+        "evidence": "Kurva S, foto berkoordinat, notulen pemantauan mingguan dan daftar kendala.",
+        "note": "Jika tertinggal, tetapkan penanggung jawab dan tanggal pemulihan. Ambang 90% hanya untuk peringatan dini."
+      },
+      {
+        "date": "30 Nov", "steps": ["D03.05.04", "D08.01.06"],
+        "activities": ["Serah terima pekerjaan (PHO)"],
+        "target": "Periksa penyelesaian sesuai kontrak, hasil pemeriksaan, serah terima pertama (PHO) dan kelengkapan tagihan.",
+        "evidence": "BAST/PHO, foto berkoordinat, catatan pemeriksaan dan dokumen tagihan.",
+        "note": "Catat PHO setelah memenuhi syarat kontrak. FHO mengikuti berakhirnya masa pemeliharaan."
+      }
+    ]
+  },
+  {
+    "id": "L6", "title": "Tutup buku dan evaluasi akhir", "period": "Desember",
+    "executor": "Bendahara / OPD", "supervisor": "Inspektorat", "validator": "BUD / Bappeda",
+    "checks": [
+      {
+        "date": "10–20 Des", "steps": ["D08.02.12", "D09.03.01"],
+        "activities": ["Rekonsiliasi kas Rp0", "Pengembalian sisa kas"],
+        "target": "Rekonsiliasi kas, setorkan sisa yang wajib dikembalikan dan uji saldo Rp0 untuk kas yang harus dinihilkan.",
+        "evidence": "Buku kas, bukti setor STS dan BA rekonsiliasi dengan BUD.",
+        "note": "Siapkan jeda 10–15 hari sebelum 31 Desember. Ikuti jadwal BUD. Tutup buku TA 2027 di instrumen jatuh 10 Januari 2028."
+      },
+      {
+        "date": "31 Des", "steps": ["D06.01.02", "D06.01.04", "D08.02.11"],
+        "activities": ["Opname aset"],
+        "target": "Cocokkan hasil opname fisik aset dengan register BMD dan tindak lanjuti selisih jumlah atau kondisi.",
+        "evidence": "BA opname aset, register BMD dan daftar selisih.",
+        "note": "Bedakan opname semesteran SPIP dari inventarisasi berkala BMD."
+      },
+      {
+        "date": "31 Des", "steps": ["D08.02.14", "D09.01.01"],
+        "activities": ["Evaluasi capaian tahunan RKPD 2027"],
+        "target": "Bandingkan capaian tahunan RKPD 2027 dengan target awal dan perubahan. Catat rekomendasi untuk siklus berikutnya.",
+        "evidence": "Laporan evaluasi RKPD 2027, rekap fisik dan keuangan serta daftar tindak lanjut.",
+        "note": "Gunakan data per 31 Desember. Pisahkan dari laporan pertanggungjawaban TA 2027 yang disampaikan pada 2028."
+      }
+    ]
+  }
+]

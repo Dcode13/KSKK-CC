@@ -2,6 +2,7 @@
 // (supabase/migrations/202612100004_workflow.sql); fungsi di sini menentukan
 // apa yang ditampilkan dan tombol mana yang tersedia bagi pengguna.
 import { reviewerFor, reviewers, type Reviewer } from "./reviewers";
+import { apbdHref, apbdInstrumentHref, checkByCode } from "./apbd";
 import { allowedTypes, organizationScores } from "@/lib/supabase/repository";
 import { flowHref, flowStep, villageStep, villagesSection } from "./flows";
 import { findGroup, monevHref } from "./monev-catalog";
@@ -1252,6 +1253,21 @@ export function inbox(
   };
   items.push(...villageInbox(scoped, profile, today));
   items.push(...instrumentInbox(scoped, profile, today));
+  for (const entry of state.apbdEntries) {
+    if (!visible(entry.opdId)) continue;
+    const check = checkByCode.get(entry.checkCode);
+    const step = check?.steps.find((id) => id.startsWith(entry.reviewer + "."));
+    const review = entry.status === "Diajukan" && reviewerFor(profile.role)?.code === entry.reviewer;
+    const revise = entry.status === "Dikembalikan" && hasStageRole(profile, "OPD", entry.opdId, true);
+    if (!check || !step || (!review && !revise)) continue;
+    items.push({
+      key: "apbd-" + entry.id, kind: "dokumen", title: entry.activity,
+      subtitle: `${unit(entry.opdId)} · ${check.code} · ${check.cycle}`,
+      action: review ? "Periksa bukti" : "Perbaiki subkegiatan",
+      deadline: null,
+      href: review ? apbdInstrumentHref(check.code, step, entry.opdId) : apbdHref(check.code, entry.opdId),
+    });
+  }
   const period = previousPeriod(today);
   // Laporan KSKK PD disusun Kepala/Operator OPD; Tim Penyusun Renja tidak ditagih.
   if (profile.opdId && hasStageRole(profile, "OPD", profile.opdId, true)) {

@@ -103,7 +103,14 @@ test("the Bupati opens the Rancangan Akhir submitted by Bappeda and issues the K
     profile: { name: "Bupati", role: "Pimpinan Daerah", opdId: null },
     data,
   });
-  await signIn(page, "bupati@example.test");
+  await signIn(page, "bupati@example.test", "Dasbor Bupati");
+
+  const queue = page.getByRole("region", { name: "Persetujuan dokumen" });
+  await expect(queue.getByRole("button")).toHaveCount(1);
+  await queue.getByRole("button", { name: /Tinjau Keputusan Bupati/ }).click();
+  await expect(documentDialog(page)).toContainText("rancangan-akhir.pdf");
+  await expect(documentDialog(page).getByRole("button", { name: "Tetapkan" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // Kotak masuk Bupati: dokumen yang diajukan Bappeda menunggu penetapan.
   await page.goto("/kotak-masuk");

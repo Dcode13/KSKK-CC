@@ -47,7 +47,8 @@ test("PBJ can browse, open and download its uploads by PD across groups and year
       ? route.fulfill({ headers: { "content-disposition": `attachment; filename="${download}"` }, body: "%PDF-1.4" })
       : route.fulfill({ contentType: "text/html", body: "Pratinjau progres" });
   });
-  await signIn(page, email, "Persiapan Administrasi Kegiatan");
+  await signIn(page, email, "Dasbor Pemeriksa D03");
+  await page.getByRole("navigation", { name: "Navigasi dimensi" }).getByRole("link", { name: "Pengadaan Barang dan Jasa" }).click();
   await page.getByLabel("Perangkat Daerah", { exact: true }).selectOption("pupr");
   await page.getByRole("link", { name: "Unggahan PD" }).click();
   await expect(page.getByRole("heading", { name: "Unggahan PD" })).toBeVisible();
@@ -131,7 +132,7 @@ test("the reviewer opens the record from the inbox, returns it, and later verifi
   const { saved, errors } = await mockSupabase(page, {
     email: "pemeriksa@example.test", profile: { name: "Asisten Pemerintahan dan Kesra", role: "Pemeriksa D04", opdId: null }, data,
   });
-  await signIn(page, "pemeriksa@example.test", "Transparansi Pelayanan Publik");
+  await signIn(page, "pemeriksa@example.test", "Dasbor Pemeriksa D04");
   await page.goto("/kotak-masuk");
   await page.getByRole("link", { name: /Standar Pelayanan Publik/ }).click();
   await expect(page).toHaveURL("/monev/pelayanan-publik/transparansi?step=D04.01.01");

@@ -3,6 +3,7 @@ import { getSupabase } from "./client";
 import {
   defaultSettings,
   type Activity,
+  type ApbdEntry,
   type AppState,
   type Evidence,
   type EvidenceTarget,
@@ -122,6 +123,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     instrumentStageEntries,
     instrumentRecords,
     instrumentScores,
+    apbdEntries,
   ] = await Promise.all([
     all<Activity>("activities"),
     all<AppState["milestones"][number]>("milestones"),
@@ -146,6 +148,11 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     all<InstrumentStageEntry>("instrument_stage_entries", "id", dimension),
     all<InstrumentRecord>("instrument_records", "id", dimension),
     all<InstrumentScore>("instrument_scores", "id", dimension),
+    all<ApbdEntry>("apbd_entries").catch((error) => {
+      // Biarkan menu lain tetap dapat digunakan selama migrasi APBD belum terpasang.
+      if (error.code === "PGRST205" || error.code === "42P01") return null;
+      throw error;
+    }),
   ]);
   if (!settings[0])
     throw new Error(
@@ -203,6 +210,11 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
       evidence: files("instrumentRecordId", r.id),
     })),
     instrumentScores,
+    apbdAvailable: apbdEntries !== null,
+    apbdEntries: (apbdEntries ?? []).map((entry) => ({
+      ...entry,
+      evidence: files("apbdEntryId", entry.id),
+    })),
   };
 }
 /** Evaluasi EWS harian (sekali per hari WITA); Administrator dapat memaksa ulang. */
@@ -251,6 +263,7 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["instrumentRecords", "instrument_records"],
     ["instrumentScores", "instrument_scores"],
     ["instrumentStageEntries", "instrument_stage_entries"],
+    ["apbdEntries", "apbd_entries"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
@@ -311,6 +324,7 @@ const evidenceFolders: Record<string, string> = {
   decisionId: "decisions",
   villageProgressId: "villages",
   instrumentRecordId: "instruments",
+  apbdEntryId: "apbd",
 };
 export function evidencePath(target: EvidenceTarget, id: string) {
   const [key, parent] = Object.entries(target)[0] as [string, string];

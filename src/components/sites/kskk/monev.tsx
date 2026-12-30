@@ -1,7 +1,7 @@
 "use client";
 import { PdSelect, usePdFilter } from "./pd-filter";
 import { reviewerFor, supportingStages } from "@/lib/kskk/reviewers";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, FolderOpen } from "lucide-react";
@@ -31,7 +31,9 @@ import {
   recordedIn,
   type MonevStep,
 } from "@/lib/kskk/monev-catalog";
-import type { Stage } from "@/lib/supabase/types";
+import type { ApbdEntry, Stage } from "@/lib/supabase/types";
+import { apbdChecks, apbdHref, type ApbdCheck } from "@/lib/kskk/apbd";
+import { ApbdEntries } from "./apbd-entries";
 
 type Row = {
   step: MonevStep;
@@ -47,10 +49,13 @@ type Row = {
   indicator: Indicator | undefined;
   /** Tahapan kerja langkah ini dari tabel instrument_stages. */
   stages: InstrumentStage[];
+  checks: ApbdCheck[];
+  submissions: ApbdEntry[];
+  pendingApbd: boolean;
 };
 const recordedBy = ({ records, entry }: Row) => [...records, ...(entry ? [entry] : [])];
 const done = (row: Row) => recordedBy(row).length > 0 && recordedBy(row).every((r) => r.done);
-const waiting = (row: Row) => recordedBy(row).some((r) => r.waiting);
+const waiting = (row: Row) => row.pendingApbd || recordedBy(row).some((r) => r.waiting);
 const late = (row: Row) => recordedBy(row).some((r) => r.late);
 const filters: Record<string, { label: string; match: (row: Row) => boolean }> = {
   belum: { label: "Belum selesai", match: (r) => recordedBy(r).length > 0 && !done(r) },
@@ -72,6 +77,13 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const [open, setOpen] = useState<Slot | null>(null);
   const [overview, setOverview] = useState<{ stage: Stage; year: string } | null>(null);
   const params = useSearchParams();
+  const linkedStep = params.get("langkah");
+  const linkedCheck = params.get("apbd");
+  useEffect(() => {
+    if (linkedCheck && linkedStep) {
+      document.getElementById(`pantau-${linkedStep}-${linkedCheck}`)?.scrollIntoView({ block: "start" });
+    }
+  }, [linkedStep, linkedCheck]);
   // Tautan kotak masuk langsung membuka catatan langkahnya.
   const [entryId, setEntryId] = useState(params.get("step"));
   const [editing, setEditing] = useState<string | null>(null);
@@ -93,10 +105,22 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
   const indicators = new Map(
     [...book(null), ...(unit ? book(unit) : [])].map((i) => [i.step.id, i]),
   );
+  const applications = state.apbdEntries.filter((e) => e.status !== "Draf" && (!unit || e.opdId === unit));
+  // Jika master dinonaktifkan setelah pengiriman, pengajuan tetap bisa diperiksa
+  // dari Kotak Masuk tanpa membuka kembali langkah resmi atau penilaiannya.
+  const archivedStep = !admin && linkedStep && groupHas(steps, linkedStep) && master(linkedStep)?.active === false
+    ? linkedStep : null;
+  const archivedCheck = archivedStep && apbdChecks.find((check) =>
+    check.code === linkedCheck && check.steps.includes(archivedStep));
   const rows = steps.flatMap((source): Row[] => {
     const own = master(source.id);
     // Langkah yang dinonaktifkan hanya terlihat oleh administrator, yang dapat mengaktifkannya kembali.
     if (own && !own.active && !admin) return [];
+    // Tautan dan pengajuan siklus 2027 tetap tersedia terpisah dari skor tahun aktif.
+    const targets = apbdChecks.filter((check) => check.steps.includes(source.id));
+    const submissions = applications.filter((e) => targets.some((check) => check.code === e.checkCode));
+    const checks = targets.filter((check) => work === "2027" || check.code === linkedCheck
+      || submissions.some((e) => e.checkCode === check.code));
     return [
       {
         step: own ? { ...source, ...own } : source,
@@ -106,6 +130,11 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
         entry: own ? instrumentSummary(state, session, own, unit, today) : null,
         indicator: indicators.get(source.id),
         stages: tahapan.get(source.id) ?? [],
+        checks,
+        submissions,
+        pendingApbd: submissions.some((e) => reviewer
+          ? e.status === "Diajukan" && e.reviewer === reviewer.code
+          : e.status === "Dikembalikan" && e.opdId === session.opdId && ["Kepala OPD", "Operator OPD"].includes(session.role)),
       },
     ];
   });
@@ -187,6 +216,14 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
           </select>
         </label>
       </div>
+      {archivedCheck && (
+        <section className="panel apbd-point" id={`pantau-${archivedStep}-${archivedCheck.code}`}>
+          <h3>{archivedCheck.code} · {archivedCheck.cycle}</h3>
+          <p>Langkah {archivedStep} dinonaktifkan. Bukti subkegiatan APBD tetap dapat dipantau.</p>
+          <p>{archivedCheck.target}</p>
+          <ApbdEntries check={archivedCheck} />
+        </section>
+      )}
       {recorded > 0 && (
         <KPIs
           items={[
@@ -227,6 +264,8 @@ export function MonevPage({ id, steps }: { id: string; steps: MonevStep[] }) {
                   </tr>
                 )}
                 <StepRow
+                  key={linkedStep === row.step.id ? linkedCheck : null}
+                  linkedCheck={linkedStep === row.step.id ? linkedCheck : null}
                   row={row}
                   work={work}
                   inputs={inputs}
@@ -342,7 +381,8 @@ const stepColumns = [
 
 /** Satu langkah: nama, tanggal batas, dan tombol dokumennya. Bila diklik, barisnya berwarna dan ketujuh kolomnya muncul. */
 function StepRow({
-  row: { step, records, parent, module, entry, indicator, stages },
+  row: { step, records, parent, module, entry, indicator, stages, submissions, checks },
+  linkedCheck,
   work,
   inputs,
   onOpen,
@@ -351,6 +391,7 @@ function StepRow({
   onEdit,
 }: {
   row: Row;
+  linkedCheck: string | null;
   work: string;
   inputs: DueInputs;
   onOpen: (slot: Slot) => void;
@@ -373,10 +414,13 @@ function StepRow({
         : [],
     ),
   ];
-  const [open, setOpen] = useState(false);
+  const { session } = useStore();
+  const { unit } = usePdFilter();
+  const [open, setOpen] = useState(!!linkedCheck);
   const [expanded, setExpanded] = useState(false);
   const toggle = () => setOpen(!open);
   const detailId = `langkah-${step.id}`;
+  const pending = submissions.filter((e) => e.status === "Diajukan");
   return (
     <>
       {/* Seluruh baris dapat diklik; tombol namanya melayani papan ketik dan pembaca layar. */}
@@ -397,6 +441,10 @@ function StepRow({
             <ChevronDown size={16} aria-hidden />
             <span>{step.name}</span>
           </button>
+          {checks.length > 0 && <small className="apbd-label">
+            Titik pantau APBD · {checks.length}
+            {submissions.length > 0 && ` · ${submissions.length} isian · ${pending.length} menunggu pemeriksaan`}
+          </small>}
         </td>
         <td className="text">
           {dates.map((d) => (
@@ -498,6 +546,32 @@ function StepRow({
                 </td>
               </tr>
             </Table>
+            {checks.length > 0 && (
+              <section className="apbd-checks" aria-label="Titik pantau APBD">
+                <strong>Pemantauan APBD · Tahun kerja 2027</strong>
+                <p>Tanggal pantau digunakan untuk memeriksa bukti. Tenggat dan skor tetap mengikuti instrumen.</p>
+                {checks.map((check) => (
+                  <article key={check.code} id={`pantau-${step.id}-${check.code}`}>
+                    <strong>
+                      {check.code} · {check.date} 2027 · {check.cycle}
+                    </strong>
+                    <p>{check.phase.title} · {check.phase.period}</p>
+                    <p>{check.target}</p>
+                    <p><b>Bukti (MOV)</b> · {check.evidence}</p>
+                    <p>{check.note}</p>
+                    {!check.reportYear && (
+                      <p><b>Peran pada fase ini</b> · Pelaksana {check.phase.executor} · Pengawas {check.phase.supervisor} · Validator {check.phase.validator}</p>
+                    )}
+                    <ApbdEntries check={check} />
+                    {!reviewerFor(session?.role) && session?.role !== "Tim Penyusun Renja" && (
+                      <Link className="text-btn" href={apbdHref(check.code, unit)}>
+                        Buka tahapan {check.phase.id}<ChevronRight size={14} />
+                      </Link>
+                    )}
+                  </article>
+                ))}
+              </section>
+            )}
             {stages.length > 0 && (
               <StagesToggle
                 stepId={step.id}
