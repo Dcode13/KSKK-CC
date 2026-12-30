@@ -67,9 +67,9 @@ test("akun demo: satu akun per pejabat, dan pemeriksa tampil dengan nama jabatan
   assert.equal(new Set(all.map((a) => a.username)).size, 53);
   assert.equal(new Set(all.map((a) => a.label)).size, 53);
   assert.deepEqual(groups[1].accounts.map((a) => [a.label, a.username]), [
-    ["Kepala Bapperida", "kepala.bappeda"], ["Kepala Badan Keuangan", "kepala.bpkad"], ["Kabag PBJ", "kabanpbj"],
-    ["Asisten Pemerintahan dan Kesra", "asistenkesra"], ["Kepala BKPSDM", "kepala.bkpsdm"],
-    ["Asisten Administrasi dan Umum", "asistenumum"], ["Inspektur Daerah", "kepala.inspektorat"],
+    ["Monev 1 & 9 · Kepala Bapperida", "kepala.bappeda"], ["Monev 2 & 6 · Kepala Badan Keuangan", "kepala.bpkad"], ["Monev 3 · Kabag PBJ", "kabanpbj"],
+    ["Monev 4 · Asisten Pemerintahan dan Kesra", "asistenkesra"], ["Monev 5 · Kepala BKPSDM", "kepala.bkpsdm"],
+    ["Monev 7 · Asisten Administrasi dan Umum", "asistenumum"], ["Monev 8 · Inspektur Daerah", "kepala.inspektorat"],
   ]);
   assert.ok(!all.some((a) => /D0\d/.test(a.label)));
   for (const o of organizations) {

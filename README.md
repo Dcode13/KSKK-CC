@@ -38,7 +38,7 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
 
 Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 53 akun dan mengisi email serta kata sandinya. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan variabel ini di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
 
-Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 7 pejabat pemeriksa Instrumen Monev, 18 Kepala PD lainnya, dan 22 Operator PD. Pemeriksa tampil dengan nama jabatannya. Kepala PD yang juga memeriksa memakai satu akun, yaitu akun Kepala PD-nya. Login dan hak akses tetap diperiksa oleh Supabase.
+Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 7 pejabat pemeriksa Instrumen Monev, 18 Kepala PD lainnya, dan 22 Operator PD. Pemeriksa tampil dengan nomor Monev dan nama jabatannya, misalnya **Monev 1 & 9 · Kepala Bapperida**. Kepala PD yang juga memeriksa memakai satu akun, yaitu akun Kepala PD-nya. Login dan hak akses tetap diperiksa oleh Supabase.
 
 Dasbor Operator dan Kepala PD menampilkan lima pembaruan terbaru dari Supabase sesuai hak akses akun. Klik laporan untuk membuka periode dan perangkat daerah yang sesuai. Draf tercatat sebagai draf sampai Kepala PD mengirim laporan.
 

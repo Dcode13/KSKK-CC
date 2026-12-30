@@ -42,7 +42,11 @@ export function demoLogin(): DemoLogin | undefined {
     "Inspektur Daerah": "kepala.inspektorat",
   };
   const examiners = [...new Set(reviewers.map((r) => r.office))]
-    .map((office) => ({ username: reviewerUsernames[office], label: office }));
+    .map((office) => {
+      // Nomor Monev 1–9 sama dengan nomor dimensi di menu samping.
+      const numbers = reviewers.filter((r) => r.office === office).map((r) => Number(r.code.slice(1)));
+      return { username: reviewerUsernames[office], label: `Monev ${numbers.join(" & ")} · ${office}` };
+    });
   const examines = new Set(examiners.map((account) => account.username));
 
   const groups: DemoGroup[] = [
