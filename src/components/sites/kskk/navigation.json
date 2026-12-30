@@ -14,6 +14,13 @@
     "icon": "inbox"
   },
   {
+    "key": "persetujuan",
+    "group": "Ruang Kerja",
+    "path": "persetujuan",
+    "label": "Draf Persetujuan Dokumen",
+    "icon": "approval"
+  },
+  {
     "key": "alur-kerja",
     "group": "Ruang Kerja",
     "path": "alur-kerja",

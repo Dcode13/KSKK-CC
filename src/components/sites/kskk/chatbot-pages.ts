@@ -45,6 +45,13 @@ const guides: Record<string, Guide> = {
       "Jika langkah belum bisa dikerjakan, lihat dokumen prasyarat yang tercantum di sana."],
     questions: ["Tugas saya hari ini apa?", "Cara revisi dokumen", "Mengapa tahapan terkunci?"],
   },
+  "/persetujuan": {
+    about: "Draf dokumen yang dimintakan persetujuan Bupati, Sekda, atau pejabat lain, beserta dokumen tahapan yang mereka tetapkan.",
+    how: ["Tekan Buat draf, isi judul, pilih pejabat yang menyetujui, dan pilih berkasnya.",
+      "Tekan Ajukan persetujuan. Bila pejabatnya lebih dari satu, draf berjalan berurutan sampai yang tertinggi.",
+      "Pejabat menekan Tinjau, memeriksa berkas, lalu memilih Setujui atau Kembalikan dengan catatan."],
+    questions: ["Menu apa saja?"],
+  },
   [uploadsHref]: {
     about: "Berkas yang sudah diunggah setiap PD untuk dimensi yang Anda periksa.",
     how: ["Saring menurut PD, tahun, atau status unggahan.", "Buka nama PD untuk memeriksa berkasnya."],
@@ -170,7 +177,9 @@ function canEdit(role: Role, href: string) {
 const submissionDashboard = (role?: Role) => role === "Pimpinan Daerah" || !!reviewerFor(role);
 export function aboutPage(href: string, role?: Role) {
   if (href === "/dashboard" && submissionDashboard(role))
-    return "Grafik PD yang sudah dan belum mengirim data serta dokumen yang menunggu persetujuan Anda.";
+    return reviewerFor(role)
+      ? "Grafik kiriman PD, hasil pemeriksaan, dokumen yang menunggu persetujuan Anda, serta dokumen dan bukti yang dikirim setiap PD."
+      : "Grafik PD yang sudah dan belum mengirim data serta dokumen yang menunggu persetujuan Anda.";
   const [module, section] = href.slice(1).split("?section=");
   const group = groupOf(href);
   return (group && groupDescriptions[group.id]) ?? guides[href]?.about ?? directories[href]?.about
@@ -284,6 +293,7 @@ export function pageAnswer(question: string, { menu, role, href, menuKey, previo
       role === "Pimpinan Daerah" ? "Pilih tahun kerja dan dimensi Monev." : "Pilih tahun kerja untuk dimensi Anda.",
       "Lihat nama PD pada kelompok Sudah mengirim dan Belum mengirim. Satu kiriman sudah dihitung. Draf belum dihitung.",
       "Di Persetujuan dokumen, tekan Tinjau untuk memeriksa bukti dan memilih tindakan yang tersedia.",
+      ...(reviewerFor(role) ? ["Di Dokumen dan bukti per PD, pilih satu PD untuk membuka atau mengunduh berkasnya."] : []),
     ] };
   }
   if (action === "how" && guides[page.href]) {

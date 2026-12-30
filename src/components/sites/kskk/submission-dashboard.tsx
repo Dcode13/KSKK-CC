@@ -5,8 +5,9 @@ import { apbdPhases, checkByCode } from "@/lib/kskk/apbd";
 import { reviewers, type Reviewer } from "@/lib/kskk/reviewers";
 import { pendingApprovals, submissionGroups, type Approval } from "@/lib/kskk/submissions";
 import { reportIndicators } from "@/lib/kskk/workflow";
-import type { InstrumentStageEntry, Organization, Profile } from "@/lib/supabase/types";
+import type { AppState, InstrumentStageEntry, Organization, Profile } from "@/lib/supabase/types";
 import { ApbdModal } from "./apbd-entries";
+import { DraftModal } from "./drafts";
 import { DecisionModal, ReportModal } from "./evaluation";
 import { RecordPanel } from "./instrument";
 import { Field, Modal } from "./shared";
@@ -14,77 +15,99 @@ import { date, useStore } from "./store";
 import { StageModal } from "./workflow";
 import styles from "./submission-dashboard.module.css";
 
-export function SubmissionDashboard({ profile, reviewer }: { profile: Profile; reviewer?: Reviewer }) {
+/** Dasbor Bupati. Dasbor pemeriksa dimensi ada di reviewer-dashboard.tsx. */
+export function SubmissionDashboard({ profile }: { profile: Profile }) {
   const { state } = useStore();
   const [year, setYear] = useState(state.settings.year);
   const [filter, setFilter] = useState("");
   const [phase, setPhase] = useState("");
-  const dimension = reviewer ?? reviewers.find((r) => r.code === filter);
-  const years = [...new Set([Number(state.settings.year) - 1, Number(state.settings.year), Number(state.settings.year) + 1, 2027])].sort();
-  const phases = year === "2027" && state.apbdAvailable
-    ? apbdPhases.filter((p) => !dimension || p.checks.some((c) => c.reviewers.includes(dimension)))
-    : [];
+  const dimension = reviewers.find((r) => r.code === filter);
+  const phases = phasesFor(state, year, dimension);
   const selected = phases.find((p) => p.id === phase);
   const { submitted, missing } = submissionGroups(state, year, dimension, selected?.id);
-  const total = submitted.length + missing.length;
-  const percent = total ? 100 * submitted.length / total : 0;
   return (
     <>
       <div className={styles.heading}>
         <div>
-          <h1>{reviewer ? "Dasbor " + reviewer.role : "Dasbor Bupati"}</h1>
-          <p>{reviewer?.title ?? "Pemantauan sembilan dimensi Instrumen Monev"}</p>
+          <h1>Dasbor Bupati</h1>
+          <p>Pemantauan sembilan dimensi Instrumen Monev</p>
         </div>
-        <label className={styles.year}>
-          <CalendarDays size={16} /> Tahun kerja
-          <select aria-label="Tahun kerja" value={year} onChange={(e) => { setYear(e.target.value); setPhase(""); }}>
-            {years.map((y) => <option key={y}>{y}</option>)}
-          </select>
-        </label>
+        <YearSelect value={year} onChange={(y) => { setYear(y); setPhase(""); }} />
       </div>
       <section className={styles.panel} aria-label="Pengiriman data PD">
         <div className={styles.header}>
           <h2><ChartPie size={20} /> Pengiriman data PD</h2>
           <div className={styles.filters}>
-            {!reviewer && (
-              <select aria-label="Dimensi Monev" value={filter} onChange={(e) => { setFilter(e.target.value); setPhase(""); }}>
-                <option value="">Semua dimensi</option>
-                {reviewers.map((r) => <option key={r.code} value={r.code}>{r.code} · {r.title}</option>)}
-              </select>
-            )}
-            {phases.length > 0 && (
-              <select aria-label="Tahap APBD" value={phase} onChange={(e) => setPhase(e.target.value)}>
-                <option value="">Semua sumber data</option>
-                {phases.map((p) => <option key={p.id} value={p.id}>{p.id} · {p.title}</option>)}
-              </select>
-            )}
+            <select aria-label="Dimensi Monev" value={filter} onChange={(e) => { setFilter(e.target.value); setPhase(""); }}>
+              <option value="">Semua dimensi</option>
+              {reviewers.map((r) => <option key={r.code} value={r.code}>{r.code} · {r.title}</option>)}
+            </select>
+            <PhaseSelect phases={phases} value={phase} onChange={setPhase} />
           </div>
         </div>
-        <div className={styles.chart} aria-live="polite">
-          <div className={styles.donut} role="img"
-            aria-label={`${submitted.length} dari ${total} PD sudah mengirim, ${missing.length} belum mengirim`}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="51" stroke={total ? "var(--waiting)" : "var(--border)"} />
-              <circle cx="60" cy="60" r="51" stroke="var(--sent)" pathLength="100"
-                strokeDasharray={`${percent} 100`} transform="rotate(-90 60 60)" />
-            </svg>
-            <div>
-              <strong>{total ? Math.round(percent) + "%" : "—"}</strong>
-              <span>{submitted.length} dari {total} PD</span>
-              <span>sudah mengirim</span>
-            </div>
-          </div>
-          <UnitList units={submitted} sent />
-          <UnitList units={missing} />
-        </div>
+        <DeliveryChart submitted={submitted} missing={missing} />
         <p className={styles.note}>
           {selected && <b>{selected.id} · {selected.title}. </b>}
-          {total ? "Setiap PD dihitung sekali sejak pengiriman pertama, termasuk jika diminta revisi. Draf yang belum dikirim tidak dihitung."
+          {submitted.length + missing.length ? "Setiap PD dihitung sekali sejak pengiriman pertama, termasuk jika diminta revisi. Draf yang belum dikirim tidak dihitung."
             : "Belum ada perangkat daerah yang terdaftar."}
         </p>
       </section>
       <Approvals profile={profile} />
     </>
+  );
+}
+
+type Phases = readonly (typeof apbdPhases)[number][];
+export const phasesFor = (state: AppState, year: string, dimension?: Reviewer): Phases =>
+  year === "2027" && state.apbdAvailable
+    ? apbdPhases.filter((p) => !dimension || p.checks.some((c) => c.reviewers.includes(dimension)))
+    : [];
+
+export function YearSelect({ value, onChange }: { value: string; onChange: (year: string) => void }) {
+  const { state } = useStore();
+  const current = Number(state.settings.year);
+  const years = [...new Set([current - 1, current, current + 1, 2027])].sort();
+  return (
+    <label className={styles.year}>
+      <CalendarDays size={16} /> Tahun kerja
+      <select aria-label="Tahun kerja" value={value} onChange={(e) => onChange(e.target.value)}>
+        {years.map((y) => <option key={y}>{y}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function PhaseSelect({ phases, value, onChange }: { phases: Phases; value: string; onChange: (phase: string) => void }) {
+  if (!phases.length) return null;
+  return (
+    <select aria-label="Tahap APBD" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Semua sumber data</option>
+      {phases.map((p) => <option key={p.id} value={p.id}>{p.id} · {p.title}</option>)}
+    </select>
+  );
+}
+
+export function DeliveryChart({ submitted, missing }: { submitted: Organization[]; missing: Organization[] }) {
+  const total = submitted.length + missing.length;
+  const percent = total ? 100 * submitted.length / total : 0;
+  return (
+    <div className={styles.chart} aria-live="polite">
+      <div className={styles.donut} role="img"
+        aria-label={`${submitted.length} dari ${total} PD sudah mengirim, ${missing.length} belum mengirim`}>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="51" stroke={total ? "var(--waiting)" : "var(--border)"} />
+          <circle cx="60" cy="60" r="51" stroke="var(--sent)" pathLength="100"
+            strokeDasharray={`${percent} 100`} transform="rotate(-90 60 60)" />
+        </svg>
+        <div>
+          <strong>{total ? Math.round(percent) + "%" : "—"}</strong>
+          <span>{submitted.length} dari {total} PD</span>
+          <span>sudah mengirim</span>
+        </div>
+      </div>
+      <UnitList units={submitted} sent />
+      <UnitList units={missing} />
+    </div>
   );
 }
 
@@ -101,7 +124,7 @@ function UnitList({ units, sent = false }: { units: Organization[]; sent?: boole
   );
 }
 
-function Approvals({ profile }: { profile: Profile }) {
+export function Approvals({ profile }: { profile: Profile }) {
   const { state } = useStore();
   const [opened, setOpened] = useState("");
   const [limit, setLimit] = useState(5);
@@ -163,6 +186,8 @@ function ApprovalDialog({ item, onClose }: { item: Approval; onClose: () => void
       const opd = state.opd.find((o) => o.id === report.opdId)!;
       return <ReportModal opd={opd} report={report} values={reportIndicators(state, opd, report)} onClose={onClose} />;
     }
+    case "draft":
+      return <DraftModal draft={state.approvalDrafts.find((d) => d.id === id)!} onClose={onClose} />;
     case "decision":
       return <DecisionModal decision={state.decisions.find((d) => d.id === id)!} onClose={onClose} />;
     case "stage":

@@ -134,7 +134,7 @@ test("D04 only scores its assigned dimension, including via direct links", async
     profile: { name: "Asisten Pemerintahan dan Kesra", role: "Pemeriksa D04", opdId: null },
     data: rows(),
   });
-  await signIn(page, "review@example.test", "Dasbor Pemeriksa D04");
+  await signIn(page, "review@example.test", "Dasbor Asisten Pemerintahan dan Kesra");
   await page.getByRole("link", { name: "Penilaian" }).click();
   await expect(page.getByRole("heading", { name: /Rekap Pelayanan Publik/ })).toBeVisible();
   await expect(page.getByLabel("Dimensi", { exact: true })).toHaveCount(0);
@@ -160,15 +160,15 @@ test("Kabag PBJ sees only the procurement instrument on login and after navigati
   const { errors } = await mockSupabase(page, {
     email: "kabanpbj@example.test", profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null }, data: rows(),
   });
-  await signIn(page, "kabanpbj@example.test", "Dasbor Pemeriksa D03");
+  await signIn(page, "kabanpbj@example.test", "Dasbor Kabag PBJ");
   await expect(page).toHaveURL("/dashboard");
   await page.getByRole("navigation", { name: "Navigasi dimensi" }).getByRole("link", { name: "Pengadaan Barang dan Jasa" }).click();
   await expect(page).toHaveURL("/monev/pbj/administrasi");
   const sidebar = page.getByRole("navigation", { name: "Navigasi utama" });
   await expect(sidebar.getByRole("group")).toHaveCount(2);
   await expect(sidebar.getByRole("button", { name: /Pengadaan Barang dan Jasa/ })).toHaveCount(1);
-  await expect(sidebar.locator("a")).toHaveCount(7);
-  await expect(sidebar.locator('a:not([href^="/monev/pbj/"])')).toHaveAttribute("href", "/dashboard");
+  await expect(sidebar.locator("a")).toHaveCount(8);
+  await expect(sidebar.locator('a:not([href^="/monev/pbj/"])')).toHaveText([/Dasbor/, /Draf Persetujuan Dokumen/]);
   await expect(page.getByLabel("Pencarian global")).toHaveCount(0);
   await expect(page.locator('a[href^="/pengadaan"]')).toHaveCount(0);
   for (const table of ["instrument_steps","instrument_records","instrument_scores"])

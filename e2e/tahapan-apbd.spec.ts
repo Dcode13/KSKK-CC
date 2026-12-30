@@ -74,7 +74,7 @@ test("Operator memilih pemeriksa terkait, menyimpan draf L1 dan melanjutkan lewa
   await expect(point).toBeVisible();
   await point.getByRole("button", { name: "Isi subkegiatan" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator("select option")).toHaveText(["D03 · Kabag PBJ", "D08 · Inspektur Daerah"]);
+  await expect(dialog.locator("select option")).toHaveText(["Kabag PBJ · Pengadaan Barang dan Jasa", "Inspektur Daerah · Optimalisasi APIP pada Pencegahan"]);
   await dialog.getByLabel("Pemeriksa").selectOption("D08");
   await dialog.getByLabel("Tanggal kegiatan").fill("2027-01-10");
   await dialog.getByLabel("Indikator dan capaian").fill("SK ditandatangani");
@@ -153,7 +153,7 @@ test("pemeriksaan bukti tetap tersedia saat langkah resmi dinonaktifkan", async 
     status: "Diajukan", reviewNote: "", history: [],
   }] });
   const { errors } = await mockSupabase(page, { email, profile: { name: "Inspektur", role: "Pemeriksa D08", opdId: null }, data });
-  await signIn(page, email, "Dasbor Pemeriksa D08");
+  await signIn(page, email, "Dasbor Inspektur Daerah");
   await page.goto("/kotak-masuk");
   await page.locator(".inbox-item").filter({ hasText: "Bukti pengesahan DPA" }).click();
   const point = page.locator('[id="pantau-D08.02.12-L1.1"]');

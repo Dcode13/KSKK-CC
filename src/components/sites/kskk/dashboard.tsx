@@ -3,6 +3,7 @@ import { reviewerFor } from "@/lib/kskk/reviewers";
 import type { ReactNode } from "react";
 import { useStore } from "./store";
 import { ActionSummary } from "./workflow";
+import { ReviewerDashboard } from "./reviewer-dashboard";
 import { SubmissionDashboard } from "./submission-dashboard";
 import {
   BudgetProgress,
@@ -114,7 +115,7 @@ export function Dashboard() {
   if (session && (reviewer || role === "Pimpinan Daerah")) {
     return (
       <div className="dashboard-v2" data-role={role}>
-        <SubmissionDashboard profile={session} reviewer={reviewer} />
+        {reviewer ? <ReviewerDashboard key={role} profile={session} reviewer={reviewer} /> : <SubmissionDashboard profile={session} />}
       </div>
     );
   }

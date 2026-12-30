@@ -63,7 +63,7 @@ test("Bupati dapat memilah PD menurut dimensi, tahun kerja, dan tahap APBD serta
 test("pemeriksa hanya menindaklanjuti bukti yang ditugaskan meski dua dimensi memantau kiriman", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { errors, saved } = await mockSupabase(page, { email, profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null }, data: dataFor() });
-  await signIn(page, email, "Dasbor Pemeriksa D03");
+  await signIn(page, email, "Dasbor Kabag PBJ");
   await expect(page.getByLabel("Dimensi Monev")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Sudah mengirim" }).getByRole("listitem")).toHaveText(["Dinas Pendidikan", "Dinas PUPR"]);
   await expect(page.getByLabel("Tahap APBD").locator('option[value="P1"]')).toHaveCount(0);
@@ -89,7 +89,7 @@ test("pemeriksa bisa mengembalikan hasil akhir dengan alasan saat tahap sebelumn
       completedOn: "2026-01-02", document: "SK Pelayanan", object: "", status: "Dilaporkan", version: 1 }],
   });
   const { errors, saved } = await mockSupabase(page, { email, profile: { name: "Asisten", role: "Pemeriksa D04", opdId: null }, data });
-  await signIn(page, email, "Dasbor Pemeriksa D04");
+  await signIn(page, email, "Dasbor Asisten Pemerintahan dan Kesra");
   await page.getByRole("button", { name: /Tinjau SK Pelayanan/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Verifikasi" })).toBeDisabled();
@@ -108,7 +108,7 @@ test("D09 tetap melihat PD yang pernah mengirim setelah laporan dikembalikan men
       note: "", category: null, recommendation: "", version: 1, history: [] }],
   });
   const { errors, saved } = await mockSupabase(page, { email, profile: { name: "Kepala Bapperida", role: "Pemeriksa D09", opdId: null }, data });
-  await signIn(page, email, "Dasbor Pemeriksa D09");
+  await signIn(page, email, "Dasbor Kepala Bapperida");
   await page.getByRole("button", { name: /Tinjau Laporan KSKK PD/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/Rekomendasi/).fill("Perbaiki laporan.");

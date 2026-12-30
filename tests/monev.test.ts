@@ -285,11 +285,13 @@ test("the administrator keeps every page and each role sees only the groups it w
 
   const instrument = (role: Role) =>
     links(role).filter((href) => href.startsWith("/monev/")).map((href) => href.slice("/monev/".length));
-  const workspace = ["/dashboard", "/kotak-masuk", "/alur-kerja", "/kalender"];
+  const workspace = ["/dashboard", "/kotak-masuk", "/persetujuan", "/alur-kerja", "/kalender"];
   for (const role of roles) {
     const hrefs = links(role);
     assert.equal(new Set(hrefs).size, hrefs.length, role);
-    if (!reviewerDimension(role)) assert.deepEqual(hrefs.slice(0, 4), workspace, role);
+    // Tim Penyusun Renja hanya menyusun dokumen Renja, jadi tanpa draf persetujuan.
+    const expected = workspace.filter((href) => role !== "Tim Penyusun Renja" || href !== "/persetujuan");
+    if (!reviewerDimension(role)) assert.deepEqual(hrefs.slice(0, expected.length), expected, role);
     if (role !== "Admin KSKK") assert.ok(instrument(role).length < groups.length, role);
   }
   assert.deepEqual(instrument("Sekretaris Daerah"), ["perencanaan-data/rkpd", "pelaporan/evaluasi-kskk"]);
@@ -318,8 +320,8 @@ test("the sidebar lists main pages only and opens similar pages as tabs", () => 
   const sidebar = menu.flatMap((s) =>
     s.items.flatMap((i) => [...(i.href ? [i.href] : []), ...(i.blocks ?? []).flatMap((b) => b.links.map((l) => l.href))]),
   );
-  assert.equal(sidebar.length, 60);
-  assert.equal(links("Admin KSKK").length, 128);
+  assert.equal(sidebar.length, 61);
+  assert.equal(links("Admin KSKK").length, 129);
   for (const role of ["Admin KSKK", "Kepala OPD", "Operator OPD"] as const) {
     const sections = menuFor(role, menuSource);
     assert.deepEqual(sections.slice(1, 3).map((s) => s.label), ["Tahapan Kegiatan", "Instrumen Monev"]);
@@ -528,9 +530,9 @@ test("each reviewer has the full menu and review rights only for their dimension
     const actor = profile(role);
     const menu = links(role);
     assert.deepEqual(menu,
-      ["/dashboard", ...groups.filter((g) => "D" + g.dimension.no === code).map((g) => g.href)]);
+      ["/dashboard", "/persetujuan", ...groups.filter((g) => "D" + g.dimension.no === code).map((g) => g.href)]);
     const assigned = reviewerDimension(role)!;
-    assert.equal(dimensionHome(assigned), menu[1]);
+    assert.equal(dimensionHome(assigned), menu[2]);
     assert.equal(reviewerCanOpen(assigned, "/dashboard"), true);
     for (const { href } of groups) assert.equal(reviewerCanOpen(assigned, href), menu.includes(href));
     for (const path of ["/pengaturan", "/monitoring", "/kalender", "/alur-kerja", "/opd"])

@@ -31,17 +31,19 @@ export function demoLogin(): DemoLogin | undefined {
       label: head ? heads[id] ?? `Kepala ${unit}` : `Operator ${unit}`,
     };
   });
-  const reviewerUsernames: Record<Reviewer["code"], string> = {
-    D01: "bappedaperencanaan",
-    D02: "keuangananggaran",
-    D03: "kabanpbj",
-    D04: "asistenkesra",
-    D05: "kepalabkpp",
-    D06: "keuanganbmd",
-    D07: "asistenumum",
-    D08: "inspekturdaerah",
-    D09: "bappedapelaporan",
+  // Satu pejabat satu akun: Kepala PD yang memeriksa memakai akun Kepala PD-nya.
+  const reviewerUsernames: Record<Reviewer["office"], string> = {
+    "Kepala Bapperida": "kepala.bappeda",
+    "Kepala Badan Keuangan": "kepala.bpkad",
+    "Kabag PBJ": "kabanpbj",
+    "Asisten Pemerintahan dan Kesra": "asistenkesra",
+    "Kepala BKPSDM": "kepala.bkpsdm",
+    "Asisten Administrasi dan Umum": "asistenumum",
+    "Inspektur Daerah": "kepala.inspektorat",
   };
+  const examiners = [...new Set(reviewers.map((r) => r.office))]
+    .map((office) => ({ username: reviewerUsernames[office], label: office }));
+  const examines = new Set(examiners.map((account) => account.username));
 
   const groups: DemoGroup[] = [
     {
@@ -56,19 +58,16 @@ export function demoLogin(): DemoLogin | undefined {
       ],
     },
     {
-      label: "Kepala perangkat daerah",
-      accounts: accounts(true),
+      label: "Pemeriksa Instrumen Monev",
+      accounts: examiners,
+    },
+    {
+      label: "Kepala perangkat daerah lainnya",
+      accounts: accounts(true).filter((account) => !examines.has(account.username)),
     },
     {
       label: "Operator perangkat daerah",
       accounts: accounts(false),
-    },
-    {
-      label: "Pemeriksa Instrumen Monev",
-      accounts: reviewers.map(({ code, title }) => ({
-        username: reviewerUsernames[code],
-        label: `${code} · ${title}`,
-      })),
     },
   ];
   return { suffix, groups };

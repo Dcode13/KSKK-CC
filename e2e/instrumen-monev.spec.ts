@@ -47,7 +47,7 @@ test("PBJ can browse, open and download its uploads by PD across groups and year
       ? route.fulfill({ headers: { "content-disposition": `attachment; filename="${download}"` }, body: "%PDF-1.4" })
       : route.fulfill({ contentType: "text/html", body: "Pratinjau progres" });
   });
-  await signIn(page, email, "Dasbor Pemeriksa D03");
+  await signIn(page, email, "Dasbor Kabag PBJ");
   await page.getByRole("navigation", { name: "Navigasi dimensi" }).getByRole("link", { name: "Pengadaan Barang dan Jasa" }).click();
   await page.getByLabel("Perangkat Daerah", { exact: true }).selectOption("pupr");
   await page.getByRole("link", { name: "Unggahan PD" }).click();
@@ -99,11 +99,11 @@ test("a PD operator records a step with its evidence and repeats packages by mon
   await dialog.locator('input[type="file"]').setInputFiles(pdf);
   await dialog.getByRole("button", { name: "Simpan catatan" }).click();
   await expect(page.locator(".toast")).toContainText("Catatan realisasi tersimpan.");
-  await expect(dialog).toContainText("Menunggu verifikasi Asisten Pemerintahan dan Kesra (D04)");
+  await expect(dialog).toContainText("Menunggu verifikasi Asisten Pemerintahan dan Kesra");
   await expect(dialog).toContainText("bukti.pdf");
   await expect(dialog.getByRole("button", { name: "Verifikasi", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(detail).toContainText("Menunggu Asisten Pemerintahan dan Kesra (D04)");
+  await expect(detail).toContainText("Menunggu Asisten Pemerintahan dan Kesra");
 
   // Langkah per paket dicatat berulang; periode dan paketnya wajib diisi.
   await page.goto("/monev/pbj/kontrak");
@@ -132,7 +132,7 @@ test("the reviewer opens the record from the inbox, returns it, and later verifi
   const { saved, errors } = await mockSupabase(page, {
     email: "pemeriksa@example.test", profile: { name: "Asisten Pemerintahan dan Kesra", role: "Pemeriksa D04", opdId: null }, data,
   });
-  await signIn(page, "pemeriksa@example.test", "Dasbor Pemeriksa D04");
+  await signIn(page, "pemeriksa@example.test", "Dasbor Asisten Pemerintahan dan Kesra");
   await page.goto("/kotak-masuk");
   await page.getByRole("link", { name: /Standar Pelayanan Publik/ }).click();
   await expect(page).toHaveURL("/monev/pelayanan-publik/transparansi?step=D04.01.01");
@@ -172,7 +172,7 @@ test("the administrator edits a step and corrects a verified record", async ({ p
   // Frekuensi terkunci karena langkah ini sudah dicatat.
   await expect(form.getByLabel("Frekuensi")).toBeDisabled();
   await form.getByLabel("Bukti").fill("SK dan foto papan layanan");
-  await expect(form.getByLabel("Pemeriksa")).toHaveValue("Asisten Pemerintahan dan Kesra (D04)");
+  await expect(form.getByLabel("Pemeriksa")).toHaveValue("Asisten Pemerintahan dan Kesra");
   await form.getByLabel("Bulan tenggat").selectOption("Maret");
   await form.getByRole("button", { name: "Simpan langkah" }).click();
   await expect(page.locator(".toast")).toContainText("Isi bulan dan tanggal tenggat");

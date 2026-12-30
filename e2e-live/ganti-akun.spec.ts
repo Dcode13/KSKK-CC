@@ -10,8 +10,9 @@ test("Bupati melihat laporan yang sama setelah beralih dari Kominfo", async ({ p
 
   await page.goto("/login");
   const quick = page.getByRole("combobox", { name: "Login cepat" });
-  await expect(quick.locator("optgroup option")).toHaveCount(59);
-  await expect(quick.locator('optgroup[label="Kepala perangkat daerah"] option')).toHaveCount(22);
+  await expect(quick.locator("optgroup option")).toHaveCount(53);
+  await expect(quick.locator('optgroup[label="Pemeriksa Instrumen Monev"] option')).toHaveCount(7);
+  await expect(quick.locator('optgroup[label="Kepala perangkat daerah lainnya"] option')).toHaveCount(18);
   await expect(quick.locator('optgroup[label="Operator perangkat daerah"] option')).toHaveCount(22);
   await expect(quick.getByRole("option", { name: /Tim Pengendali/ })).toHaveCount(0);
   await quick.selectOption("kominfo");

@@ -116,7 +116,7 @@ test("membuka unggahan Kominfo membatasi antrean pemeriksa dan penilaian", async
   const { errors } = await mockSupabase(page, {
     email, profile: { name: "Pemeriksa", role: "Pemeriksa D04", opdId: null }, data: rows,
   });
-  await signIn(page, email, "Dasbor Pemeriksa D04");
+  await signIn(page, email, "Dasbor Asisten Pemerintahan dan Kesra");
   await page.getByRole("link", { name: "Unggahan PD" }).click();
   const uploads = page.locator(".pd-uploads");
   await uploads.locator("summary").filter({ hasText: "Dinas Kominfo" }).click();

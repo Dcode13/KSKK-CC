@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -23,6 +24,8 @@ import {
   type Organization,
   type Profile,
 } from "@/lib/supabase/types";
+import { actingAs, reviewDuties, scopeState, type Duty } from "@/lib/kskk/duties";
+import { inbox } from "@/lib/kskk/workflow";
 import { LoadingScreen } from "./loading-screen";
 import { ChatSession } from "./chatbot";
 import type { DemoLogin } from "./demo-accounts";
@@ -52,7 +55,12 @@ const wakeAfter = 5_000;
 const StoreContext = createContext<{
   state: AppState;
   setState: (update: SetStateAction<AppState>) => Promise<boolean>;
+  /** Profil akun menurut tugas yang sedang dibuka. */
   session: Profile | null;
+  /** Tugas akun Kepala PD yang juga pemeriksa; kosong untuk akun dengan satu tugas. */
+  duties: { duty: Duty; label: string; pending: number }[];
+  duty: Duty;
+  setDuty: (duty: Duty) => void;
   sessionEmail: string;
   demoLogin?: DemoLogin;
   selectedPd: string;
@@ -69,15 +77,17 @@ const StoreContext = createContext<{
   notify: (text: string) => void;
 } | null>(null);
 export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?: DemoLogin }) {
-  const [state, renderState] = useState<AppState>(emptyState);
+  // Data lengkap akun; `state` di bawah hanya memuat bagian untuk tugas yang sedang dibuka.
+  const [account, renderState] = useState<AppState>(emptyState);
   const [selectedPd, setSelectedPd] = useState("");
-  const [session, setSession] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [duty, chooseDuty] = useState<Duty>("");
   const [sessionEmail, setSessionEmail] = useState("");
   const [ready, setReady] = useState(false),
     [saving, setSaving] = useState(false),
     [error, setError] = useState(""),
     [toast, setToast] = useState("");
-  const stateRef = useRef(state),
+  const stateRef = useRef(account),
     userId = useRef<string | null>(null),
     generation = useRef(0),
     queue = useRef<Promise<unknown>>(Promise.resolve()),
@@ -89,7 +99,7 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
     userId.current = id;
     setReady(false);
     setError("");
-    setSession(null);
+    setProfile(null);
     stateRef.current = emptyState();
     renderState(stateRef.current);
     try {
@@ -103,7 +113,11 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
         if (request !== generation.current) return;
         const savedPd = sessionStorage.getItem("kskk:pd:" + id);
         setSelectedPd(data.opd.find((o) => o.id === savedPd)?.id ?? "");
-        setSession(profile);
+        // Akun pemeriksa langsung membuka dasbor pemeriksaannya, atau tugas yang terakhir dipilih di tab ini.
+        const own = reviewDuties(profile).map((r): Duty => r.code);
+        const savedDuty = sessionStorage.getItem("kskk:tugas:" + id);
+        chooseDuty(savedDuty === "" ? "" : own.find((code) => code === savedDuty) ?? own[0] ?? "");
+        setProfile(profile);
         stateRef.current = data;
         renderState(data);
         lastSync.current = Date.now();
@@ -140,7 +154,25 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
     };
   }, [configured, hydrate]);
   /** Memuat data terbaru di latar belakang; gangguan sesaat dicoba lagi pada pemicu berikutnya. */
-  const role = session?.role;
+  const role = profile?.role;
+  const session = useMemo(() => profile && actingAs(profile, duty), [profile, duty]);
+  const state = useMemo(
+    () => (profile && session ? scopeState(account, profile, session) : account),
+    [account, profile, session],
+  );
+  const duties = useMemo(() => {
+    const reviews = profile ? reviewDuties(profile) : [];
+    if (!profile || !reviews.length) return [];
+    return [{ duty: "" as Duty, label: "Kepala PD" }, ...reviews.map((r) => ({ duty: r.code as Duty, label: r.title }))]
+      .map((item) => {
+        const actor = actingAs(profile, item.duty);
+        return { ...item, pending: inbox(scopeState(account, profile, actor), actor).length };
+      });
+  }, [account, profile]);
+  const setDuty = (next: Duty) => {
+    sessionStorage.setItem("kskk:tugas:" + profile?.id, next);
+    chooseDuty(next);
+  };
   const sync = useCallback(() => {
     const actor = userId.current,
       request = generation.current;
@@ -161,7 +193,7 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
       }
     });
   }, [role]);
-  const signedIn = session?.id;
+  const signedIn = profile?.id;
   useEffect(() => {
     if (!signedIn) return;
     const key = "kskk:pd:" + signedIn;
@@ -256,7 +288,7 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
   };
   const setState = (update: SetStateAction<AppState>) =>
     run(async () => {
-      const before = stateRef.current;
+      const before = profile && session ? scopeState(stateRef.current, profile, session) : stateRef.current;
       await persistState(
         before,
         typeof update === "function" ? update(before) : update,
@@ -291,6 +323,7 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
       return false;
     }
     sessionStorage.removeItem("kskk:pd:" + id);
+    sessionStorage.removeItem("kskk:tugas:" + id);
     await hydrate(null);
     return true;
   };
@@ -305,10 +338,10 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
         .from("profiles")
         .update({ name })
         .eq("id", userId.current!)
-        .select("id,name,role,opdId,active")
+        .select("*")
         .single();
       if (error) throw error;
-      setSession(data as Profile);
+      setProfile(data as Profile);
     }, "Profil berhasil disimpan.");
   return (
     <StoreContext.Provider
@@ -316,6 +349,9 @@ export function Store({ children, demoLogin }: { children: ReactNode; demoLogin?
         state,
         setState,
         session,
+        duties,
+        duty,
+        setDuty,
         sessionEmail,
         demoLogin,
         selectedPd,

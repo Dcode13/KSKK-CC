@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import { Download, Search } from "lucide-react";
 import { responsibilities, roleLabel } from "@/lib/kskk/workflow";
+import { reviewDuties } from "@/lib/kskk/duties";
 import { errorMessage, loadProfiles } from "@/lib/supabase/repository";
 import { roles, type Profile } from "@/lib/supabase/types";
 import { exportCSV, PageHeader, Table } from "./shared";
 import { useStore } from "./store";
+
+const actsAs = (p: Profile, role: Profile["role"]) =>
+  p.role === role || reviewDuties(p).some((r) => r.role === role);
 
 // Data induk dan penugasan dibaca dari opd dan profiles. Perubahan hak akses
 // tetap melalui Supabase, terpisah dari formulir catatan submenu.
@@ -41,9 +45,9 @@ export function SotkDirectory({ section, title }: { section: string; title: stri
   const rows = departments
     ? units.map((o) => [o.sotkNo ?? "—", o.name, o.type ?? "—", assigned(o.id, "Kepala OPD"), assigned(o.id, "Operator OPD")])
     : permissions
-      ? roles.map((role) => [roleLabel(role), active.filter((p) => p.role === role).length, responsibilities[role]])
+      ? roles.map((role) => [roleLabel(role), active.filter((p) => actsAs(p, role)).length, responsibilities[role]])
       : profiles.slice().sort((a, b) => a.name.localeCompare(b.name, "id")).map((p) => [
-          p.name, roleLabel(p.role),
+          p.name, [roleLabel(p.role), ...reviewDuties(p).map((r) => roleLabel(r.role))].join("; "),
           p.opdId ? units.find((o) => o.id === p.opdId)?.name ?? p.opdId : "Tingkat kabupaten",
           p.active ? "Aktif" : "Nonaktif",
         ]);

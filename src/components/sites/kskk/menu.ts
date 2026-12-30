@@ -43,6 +43,7 @@ const pageGroup = (label: string, pages: readonly Page[]): MenuLink =>
 export const moduleLabels: Record<string, string> = {
   dashboard: "Dasbor",
   "kotak-masuk": "Kotak Masuk",
+  persetujuan: "Draf Persetujuan Dokumen",
   "alur-kerja": "Alur Kerja KSKK",
   kalender: "Kalender KSKK",
   "tahapan-perencanaan": "Tahapan Perencanaan",
@@ -103,6 +104,8 @@ function build(entries: readonly Entry[], groups?: ReadonlySet<string>): MenuSec
 const entries: readonly Entry[] = navigation;
 const entry = (key: string) => entries.find((e) => e.key === key)!;
 const workspace = entries.filter((e) => e.group === "Ruang Kerja");
+/** Tim Penyusun Renja hanya menyusun dokumen Renja PD-nya, jadi tidak mengajukan draf persetujuan. */
+const teamWorkspace = workspace.filter((e) => e.key !== "persetujuan");
 const adminMenu = build(entries);
 
 // Menu role selain administrator hanya memuat pekerjaannya: kelompok instrumen dan halaman dokumen dibaca dari
@@ -146,7 +149,7 @@ export function reviewerDimension(role?: string) {
 export const dimensionHome = (dimension: MonevDimension) => monevHref(dimension, dimension.groups[0]);
 
 export function reviewerCanOpen(dimension: MonevDimension, href: string) {
-  if (href === "/dashboard" || href === "/kotak-masuk" || href === recapHref) return true;
+  if (["/dashboard", "/kotak-masuk", "/persetujuan", recapHref].includes(href)) return true;
   if (dimension.groups.some((group) => href === monevHref(dimension, group))) return true;
   if (href === flowHref(villagesSection)) return ["01", "02"].includes(dimension.no);
   return Object.entries(handledAt).some(([id, source]) => id.startsWith("D" + dimension.no) && source === href);
@@ -156,7 +159,7 @@ export type MenuSource = Pick<AppState, "stages" | "instrumentSteps">;
 export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): readonly MenuSection[] {
   if (role === "Admin KSKK") return adminMenu;
   const dimension = reviewerDimension(role);
-  if (dimension) return build([entry("dashboard")], new Set(dimension.groups.map((group) => group.id)));
+  if (dimension) return build([entry("dashboard"), entry("persetujuan")], new Set(dimension.groups.map((group) => group.id)));
   const actor: Profile = { id: "", name: "", role, opdId: "*", active: true };
   const involves = (...codes: (StageRole | null)[]) =>
     codes.some((code) => !!code && hasStageRole(actor, code, "*", true));
@@ -190,7 +193,7 @@ export function menuFor(role: Role, { stages, instrumentSteps }: MenuSource): re
   const evaluation = links("evaluasi", new Set(modules));
   return build(
     [
-      ...workspace,
+      ...(role === "Tim Penyusun Renja" ? teamWorkspace : workspace),
       ...entries.filter((e) => e.group === "Tahapan Kegiatan" && role !== "Tim Penyusun Renja"),
       links("perencanaan", pages, ...moduleLink("perencanaan", "ROK & Tonggak Capaian")),
       links("penganggaran", pages),
@@ -251,6 +254,6 @@ const pageLabels = new Map([
 ]);
 export const pageLabel = (href: string) => pageLabels.get(href) ?? href;
 /** Halaman terkait yang dapat ditawarkan; Tim Penyusun Renja hanya diarahkan ke halaman kerjanya. */
-const teamPages = [...workspace.map((e) => `/${e.path}`), planningDocumentsHref];
+const teamPages = [...teamWorkspace.map((e) => `/${e.path}`), planningDocumentsHref];
 export const visiblePages = (role: Role, hrefs: readonly string[]) =>
   hrefs.filter((href) => role !== "Tim Penyusun Renja" || teamPages.includes(href));

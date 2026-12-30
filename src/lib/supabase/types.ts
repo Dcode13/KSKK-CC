@@ -34,6 +34,7 @@ export type Evidence = {
   villageProgressId?: string | null;
   instrumentRecordId?: string | null;
   apbdEntryId?: string | null;
+  approvalDraftId?: string | null;
 };
 export type EvidenceTarget =
   | { activityId: string }
@@ -43,7 +44,8 @@ export type EvidenceTarget =
   | { decisionId: string }
   | { villageProgressId: string }
   | { instrumentRecordId: string }
-  | { apbdEntryId: string };
+  | { apbdEntryId: string }
+  | { approvalDraftId: string };
 export type ApbdEntry = Versioned & {
   id: string;
   year: string;
@@ -54,6 +56,24 @@ export type ApbdEntry = Versioned & {
   result: string;
   reviewer: Reviewer["code"];
   status: "Draf" | "Diajukan" | "Dikembalikan" | "Terverifikasi";
+  reviewNote: string;
+  history: HistoryEntry[];
+  evidence: Evidence[];
+};
+/** Pejabat yang dapat dimintai persetujuan, berurutan menurut jenjang (sama dengan guard_approval_draft). */
+export const draftApprovers = ["KEPALA_OPD", "BAPPEDA", "BPKAD", "APIP", "SEKDA", "BUPATI"] as const;
+/** Dokumen di luar tahapan resmi yang dimintakan persetujuan pimpinan (tabel approval_drafts). */
+export type ApprovalDraft = Versioned & {
+  id: string;
+  /** PD pengusul; null untuk akun tingkat kabupaten. Diisi database dari profil pembuatnya. */
+  opdId: string | null;
+  createdBy: string | null;
+  title: string;
+  note: string;
+  approvers: (typeof draftApprovers)[number][];
+  /** Jumlah persetujuan yang sudah diberikan; giliran berikutnya approvers[step]. */
+  step: number;
+  status: "Draf" | "Diajukan" | "Dikembalikan" | "Disetujui";
   reviewNote: string;
   history: HistoryEntry[];
   evidence: Evidence[];
@@ -352,6 +372,8 @@ export type Profile = {
   role: Role;
   opdId: string | null;
   active: boolean;
+  /** Dimensi Instrumen Monev yang diperiksa Kepala PD ini selain memimpin PD-nya. */
+  reviewDimensions?: Reviewer["code"][];
 };
 export type AppState = {
   activities: Activity[];
@@ -381,6 +403,8 @@ export type AppState = {
   instrumentScores: InstrumentScore[];
   apbdEntries: ApbdEntry[];
   apbdAvailable: boolean;
+  approvalDrafts: ApprovalDraft[];
+  draftsAvailable: boolean;
 };
 export const defaultSettings: Settings = {
   region: "Pemerintah Daerah",
@@ -416,6 +440,8 @@ export function emptyState(): AppState {
     instrumentScores: [],
     apbdEntries: [],
     apbdAvailable: true,
+    approvalDrafts: [],
+    draftsAvailable: true,
     settings: { ...defaultSettings },
   };
 }

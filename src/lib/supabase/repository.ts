@@ -5,6 +5,7 @@ import {
   type Activity,
   type ApbdEntry,
   type AppState,
+  type ApprovalDraft,
   type Evidence,
   type EvidenceTarget,
   type InstrumentRecord,
@@ -27,7 +28,7 @@ const PAGE_SIZE = 500;
 async function all<T>(table: string, order = "id", dimension?: string): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const query = getSupabase().from(table).select(table === "profiles" ? "id,name,role,opdId,active" : "*");
+    const query = getSupabase().from(table).select("*");
     if (dimension) query.like(table === "instrument_steps" ? "id" : "stepId", dimension + ".%");
     const { data, error } = await query.order(order).range(offset, offset + PAGE_SIZE - 1);
     if (error) throw error;
@@ -35,6 +36,12 @@ async function all<T>(table: string, order = "id", dimension?: string): Promise<
     if (data.length < PAGE_SIZE) return rows;
   }
 }
+/** Biarkan menu lain tetap dapat digunakan selama migrasi tabel ini belum terpasang. */
+const optional = <T>(table: string) =>
+  all<T>(table).catch((error) => {
+    if (error.code === "PGRST205" || error.code === "42P01") return null;
+    throw error;
+  });
 /** RLS membatasi daftar profil lengkap ke Administrator. */
 export const loadProfiles = () => all<Profile>("profiles");
 
@@ -54,7 +61,7 @@ export function errorMessage(error: unknown) {
 export async function loadProfile(id: string): Promise<Profile> {
   const { data, error } = await getSupabase()
     .from("profiles")
-    .select("id,name,role,opdId,active")
+    .select("*")
     .eq("id", id)
     .single();
   if (error) throw error;
@@ -124,6 +131,7 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     instrumentRecords,
     instrumentScores,
     apbdEntries,
+    approvalDrafts,
   ] = await Promise.all([
     all<Activity>("activities"),
     all<AppState["milestones"][number]>("milestones"),
@@ -148,11 +156,8 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
     all<InstrumentStageEntry>("instrument_stage_entries", "id", dimension),
     all<InstrumentRecord>("instrument_records", "id", dimension),
     all<InstrumentScore>("instrument_scores", "id", dimension),
-    all<ApbdEntry>("apbd_entries").catch((error) => {
-      // Biarkan menu lain tetap dapat digunakan selama migrasi APBD belum terpasang.
-      if (error.code === "PGRST205" || error.code === "42P01") return null;
-      throw error;
-    }),
+    optional<ApbdEntry>("apbd_entries"),
+    optional<ApprovalDraft>("approval_drafts"),
   ]);
   if (!settings[0])
     throw new Error(
@@ -215,6 +220,11 @@ export async function loadState(role?: Profile["role"]): Promise<AppState> {
       ...entry,
       evidence: files("apbdEntryId", entry.id),
     })),
+    draftsAvailable: approvalDrafts !== null,
+    approvalDrafts: (approvalDrafts ?? []).map((draft) => ({
+      ...draft,
+      evidence: files("approvalDraftId", draft.id),
+    })),
   };
 }
 /** Evaluasi EWS harian (sekali per hari WITA); Administrator dapat memaksa ulang. */
@@ -264,6 +274,7 @@ export function stateChanges(before: AppState, after: AppState): Change[] {
     ["instrumentScores", "instrument_scores"],
     ["instrumentStageEntries", "instrument_stage_entries"],
     ["apbdEntries", "apbd_entries"],
+    ["approvalDrafts", "approval_drafts"],
   ] as const) {
     const previous = (
       key === "settings" ? [{ ...before.settings, id: "global" }] : before[key]
@@ -325,6 +336,7 @@ const evidenceFolders: Record<string, string> = {
   villageProgressId: "villages",
   instrumentRecordId: "instruments",
   apbdEntryId: "apbd",
+  approvalDraftId: "approvals",
 };
 export function evidencePath(target: EvidenceTarget, id: string) {
   const [key, parent] = Object.entries(target)[0] as [string, string];

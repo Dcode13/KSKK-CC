@@ -13,8 +13,11 @@ import { FilePicker } from "./upload";
 import { usePdFilter } from "./pd-filter";
 
 const canEdit = (entry: ApbdEntry) => ["Draf", "Dikembalikan"].includes(entry.status);
-const reviewerLabel = (check: ApbdCheck, code: string) =>
-  `${code} · ${check.reviewers.find((r) => r.code === code)?.office}`;
+const reviewerLabel = (check: ApbdCheck, code: string) => {
+  const reviewer = check.reviewers.find((r) => r.code === code);
+  // Satu pejabat dapat memeriksa dua dimensi, jadi bidangnya ikut disebut.
+  return reviewer ? `${reviewer.office} · ${reviewer.title}` : code;
+};
 
 /** Satu daftar dan dialog yang sama untuk isian PD dan pemantauan di langkah instrumen. */
 export function ApbdEntries({ check, collect = false }: { check: ApbdCheck; collect?: boolean }) {

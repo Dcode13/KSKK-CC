@@ -36,6 +36,7 @@ export function tables(rows: Partial<Tables>): Tables {
     instrument_records: [],
     instrument_scores: [],
     apbd_entries: [],
+    approval_drafts: [],
     ...rows,
   } as Tables;
 }
@@ -112,6 +113,8 @@ export async function mockSupabase(
         decisionId: null,
         villageProgressId: null,
         instrumentRecordId: null,
+        apbdEntryId: null,
+        approvalDraftId: null,
         ...request.postDataJSON(),
       });
       return reply(null, 201);

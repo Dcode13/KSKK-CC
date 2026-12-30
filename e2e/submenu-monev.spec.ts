@@ -30,7 +30,7 @@ test("the sidebar opens every dimension with its submenus next to the pages that
   await signIn(page, admin.email);
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
   for (const [label, items] of [
-    ["Ruang Kerja", ["Dasbor", "Kotak Masuk", "Alur Kerja KSKK", "Kalender KSKK"]],
+    ["Ruang Kerja", ["Dasbor", "Kotak Masuk", "Draf Persetujuan Dokumen", "Alur Kerja KSKK", "Kalender KSKK"]],
     ["Instrumen Monev", ["Perencanaan dan Data", "Penganggaran", "Pengadaan Barang dan Jasa", "Pelayanan Publik", "Manajemen ASN", "Pengelolaan BMD", "Optimalisasi PAD", "APIP & Pencegahan", "Pelaporan"]],
     ["Monitoring & Evaluasi", [
       "Pelaksanaan & Pemantauan", "Pengelolaan Keuangan", "Pemantauan & Evaluasi", "Peringatan Dini",

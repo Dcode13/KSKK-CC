@@ -230,7 +230,7 @@ test("pintasan dan pencarian menu pemeriksa terbatas pada pekerjaannya", async (
     email, profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null },
     data: tables({ opd: organizations }),
   });
-  await signIn(page, email, "Dasbor Pemeriksa D03");
+  await signIn(page, email, "Dasbor Kabag PBJ");
   await page.getByRole("button", { name: "Chatbot KSKK" }).click();
   const chat = page.getByRole("dialog", { name: "Chatbot KSKK" });
   await chat.getByRole("button", { name: "Cara memeriksa unggahan PD" }).click();

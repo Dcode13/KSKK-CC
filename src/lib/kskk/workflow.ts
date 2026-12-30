@@ -8,6 +8,7 @@ import { flowHref, flowStep, villageStep, villagesSection } from "./flows";
 import { findGroup, monevHref } from "./monev-catalog";
 import type {
   AppState,
+  ApprovalDraft,
   DocumentStatus,
   Frequency,
   InstrumentRecord,
@@ -25,7 +26,7 @@ import type {
   VillageProgress,
 } from "@/lib/supabase/types";
 
-const witaDate = (at: string | Date) =>
+export const witaDate = (at: string | Date) =>
   new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" });
 export const todayWita = () => witaDate(new Date());
 
@@ -42,7 +43,7 @@ const roleLabels: Record<Exclude<Role, Reviewer["role"]>, string> = {
 };
 export function roleLabel(role: string) {
   const reviewer = reviewerFor(role);
-  return reviewer ? `${role} · ${reviewer.title}` : roleLabels[role as keyof typeof roleLabels] ?? role;
+  return reviewer ? `Pemeriksa ${reviewer.title}` : roleLabels[role as keyof typeof roleLabels] ?? role;
 }
 
 export const responsibilities: Record<string, string> = {
@@ -73,7 +74,7 @@ export const stageRoleLabels: Record<StageRole, string> = {
   BUPATI: "Bupati",
   SEKDA: "Sekda",
   TIM: "Administrator Sistem",
-  ...Object.fromEntries(reviewers.map((r) => [r.code, `${r.office} (${r.code})`])) as Record<Reviewer["code"], string>,
+  ...Object.fromEntries(reviewers.map((r) => [r.code, r.office])) as Record<Reviewer["code"], string>,
   TIM_RENJA: "Tim Penyusun Renja",
   BAPPEDA: "Bapperida",
   BPKAD: "Badan Keuangan / TAPD",
@@ -379,6 +380,22 @@ export const canScore = (profile: Profile | null, dimension: string) =>
   !!profile?.active && (profile.role === "Admin KSKK" || reviewerFor(profile.role)?.code === "D" + dimension);
 export const isController = (profile: Profile | null) =>
   hasStageRole(profile, "TIM", null);
+
+export const draftsHref = "/persetujuan";
+/** Cermin private.owns_draft: pembuatnya, atau Kepala dan Operator PD yang sama. */
+export const ownsDraft = (profile: Profile | null, draft: Pick<ApprovalDraft, "createdBy" | "opdId">, strict = false) =>
+  !!profile?.active && (draft.createdBy === profile.id || hasStageRole(profile, "OPD", draft.opdId, strict));
+/** Bupati hanya memutuskan; Tim Penyusun Renja hanya menyusun dokumen Renja. */
+export const canDraft = (profile: Profile | null) =>
+  !!profile?.active && !["Pimpinan Daerah", "Tim Penyusun Renja"].includes(profile.role);
+export const editableDraft = (draft: ApprovalDraft) => draft.status === "Draf" || draft.status === "Dikembalikan";
+/** Pejabat yang gilirannya memutuskan; null bila draf tidak sedang menunggu. */
+export const draftTurn = (draft: ApprovalDraft) =>
+  draft.status === "Diajukan" ? draft.approvers[draft.step] : null;
+export const decidesDraft = (profile: Profile | null, draft: ApprovalDraft) => {
+  const turn = draftTurn(draft);
+  return !!turn && hasStageRole(profile, turn, draft.opdId);
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Tenggat tahapan untuk siklus tahun anggaran `year` (N), memakai offset N-1/N/N+1. */
@@ -1266,6 +1283,18 @@ export function inbox(
       action: review ? "Periksa bukti" : "Perbaiki subkegiatan",
       deadline: null,
       href: review ? apbdInstrumentHref(check.code, step, entry.opdId) : apbdHref(check.code, entry.opdId),
+    });
+  }
+  for (const draft of state.approvalDrafts) {
+    const review = decidesDraft(profile, draft);
+    const revise = draft.status === "Dikembalikan" && ownsDraft(profile, draft, true);
+    if (!visible(draft.opdId) || (!review && !revise)) continue;
+    items.push({
+      key: "draf-" + draft.id, kind: "dokumen", title: draft.title,
+      subtitle: `${draft.opdId ? unit(draft.opdId) : draft.history[0]?.name ?? "Kabupaten"} · ${review ? "Permintaan persetujuan" : "Draf dikembalikan"}`,
+      action: review ? "Setujui atau kembalikan" : "Perbaiki sesuai catatan",
+      deadline: null,
+      href: `${draftsHref}?draf=${encodeURIComponent(draft.id)}`,
     });
   }
   const period = previousPeriod(today);

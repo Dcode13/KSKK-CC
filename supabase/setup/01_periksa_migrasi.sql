@@ -16,10 +16,18 @@
 --  10. migrasi 202612220001 (738 tahapan KSKK 2027) dan 202612220002 (isian tahapan)
 --  11. migrasi 202612270001 (SOTK Gorontalo Utara)
 --  12. migrasi 202612300001 (subkegiatan dan bukti siklus APBD)
+--  13. migrasi 202612300002 (satu akun untuk Kepala PD yang juga pemeriksa) dan 202612300003 (draf persetujuan dokumen)
 -- Skrip ini hanya membaca data; tidak ada yang diubah.
 
 -- A. Semua kolom harus bernilai true.
 select
+  to_regprocedure('private.review_dimensions()') is not null
+    and has_column_privilege('authenticated', 'public.profiles', 'reviewDimensions', 'select')
+    and not has_column_privilege('authenticated', 'public.profiles', 'reviewDimensions', 'update') as pemeriksa_satu_akun,
+  to_regprocedure('private.guard_approval_draft()') is not null
+    and 'approval_drafts' = any(private.savable_tables())
+    and exists(select from pg_publication_tables where pubname = 'supabase_realtime'
+               and schemaname = 'public' and tablename = 'approval_drafts') as draf_persetujuan,
   to_regclass('public.apbd_entries') is not null
     and to_regprocedure('private.guard_apbd_entry()') is not null
     and 'apbd_entries' = any(private.savable_tables())

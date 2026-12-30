@@ -36,9 +36,9 @@ Tanpa konfigurasi, halaman login menampilkan status koneksi belum diatur dan men
 
 ### Login cepat untuk demo
 
-Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 59 akun dan mengisi email serta kata sandinya. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan variabel ini di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
+Khusus demo, atur `NEXT_PUBLIC_DEMO_LOGIN_SUFFIX` untuk menampilkan seluruh 53 akun dan mengisi email serta kata sandinya. Gunakan `.env.development.local` untuk pengembangan. **Kosongkan variabel ini di produksi. Semua pengunjung yang dapat membuka demo dapat memakai akun yang ditampilkan, termasuk administrator.**
 
-Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 22 Kepala PD, 22 Operator PD, dan 9 pemeriksa dimensi. Login dan hak akses tetap diperiksa oleh Supabase.
+Pilih akun di **Login cepat**, lalu tekan **Masuk**. Sesudah masuk, gunakan **Ganti akun demo** di bawah profil kiri atau menu avatar. Pemilih menampilkan 6 akun kabupaten, 7 pejabat pemeriksa Instrumen Monev, 18 Kepala PD lainnya, dan 22 Operator PD. Pemeriksa tampil dengan nama jabatannya. Kepala PD yang juga memeriksa memakai satu akun, yaitu akun Kepala PD-nya. Login dan hak akses tetap diperiksa oleh Supabase.
 
 Dasbor Operator dan Kepala PD menampilkan lima pembaruan terbaru dari Supabase sesuai hak akses akun. Klik laporan untuk membuka periode dan perangkat daerah yang sesuai. Draf tercatat sebagai draf sampai Kepala PD mengirim laporan.
 
@@ -75,6 +75,8 @@ Jalankan `npm run test:live` saat server pengembangan berhenti untuk menguji ked
    - `supabase/migrations/202612220001_tahapan_instrumen.sql` (738 tahapan KSKK 2027) dan `202612220002_isian_tahapan.sql` (isian tahapan), **sebelum** versi aplikasi ini dipasang karena aplikasi membaca kedua tabelnya saat memuat data
    - `supabase/migrations/202612270001_sotk_gorontalo_utara.sql` (nama, tipe dan nomor 22 PD serta penyesuaian label profil bawaan)
    - `supabase/migrations/202612300001_tahapan_apbd.sql` (isian per PD, bukti privat dan pemeriksaan siklus APBD). Sebelum migrasi, formulir tersedia untuk pratinjau saja.
+   - `supabase/migrations/202612300002_pemeriksa_satu_akun.sql` (satu akun Kepala PD dapat bertugas memeriksa satu dimensi atau lebih lewat kolom `profiles."reviewDimensions"`)
+   - `supabase/migrations/202612300003_draf_persetujuan.sql` (menu Draf Persetujuan Dokumen: tabel `approval_drafts`, izin, berkas, dan notifikasinya). Sebelum migrasi, halamannya hanya menampilkan dokumen tahapan.
 3. Untuk lingkungan demonstrasi, jalankan `supabase/seed.sql` setelah seluruh migrasi. Ini opsional; data contoh tidak dimasukkan otomatis ke proyek hosted.
    Setelah migrasi (dan seed, bila dipakai), jalankan skrip di `supabase/setup/` secara berurutan:
    - `01_periksa_migrasi.sql`: memastikan migrasi lengkap (semua kolom `true`) dan menampilkan jumlah kegiatan berprogres tanpa berkas per OPD, yang akan mendapat warning "Evidence tidak lengkap" pada pemeriksaan EWS pertama.
@@ -82,6 +84,7 @@ Jalankan `npm run test:live` saat server pengembangan berhenti untuk menguji ked
    - `03_ews_terjadwal.sql` (opsional): mengaktifkan Supabase Cron dan menjadwalkan EWS harian pukul 00.05 WITA.
    - `04_akun_tim_penyusun.sql` (opsional): menetapkan akun anggota Tim Penyusun Renja tambahan di luar operator untuk masing-masing PD. Isi email per PD terlebih dahulu.
    - `05_akun_pd.sql` menampilkan jumlah Kepala dan Operator setiap PD. Untuk menetapkan akun, buat pengguna di Auth dahulu dan isi email yang sesuai.
+   - `06_gabung_akun_pemeriksa.sql` (hanya untuk basis data demo yang masih memiliki akun pemeriksa terpisah): memindahkan tugas, verifikasi, dan jejak audit 6 akun pemeriksa ke akun Kepala PD pejabat yang sama, lalu **menghapus** keenam akun itu. Pasang versi aplikasi ini lebih dulu. Bila satu akun tidak cocok, seluruh perubahan dibatalkan.
 4. Di **Authentication → Providers → Email**, aktifkan login email/password. Nonaktifkan pendaftaran publik untuk aplikasi internal ini.
 5. Buat pengguna lewat **Authentication → Users → Add user → Create new user**. Gunakan email dan password sendiri, dengan email terkonfirmasi.
 6. Aktifkan profil dan tetapkan role melalui SQL Editor seperti contoh di bawah.
@@ -143,7 +146,7 @@ Gunakan SQL Editor untuk mengganti role, OPD, atau status aktivasi. Pengguna han
 | Role | Akses |
 | --- | --- |
 | Admin KSKK (Administrator Sistem) | Akun teknis: seluruh OPD dan data, master OPD, dan dapat bertindak untuk peran mana pun; mengubah isi, penanggung jawab, frekuensi, dan tenggat langkah instrumen, serta mengoreksi atau menghapus catatannya walaupun sudah terverifikasi. Setiap tindakan tercatat atas nama akun tersebut |
-| Pemeriksa D01 sampai D09 | Memeriksa bukti dan catatan lintas OPD serta menetapkan nilai sesuai dimensi. Pemeriksa D09 juga mengevaluasi Laporan KSKK PD. |
+| Pemeriksa D01 sampai D09, atau Kepala OPD dengan `reviewDimensions` | Memeriksa bukti dan catatan lintas OPD serta menetapkan nilai sesuai dimensi. Pemeriksa D09 juga mengevaluasi Laporan KSKK PD. |
 | Pimpinan Daerah (Bupati) | Membaca data seluruh OPD; mengunggah dan menetapkan SE Penyusunan Renja; membuka Rancangan Akhir Renja PD yang diajukan Bapperida lalu menetapkannya sebagai Renja PD dengan nomor Keputusan Bupati, atau mengembalikannya kepada Kepala PD untuk diperbaiki (tanpa mengunggah berkas); menetapkan dokumen tahapan lain yang ditetapkan Bupati (Perbup, LKPD, dsb.) dan menetapkan atau menolak usulan penghargaan/sanksi dengan nomor Keputusan Bupati |
 | Sekretaris Daerah | Membaca seluruh OPD serta hasil evaluasi, penghargaan, dan sanksi; tidak mengubah data operasional; menyusun dan menetapkan SOP penyusunan Renja PD setelah SE Bupati terbit |
 | Bapperida | Membaca seluruh OPD; menyusun dokumen perencanaan dan pelaporan kinerja daerah (RPJMD, RKPD, LPPD, LAKIP, LKPJ); memverifikasi Renstra PD dan menyiapkan Perbupnya; menerima Data Sektoral PD; memverifikasi Rancangan Akhir Renja PD hasil Forum Konsultasi Publik & Musrenbang lalu mengajukannya kepada Bupati, atau mengembalikannya kepada Kepala PD untuk revisi. Bapperida tidak menetapkan Rancangan Akhir maupun Renja PD |
@@ -156,7 +159,16 @@ Hanya Admin/APIP yang dapat membuat, mengubah substansi, menghapus, atau menyata
 
 ### Pemeriksa dokumen Instrumen Monev
 
-Setiap akun pemeriksa memiliki satu dimensi dan `"opdId" = null`. Nama jabatan disimpan di `profiles.name` dan peran aplikasi di `profiles.role`. Untuk penugasan baru, buat pengguna di Auth lalu aktifkan profil dengan peran pada tabel berikut.
+Satu pejabat memakai satu akun. Kepala PD yang juga memeriksa tetap memakai role `Kepala OPD`, dan dimensinya diisi pada `profiles."reviewDimensions"`:
+
+```sql
+update public.profiles set "reviewDimensions" = array['D01','D09']
+where id = (select id from auth.users where email = 'EMAIL_KEPALA_BAPPERIDA');
+```
+
+Pejabat yang bukan Kepala PD (Kabag PBJ dan kedua Asisten) memakai akun dengan role pemeriksa, satu dimensi, dan `"opdId" = null`. Kode D01 sampai D09 hanya dipakai di basis data; aplikasi menampilkan nama jabatan dan bidangnya.
+
+Akun dengan lebih dari satu tugas memilihnya lewat **Bertugas sebagai** di atas halaman, misalnya **Kepala PD**, **Pemeriksa Perencanaan dan Data**, atau **Pemeriksa Pelaporan**. Angka di sebelahnya adalah jumlah tugas yang menunggu. Dasbor, menu, dan data mengikuti tugas yang dipilih.
 
 | Peran | Dimensi | Koordinator |
 | --- | --- | --- |
@@ -170,7 +182,17 @@ Setiap akun pemeriksa memiliki satu dimensi dan `"opdId" = null`. Nama jabatan d
 | Pemeriksa D08 | Optimalisasi APIP pada Pencegahan | Inspektur Daerah |
 | Pemeriksa D09 | Pelaporan | Kepala Bapperida |
 
-Setelah masuk, Bupati dan sembilan pemeriksa melihat grafik **Pengiriman data PD** serta **Persetujuan dokumen**. Bupati dapat menyaring sembilan dimensi. Setiap pemeriksa hanya melihat dimensi tugasnya. Menu samping pemeriksa memuat Dasbor dan kelompok instrumen dimensi tersebut. Tautan ke dimensi lain kembali ke kelompok pertama penugasannya.
+Dasbor pemeriksa menjawab tiga hal: siapa yang sudah mengirim, bagaimana hasil pemeriksaannya, dan berkas apa yang dikirim.
+
+- **Angka ringkas**: kiriman masuk, selesai diperiksa, menunggu pemeriksaan, dan perlu perbaikan.
+- **Pengiriman data PD** (lingkaran) beserta daftar PD yang sudah dan belum mengirim.
+- **Kiriman per bulan** (kolom) untuk 12 bulan.
+- **Kiriman per kelompok instrumen** (batang).
+- **Hasil pemeriksaan per PD** (batang bertumpuk). Pilih satu PD untuk langsung membuka dokumen dan buktinya.
+- **Persetujuan dokumen** yang menunggu keputusan pemeriksa.
+- **Dokumen dan bukti per PD**: judul dokumen, status, tanggal kirim, dan berkas yang dapat dibuka atau diunduh. Daftar dapat disaring menurut status pengiriman atau dicari.
+
+Dasbor Bupati memuat **Pengiriman data PD** dan **Persetujuan dokumen**, dengan saringan sembilan dimensi. Pemeriksa hanya melihat dimensi tugasnya. Menu sampingnya memuat Dasbor, Draf Persetujuan Dokumen, dan kelompok instrumen dimensi tersebut. Tautan ke dimensi lain kembali ke kelompok pertama penugasannya.
 
 Grafik memakai tahun kerja aktif saat dibuka. Pilih tahun kerja 2027 untuk menyaring kiriman APBD per tahap P1–P6 atau L1–L6 yang terkait dengan dimensi. PD dihitung sekali setelah ada minimal satu kiriman pada cakupan pilihan. Kiriman yang dikembalikan tetap dihitung. Draf yang belum dikirim, dokumen tingkat kabupaten, dan nilai pemeriksa tidak dihitung. Grafik menunjukkan pengiriman awal. Kelengkapan dan hasil verifikasi dapat dilihat di Instrumen Monev.
 
@@ -267,6 +289,8 @@ Acuan ringkasan adalah **Pedoman Teknis KSKK.pdf** yang diberikan, disertakan di
 
 Ikon bulan/matahari di samping ikon notifikasi mengganti **mode malam** dan mode terang. Pilihannya tersimpan di browser (`localStorage`, kunci `kskk-theme`), bawaannya terang, dan hasil cetak selalu terang. Warna baru di CSS ditulis `light-dark(terang, malam)` supaya mengikuti kedua mode.
 
+Menu **Draf Persetujuan Dokumen** (`/persetujuan`) dipakai untuk meminta persetujuan Kepala PD, Bapperida, Badan Keuangan / TAPD, Inspektorat, Sekda, atau Bupati atas dokumen di luar tahapan, misalnya rancangan SK. Pengusul mengisi judul, memilih satu pejabat atau lebih, dan mengunggah berkas. Persetujuan berjalan berurutan menurut jenjang, dan draf baru berstatus **Disetujui** setelah pejabat terakhir menyetujui. Pejabat yang mengembalikan draf wajib menulis alasan; pengusul memperbaikinya lalu mengajukan lagi dari awal alur. Draf yang belum dikirim hanya terlihat oleh pengusul. Halaman ini juga menampilkan dokumen tahapan yang ditetapkan Bupati atau Sekda, dan draf yang menunggu keputusan ikut tampil di Kotak Masuk. Persetujuan ini dicatat sebagai riwayat akun, bukan tanda tangan elektronik.
+
 Menu **Alur Kerja KSKK** berisi tahap dan timeline pengerjaan, ditutup satu tautan ke **Kotak Masuk** (`/kotak-masuk`), yang memuat daftar tugas per peran. Bupati dan pemeriksa juga dapat membuka persetujuan langsung dari Dasbor. Tautan dokumen di Kotak Masuk memakai `/kotak-masuk?doc=`. Tautan lama `/alur-kerja?doc=`, termasuk dari notifikasi, diteruskan ke sana. Timeline dibagi menjadi dua kartu, **Timeline Perencanaan** (Renja PD) dan **Timeline Penganggaran**, yang masing-masing meringkas langkah selesai dan terlambat; mengeklik kartu menampilkan langkah tahun kerja aktif secara berurutan: ikon, lencana status (selesai, sedang berjalan, siap dikerjakan, terlambat, menunggu langkah sebelumnya), jendela waktu dari tenggat prasyarat hingga tenggat langkah, dan penanda "Tugas Anda". Langkah aktif bertanda "Selengkapnya". Saat toggle **Informasi** mati (bawaan), setiap langkah membuka tempat unggah dokumennya di Dokumen Perencanaan (Renja) atau Kalender KSKK (penganggaran); saat menyala, langkah menampilkan penjelasannya (uraian, output, penanggung jawab, waktu, prasyarat) tanpa berpindah halaman. Kartu yang terbuka dan posisi toggle tersimpan di URL (`?timeline=perencanaan&info=1`). Role lintas OPD melihat rekap seluruh PD, sedangkan Kepala/Operator OPD dan akun Tim Penyusun Renja melihat PD-nya sendiri. Akun Tim Penyusun Renja tambahan hanya melihat timeline perencanaan. Menu **Kalender KSKK** (`/kalender`) terpisah dan memuat timeline tahapan pedoman (perencanaan, penganggaran, pelaksanaan, pelaporan); tautan lama `/alur-kerja?tab=kalender` diteruskan ke sana. Tenggat dihitung dari siklus tahun anggaran: N-1 untuk perencanaan dan penganggaran, N untuk pelaksanaan, N+1 untuk pelaporan.
 
 Menu **Perencanaan dan Data** pada setiap role memuat halaman **Dokumen Perencanaan** (`/perencanaan?section=dokumen-perencanaan`). Halaman ini menampilkan tabel "Rencana Kerja Perangkat Daerah" pedoman (No., Tahapan Pelaksanaan, Uraian Kegiatan, Waktu Pelaksanaan, Output/Hasil, Penanggung Jawab, Keterangan) beserta status dan tombol unggah PDF bagi penanggung jawab tiap langkah: Bupati mengunggah SE, Sekda SOP, Kepala PD SK Tim Penyusun, operator PD sebagai Tim Penyusun Renja Rancangan Awal, dan Kepala PD Rancangan Akhir. Bapperida hanya memverifikasi Rancangan Akhir dengan tombol "Verifikasi & ajukan ke Bupati" (status Diverifikasi); sistem lalu membuat dokumen Penetapan Renja PD berstatus Diajukan yang membawa berkas Rancangan Akhir dan memberi notifikasi kepada Bupati. Penetapan hanya oleh Bupati: Bupati membuka berkas itu (tombol "Buka") lalu menetapkannya dengan nomor Keputusan Bupati, dan Rancangan Akhir ikut ditetapkan dengan nomor yang sama. Bila Bupati mengembalikannya, Rancangan Akhir kembali ke Kepala PD dengan catatan Bupati; setelah diperbaiki dan diverifikasi ulang Bapperida, Penetapan Renja PD diajukan kembali otomatis. Langkah Rancangan Akhir dihitung tepat waktu menurut tanggal verifikasi Bapperida. Judul dokumen bawaan mengikuti kolom Output/Hasil pedoman. Akun PD melihat kartu "Yang perlu Anda kerjakan" di atas halaman dengan satu tombol menuju langkah yang menunggunya. Jendela dokumen menampilkan batas waktu, perjalanan dokumen (Unggah berkas → Ajukan → Diverifikasi → Ditetapkan beserta pelakunya), panduan tindakan berikutnya, dan satu tombol utama; judul, catatan, dan riwayat dapat dibuka bila diperlukan. Berkas dipilih dengan klik atau diseret; berkas yang tidak sesuai dijelaskan di tempat beserta cara memperbaikinya. Berkas hanya dapat ditambah atau dihapus oleh pihak yang sedang memegang dokumen, dan penghapusannya dikonfirmasi. Setiap aksi dokumen (Ajukan ke pemeriksa, Verifikasi, Tetapkan, Kembalikan untuk revisi, Hapus draf) dikonfirmasi lewat popup di atas jendela dokumen yang merangkum judul, perubahan status, jumlah berkas, dan penerima berikutnya, beserta isian catatan atau nomor penetapan bila diperlukan; pengajuan dan penetapan tanpa berkas dicegah sejak popup. Baris yang menjadi tanggung jawab akun ditandai "Tugas Anda". Kotak masuk dan dashboard Renja membuka langkah Renja di halaman ini; tahapan lain dibuka dari Kalender KSKK.
@@ -296,7 +320,7 @@ Kalender, kotak masuk, daftar tenggat, dan dashboard memakai **tahun kerja**, ya
   | 6 | Penetapan Renja PD | Bupati membuka Rancangan Akhir yang diajukan Bapperida dan menetapkannya melalui Keputusan Bupati (Rancangan Akhir ikut ditetapkan), atau mengembalikannya kepada Kepala PD | 30 Jul N-1 |
 
   Sekda tidak dapat menetapkan SOP sebelum SE Bupati ditetapkan; database menolaknya.
-- **Dashboard per peran.** Setiap dashboard dibuka dengan salam singkat, lalu daftar tindakan yang menunggu akun, ringkasan kinerja, dan paling banyak dua baris kartu sesuai tanggung jawab: Bupati melihat keputusan yang menunggu, pembaruan PD, dan peringkat OPD; Sekda melihat progres Renja, Laporan KSKK PD, dan peringkat; Bapperida melihat Renja dan RKPD; Badan Keuangan / TAPD melihat tahapan penganggaran dan realisasi; APIP melihat temuan LHP dan peringatan kritis; Kepala OPD melihat Laporan KSKK PD dan Renja PD-nya; Operator OPD melihat Renja PD dan peringatan kritis; Administrator melihat peringatan kritis, Laporan KSKK PD, dan peringkat. Pemeriksa dimensi dan akun Tim Penyusun Renja hanya melihat daftar tindakannya (Tim Penyusun juga progres Renja).
+- **Dashboard per peran.** Setiap dashboard dibuka dengan salam singkat, lalu daftar tindakan yang menunggu akun, ringkasan kinerja, dan paling banyak dua baris kartu sesuai tanggung jawab: Bupati melihat keputusan yang menunggu, pembaruan PD, dan peringkat OPD; Sekda melihat progres Renja, Laporan KSKK PD, dan peringkat; Bapperida melihat Renja dan RKPD; Badan Keuangan / TAPD melihat tahapan penganggaran dan realisasi; APIP melihat temuan LHP dan peringatan kritis; Kepala OPD melihat Laporan KSKK PD dan Renja PD-nya; Operator OPD melihat Renja PD dan peringatan kritis; Administrator melihat peringatan kritis, Laporan KSKK PD, dan peringkat. Pemeriksa melihat grafik kiriman dan bukti dimensinya. Akun Tim Penyusun Renja melihat daftar tindakannya dan progres Renja.
 - **ROK.** Kepala/Operator OPD hanya dapat menambah ROK setelah Renja PD tahun tersebut ditetapkan. Migrasi membuka ROK (dan dokumen pemilihan, yang menunggu RUP) untuk tahun anggaran aktif saat migrasi dijalankan, karena Renja dan RUP tahun berjalan sudah ditetapkan di luar sistem. Pada database live terbuka untuk TA 2026 dan TA 2027. Mulai TA 2028, ROK mengikuti gerbang Renja PD yang disusun di sistem selama tahun kerja 2027, kecuali Administrator membukanya.
 - **Early Warning.** Status kegiatan dihitung database dari deviasi fisik dan keuangan (ambang 5/10/20%), sisa hari menuju deadline (Warning ≤ 7 hari, Critical ≤ 2 hari, Overdue bila lewat), dan kelengkapan evidence. Pemeriksaan berjalan saat kegiatan atau evidence berubah, dan sekali sehari melalui RPC `kskk_run_ews` yang dipanggil aplikasi saat pengguna pertama masuk pada hari itu (WITA). Agar tetap berjalan tanpa pengguna, jalankan `supabase/setup/03_ews_terjadwal.sql`; job pg_cron memanggil `private.kskk_ews_daily()`, yang tidak dapat dipanggil langsung oleh pengguna aplikasi. Level warning hanya naik; OPD mengisi penyebab dan tindakan korektif, Administrator menutup warning setelah memverifikasinya.
 - **Laporan KSKK PD.** Kepala OPD mengirim laporan bulanan paling lambat tanggal 10 bulan berikutnya (dapat diatur). Keempat indikator (Realisasi Anggaran, Realisasi Fisik, Capaian Syarat Kecepatan, Capaian Syarat Ketepatan) dan nilai berbobot diambil dari data sistem saat dikirim dan tidak dapat diubah. Pemeriksa Pelaporan mengevaluasi atau mengembalikan laporan dengan rekomendasi.
@@ -319,10 +343,11 @@ Pada basis data yang memakai data contoh, pemeriksaan EWS pertama akan membuat w
 | `instrument_scores` | Skor kecepatan dan ketepatan 173 langkah per unit dan tahun kerja |
 | `instrument_stages` | 738 tahapan kerja 173 langkah dari Excel KSKK 2027: urutan, penanggung jawab, dasar, tahap hasil akhir, dan aturan tanggal batas |
 | `instrument_stage_entries` | Isian tahapan: tanggal selesai, bukti, dan kendala per tahun kerja, PD, dan objek; status pemeriksaan hanya pada tahap hasil akhir |
+| `approval_drafts` | Draf persetujuan dokumen: pejabat penyetuju berurutan, langkah saat ini, status, dan riwayat |
 | `kskk_reports`, `kskk_decisions` | Laporan KSKK PD bulanan dan usulan/penetapan penghargaan atau sanksi |
 | `ews_runs` | Penanda pemeriksaan EWS harian |
 | `notifications`, `notification_reads` | Notifikasi dan status dibaca per akun |
-| `evidence` | Metadata berkas yang merujuk pada kegiatan, LHP, dokumen tahapan, laporan, keputusan, laporan desa, atau catatan instrumen |
+| `evidence` | Metadata berkas yang merujuk pada kegiatan, LHP, dokumen tahapan, laporan, keputusan, laporan desa, catatan instrumen, atau draf persetujuan |
 | `audit_logs` | Catatan perubahan dengan identitas pelaku, waktu, dan nilai sebelum/sesudah |
 
 Supabase menyediakan REST API `/rest/v1/<tabel>`. Aplikasi menggunakan SDK pada `src/lib/supabase/repository.ts` dan RPC `kskk_apply_changes` untuk menyimpan perubahan secara atomik. RPC berjalan sebagai pengguna pemanggil sehingga RLS tetap berlaku. Kolom `version` mendeteksi konflik penyimpanan; bila konflik terjadi, muat ulang data sebelum mencoba lagi. Penulisan, validasi rentang persentase/tanggal/anggaran, dan audit berada di database.

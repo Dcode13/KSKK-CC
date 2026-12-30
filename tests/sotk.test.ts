@@ -57,16 +57,23 @@ test("assigning PD roles is atomic and refuses to take over an active account", 
   }
 });
 
-test("demo login lists both roles for each PD with one email pattern", (t) => {
+test("akun demo: satu akun per pejabat, dan pemeriksa tampil dengan nama jabatannya", (t) => {
   t.mock.property(process, "env", { ...process.env, NEXT_PUBLIC_DEMO_LOGIN_SUFFIX: "" });
   assert.equal(demoLogin(), undefined);
   process.env.NEXT_PUBLIC_DEMO_LOGIN_SUFFIX = "akhiran";
   const groups = demoLogin()!.groups;
-  assert.deepEqual(groups.map((g) => g.accounts.length), [6, 22, 22, 9]);
+  assert.deepEqual(groups.map((g) => g.accounts.length), [6, 7, 18, 22]);
   const all = groups.flatMap((g) => g.accounts);
-  assert.equal(new Set(all.map((a) => a.username)).size, 59);
+  assert.equal(new Set(all.map((a) => a.username)).size, 53);
+  assert.equal(new Set(all.map((a) => a.label)).size, 53);
+  assert.deepEqual(groups[1].accounts.map((a) => [a.label, a.username]), [
+    ["Kepala Bapperida", "kepala.bappeda"], ["Kepala Badan Keuangan", "kepala.bpkad"], ["Kabag PBJ", "kabanpbj"],
+    ["Asisten Pemerintahan dan Kesra", "asistenkesra"], ["Kepala BKPSDM", "kepala.bkpsdm"],
+    ["Asisten Administrasi dan Umum", "asistenumum"], ["Inspektur Daerah", "kepala.inspektorat"],
+  ]);
+  assert.ok(!all.some((a) => /D0\d/.test(a.label)));
   for (const o of organizations) {
-    assert.equal(groups[1].accounts[o.sotkNo - 1].username, "kepala." + o.id);
-    assert.equal(groups[2].accounts[o.sotkNo - 1].username, (["bpkad", "bappeda"].includes(o.id) ? "operator." : "") + o.id);
+    assert.equal(all.filter((a) => a.username === "kepala." + o.id).length, 1, o.id);
+    assert.equal(groups[3].accounts[o.sotkNo - 1].username, (["bpkad", "bappeda"].includes(o.id) ? "operator." : "") + o.id);
   }
 });

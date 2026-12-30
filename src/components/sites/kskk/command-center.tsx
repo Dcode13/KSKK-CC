@@ -26,6 +26,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileChartColumnIncreasing,
+  FileSignature,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -53,6 +54,7 @@ import { Modal } from "./shared";
 import { CalendarButton } from "./calendar";
 import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
+import { DraftsPage } from "./drafts";
 import { dimensionHome, itemPages, menuFor, moduleLabels, pagesOf, placeOf, recapHref, reviewerCanOpen, reviewerDimension, tabsOf, uploadsHref, type MenuItem } from "./menu";
 import { inbox, roleLabel } from "@/lib/kskk/workflow";
 import { flowPages, villagesSection } from "@/lib/kskk/flows";
@@ -74,6 +76,7 @@ const icons: Record<string, typeof LayoutDashboard> = {
   execute: ListChecks,
   award: Award,
   inbox: Inbox,
+  approval: FileSignature,
 };
 type Props = {
   module: string;
@@ -85,7 +88,7 @@ export function CommandCenter(props: Props) {
   return <Center {...props} />;
 }
 function Center({ module, path, children }: Props) {
-  const { ready, session, login, error, refresh, logout } = useStore();
+  const { ready, session, duties, login, error, refresh, logout } = useStore();
   const router = useRouter();
   const params = useSearchParams();
   const section = params.get("section");
@@ -102,7 +105,7 @@ function Center({ module, path, children }: Props) {
   const redirect = dimension && module !== "login" && (
     !reviewerCanOpen(dimension, href) ||
     (href === recapHref && requestedDimension && requestedDimension !== dimension.no)
-  ) ? dimensionHome(dimension) : null;
+  ) ? (duties.length ? "/dashboard" : dimensionHome(dimension)) : null;
   useEffect(() => {
     if (ready && !session && module !== "login") router.replace("/login");
     else if (ready && redirect) router.replace(redirect);
@@ -135,7 +138,7 @@ function Center({ module, path, children }: Props) {
   const flow =
     module === "perencanaan" ? flowPages.find((page) => page.id === section) : undefined;
   return (
-    <PdScope key={session.id + ":" + module} module={module}>
+    <PdScope key={[session.id, session.role, module].join(":")} module={module}>
       <Shell module={module} href={href}>
         {children ? (
           children
@@ -155,6 +158,8 @@ function Center({ module, path, children }: Props) {
           />
         ) : module === "dashboard" ? (
           <Dashboard />
+        ) : module === "persetujuan" ? (
+          <DraftsPage />
         ) : (
           <ModulePage key={module} module={module} />
         )}
@@ -173,7 +178,7 @@ function Shell({
   href: string;
   children: ReactNode;
 }) {
-  const { state, setState, session, demoLogin, login, logout, refresh, saving } = useStore();
+  const { state, setState, session, duties, duty, setDuty, demoLogin, login, logout, refresh, saving } = useStore();
   const params = useSearchParams();
   const { unit } = usePdFilter();
   const uploadsOpen = module === "kotak-masuk" && params.get("tab") === "unggahan";
@@ -654,6 +659,21 @@ function Shell({
           </div>
         )}
         <main>
+          {duties.length > 0 && (
+            <nav className="duty-switch" aria-label="Tugas akun">
+              <span>Bertugas sebagai</span>
+              {duties.map((item) => (
+                <button key={item.duty} type="button" aria-pressed={item.duty === duty} disabled={saving}
+                  onClick={() => {
+                    setDuty(item.duty);
+                    if (module !== "dashboard") router.replace("/dashboard");
+                  }}>
+                  {item.duty ? `Pemeriksa ${item.label}` : item.label}
+                  {item.pending > 0 && <em aria-label={`${item.pending} tindakan menunggu`}>{item.pending}</em>}
+                </button>
+              ))}
+            </nav>
+          )}
           {dimension && module !== "monev" && (
             <nav className="monev-links" aria-label="Navigasi dimensi">
               <Link className="btn" href={dimensionHome(dimension)} aria-label={"Instrumen " + dimension.title}>

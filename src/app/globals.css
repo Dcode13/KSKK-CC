@@ -4678,6 +4678,7 @@ button:disabled, input:disabled, select:disabled { opacity: .6; cursor: not-allo
   background: light-dark(#eef2f6, #1f2d3e);
 }
 .badge-diajukan,
+.badge-menunggu-persetujuan,
 .badge-dikirim,
 .badge-dilaporkan,
 .badge-diusulkan {
@@ -4697,6 +4698,7 @@ button:disabled, input:disabled, select:disabled { opacity: .6; cursor: not-allo
   background: light-dark(#f0edfb, #2d273f);
 }
 .badge-ditetapkan,
+.badge-disetujui,
 .badge-dievaluasi,
 .badge-terbuka,
 .badge-sesuai-rencana,
