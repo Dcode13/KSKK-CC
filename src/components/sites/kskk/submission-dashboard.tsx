@@ -12,6 +12,7 @@ import { DecisionModal, ReportModal } from "./evaluation";
 import { RecordPanel } from "./instrument";
 import { Field, Modal } from "./shared";
 import { date, useStore } from "./store";
+import { UnitDocumentsChart } from "./unit-documents";
 import { StageModal } from "./workflow";
 import styles from "./submission-dashboard.module.css";
 
@@ -51,6 +52,7 @@ export function SubmissionDashboard({ profile }: { profile: Profile }) {
           {submitted.length + missing.length ? "Setiap PD dihitung sekali sejak pengiriman pertama, termasuk jika diminta revisi. Draf yang belum dikirim tidak dihitung."
             : "Belum ada perangkat daerah yang terdaftar."}
         </p>
+        <UnitDocumentsChart phases={phases} phase={selected?.id} year={year} dimension={dimension} />
       </section>
       <Approvals profile={profile} />
     </>

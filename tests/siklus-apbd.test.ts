@@ -4,8 +4,9 @@ import phases from "../src/lib/kskk/siklus-apbd-2027.json";
 import catalog from "../src/lib/kskk/monev-steps.json";
 import { apbdChecks, apbdHref, apbdInstrumentHref } from "../src/lib/kskk/apbd";
 import { findGroup, monevHref } from "../src/lib/kskk/monev-catalog";
+import { unitDocuments } from "../src/lib/kskk/submissions";
 import { inbox } from "../src/lib/kskk/workflow";
-import { emptyState, type ApbdEntry, type Profile } from "../src/lib/supabase/types";
+import { emptyState, type ApbdEntry, type AppState, type Profile } from "../src/lib/supabase/types";
 
 test("setiap pemeriksaan APBD 2027 merujuk langkah DIM yang tersedia", () => {
   const ids = new Set(Object.values(catalog).flat().map((step) => step.id));
@@ -62,4 +63,22 @@ test("tugas pemeriksaan dan revisi APBD mengikuti dimensi tujuan dan PD pengirim
   assert.deepEqual(tasks("Pemeriksa D08"), []);
   assert.deepEqual(tasks("Kepala OPD", "pendidikan"), []);
   assert.equal(tasks("Operator OPD", "pupr")[0].href, apbdHref(row.checkCode, "pupr"));
+});
+
+test("dokumen tiap PD dihitung per titik pantau tanpa draf dan tanpa hitungan ganda", () => {
+  const entry = (id: string, checkCode: string, opdId: string, status: ApbdEntry["status"]): ApbdEntry => ({
+    id, year: "2027", checkCode, activity: id, opdId, completedOn: "2027-01-10", result: "Selesai",
+    reviewer: "D03", status, history: [], reviewNote: "", evidence: [],
+  });
+  const opd = [["a", "Arsip"], ["p", "PUPR"], ["k", "Kominfo"]].map(([id, short]) =>
+    ({ id, short, name: short }) as AppState["opd"][number]);
+  const state = { opd, apbdEntries: [
+    entry("satu", "L1.1", "p", "Diajukan"), entry("dua", "L1.1", "p", "Terverifikasi"),
+    entry("tiga", "P1.1", "p", "Dikembalikan"), entry("draf", "L1.1", "k", "Draf"),
+  ] };
+  const all = unitDocuments(state, apbdChecks);
+  assert.deepEqual(all.map((u) => [u.short, u.sent, u.documents.length]), [["PUPR", 2, 31], ["Arsip", 0, 31], ["Kominfo", 0, 31]]);
+  assert.deepEqual(all[0].documents.filter((d) => d.entries.length).map((d) => [d.check.code, d.entries.length]), [["P1.1", 1], ["L1.1", 2]]);
+  const scoped = unitDocuments(state, apbdChecks.filter((check) => check.phase.id === "L1"));
+  assert.deepEqual([scoped[0].sent, scoped[0].documents.length], [1, 2]);
 });

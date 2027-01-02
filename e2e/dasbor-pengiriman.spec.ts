@@ -118,3 +118,61 @@ test("D09 tetap melihat PD yang pernah mengirim setelah laporan dikembalikan men
   expect(saved).toMatchObject([{ table: "kskk_reports", record: { status: "Draf", recommendation: "Perbaiki laporan." } }]);
   expect(errors).toEqual([]);
 });
+
+test("Bupati membuka satu PD dari grafik batang untuk melihat dokumen P dan L yang sudah dan belum dikirim", async ({ page }) => {
+  const { errors } = await mockSupabase(page, { email, profile: { name: "Bupati", role: "Pimpinan Daerah", opdId: null }, data: dataFor() });
+  await signIn(page, email, "Dasbor Bupati");
+  const chart = page.getByRole("region", { name: "Dokumen terkirim per PD" });
+  await expect(chart.getByRole("button")).toHaveCount(organizations.length);
+  await expect(chart.getByRole("button", { name: "Dinas Kesehatan, PPKB dan PPPA: 0 dari 31" })).toBeVisible(); // hanya draf
+  await chart.getByRole("button", { name: "Dinas PUPR: 1 dari 31 dokumen terkirim" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dinas PUPR" });
+  const sent = dialog.getByRole("region", { name: "Sudah dikirim" });
+  const missing = dialog.getByRole("region", { name: "Belum dikirim" });
+  await expect(dialog.getByRole("button", { name: /^[PL][1-6] / })).toHaveCount(12);
+  await expect(sent).toContainText("1 dokumen");
+  await expect(sent.getByRole("button", { name: "Lihat bukti" })).toHaveCount(2); // dua subkegiatan pada satu titik
+  await expect(missing).toContainText("30 dokumen");
+  await dialog.getByRole("button", { name: /^L1 .*: 1 dari 2/ }).click();
+  await expect(missing.getByRole("listitem")).toHaveCount(1);
+  await expect(missing).toContainText("Pengumuman RUP di SiRUP");
+  await sent.getByRole("button", { name: "Lihat bukti" }).first().click();
+  const proof = page.getByRole("dialog", { name: /Rincian subkegiatan/ });
+  await expect(proof).toContainText("sk-pengelola.pdf");
+  await expect(proof.getByRole("button", { name: "Verifikasi bukti" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Tampilkan semua tahap" }).click();
+  await expect(missing).toContainText("30 dokumen");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Saringan di atas grafik berlaku juga untuk batang per PD.
+  await page.getByLabel("Tahap APBD").selectOption("P1");
+  await expect(chart.getByRole("button", { name: "Dinas Kominfo: 1 dari 2" })).toBeVisible();
+  await page.getByLabel("Dimensi Monev").selectOption("D04");
+  await expect(chart).toContainText("Dimensi ini tidak memantau dokumen P1–P6 dan L1–L6.");
+  await page.getByLabel("Tahun kerja", { exact: true }).selectOption("2026");
+  await expect(chart).toContainText("hanya tersedia untuk tahun kerja 2027");
+  expect(errors).toEqual([]);
+});
+
+test("pemeriksa hanya menghitung dokumen dimensinya dan memeriksa bukti dari rincian PD di ponsel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { errors, saved } = await mockSupabase(page, { email, profile: { name: "Kabag PBJ", role: "Pemeriksa D03", opdId: null }, data: dataFor() });
+  await signIn(page, email, "Dasbor Kabag PBJ");
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const chart = page.getByRole("region", { name: "Dokumen terkirim per PD" });
+  await expect(chart.getByRole("button")).toHaveCount(organizations.length);
+  await chart.getByRole("button", { name: "Dinas PUPR: 1 dari 8 dokumen terkirim" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dinas PUPR" });
+  await expect(dialog.getByRole("region", { name: "Perencanaan APBD 2028" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /^L[1-6] / })).toHaveCount(4);
+  expect(await fits()).toBe(true);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByRole("button", { name: "Periksa bukti" }).click();
+  await page.getByRole("dialog", { name: /Periksa bukti/ }).getByRole("button", { name: "Verifikasi bukti" }).click();
+  await expect(dialog.getByRole("button", { name: "Periksa bukti" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Lihat bukti" })).toHaveCount(2);
+  expect(saved).toMatchObject([{ id: "sk", table: "apbd_entries", record: { status: "Terverifikasi" } }]);
+  expect(errors).toEqual([]);
+});

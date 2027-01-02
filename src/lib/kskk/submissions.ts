@@ -1,5 +1,5 @@
 import type { AppState, Evidence, EvidenceTarget, HistoryEntry, Profile } from "@/lib/supabase/types";
-import { checkByCode } from "./apbd";
+import { checkByCode, type ApbdCheck } from "./apbd";
 import { reviewerStages } from "./reviewer-uploads";
 import { dimensions, partOfStage, recordedIn } from "./monev-catalog";
 import { reviewerFor, supportingStages, type Reviewer } from "./reviewers";
@@ -31,7 +31,7 @@ const stateOf = (status: string): SubmissionState =>
   ["Terverifikasi", "Ditetapkan", "Dievaluasi", "Selesai"].includes(status) ? "selesai"
     : ["Dikembalikan", "Revisi", "Draf"].includes(status) ? "perbaikan" : "proses";
 const day = (at: string) => (at.length > 10 ? witaDate(at) : at);
-const firstSent = (history: HistoryEntry[] | undefined, fallback: string) =>
+export const firstSent = (history: HistoryEntry[] | undefined, fallback: string) =>
   day(history?.find((h) => ["Diajukan", "Dilaporkan", "Dikirim"].includes(h.to))?.at ?? fallback);
 
 /** Kelompok instrumen yang dinaungi satu tahapan pada dimensi ini. */
@@ -145,6 +145,20 @@ export function groupUnits(state: Pick<AppState, "opd">, items: readonly Submiss
   const units = [...state.opd].sort((a, b) => a.short.localeCompare(b.short, "id"));
   return { submitted: units.filter((o) => sent.has(o.id)), missing: units.filter((o) => !sent.has(o.id)) };
 }
+
+/**
+ * Dokumen P1–P6 dan L1–L6 tiap PD, satu baris per titik pantau. Titik dianggap terkirim sejak ada
+ * satu subkegiatan yang bukan draf, sama seperti daftar PD yang belum mengirim di halaman tahapan.
+ */
+export function unitDocuments(state: Pick<AppState, "opd" | "apbdEntries">, checks: readonly ApbdCheck[]) {
+  const sent = state.apbdEntries.filter((entry) => entry.status !== "Draf");
+  return state.opd.map(({ id, short }) => {
+    const entries = sent.filter((entry) => entry.opdId === id);
+    const documents = checks.map((check) => ({ check, entries: entries.filter((entry) => entry.checkCode === check.code) }));
+    return { id, short, documents, sent: documents.filter((d) => d.entries.length).length };
+  }).sort((a, b) => b.sent - a.sent || a.short.localeCompare(b.short, "id"));
+}
+export type UnitDocuments = ReturnType<typeof unitDocuments>[number];
 
 export const tally = (items: readonly Submission[]) => {
   const count = (state: SubmissionState) => items.filter((item) => item.state === state).length;

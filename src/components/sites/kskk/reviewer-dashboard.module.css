@@ -10,9 +10,10 @@
 .tiles dd { margin: 4px 0 0; font-size: 28px; font-weight: 650; letter-spacing: -.03em; color: var(--ink); }
 /* Warna status diuji untuk buta warna pada latar terang dan gelap; label selalu menyertainya. */
 .tiles i, .legend i, .tip i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
-:is(.tiles, .legend, .tip, .track) [data-state="selesai"], .plot i { background: light-dark(#0a8f80, #14a08f); }
+:is(.tiles, .legend, .tip, .track) :is([data-state="selesai"], [data-state="terkirim"]), .plot i { background: light-dark(#0a8f80, #14a08f); }
 :is(.tiles, .legend, .tip, .track) [data-state="proses"] { background: light-dark(#257de0, #338ced); }
 :is(.tiles, .legend, .tip, .track) [data-state="perbaikan"] { background: light-dark(#d64545, #e2605f); }
+:is(.legend, .tip, .track) [data-state="belum"] { background: light-dark(#cbd7e3, #3b4d62); }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; align-items: stretch; }
 
 /* Kolom per bulan */
@@ -25,7 +26,7 @@
 
 /* Batang mendatar */
 .bars { margin: 0; padding: 14px 0; list-style: none; }
-.bars li, .bars button { position: relative; display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr) 30px; align-items: center; gap: 12px; }
+.bars li, .bars button { position: relative; display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr) var(--count, 30px); align-items: center; gap: 12px; }
 .bars li { padding: 7px 0; font-size: 13px; color: var(--ink); }
 .bars li:has(button) { display: block; padding: 0; }
 .bars button { padding: 7px 6px; margin: 0 -6px; width: calc(100% + 12px); background: none; border-radius: 8px; text-align: left; font: inherit; color: inherit; }
@@ -96,7 +97,7 @@ details[open] summary.unit svg { transform: rotate(180deg); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tiles div { padding: 12px 14px; }
   .pair { grid-template-columns: minmax(0, 1fr); }
-  .bars li, .bars button { grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) 26px; gap: 8px; }
+  .bars li, .bars button { grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) var(--count, 26px); gap: 8px; }
   .evidence input { width: 100%; }
   .unit { flex-wrap: wrap; }
   .unit strong { flex: 1 1 55%; }

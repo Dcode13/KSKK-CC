@@ -10,6 +10,7 @@ import { EvidenceFiles } from "./evidence";
 import { Status } from "./shared";
 import { date, useStore } from "./store";
 import { Approvals, DeliveryChart, PhaseSelect, phasesFor, YearSelect } from "./submission-dashboard";
+import { UnitDocumentsChart } from "./unit-documents";
 import shared from "./submission-dashboard.module.css";
 import styles from "./reviewer-dashboard.module.css";
 
@@ -68,6 +69,7 @@ export function ReviewerDashboard({ profile, reviewer }: { profile: Profile; rev
         <div className={shared.header}><h2><ChartPie size={20} /> Pengiriman data PD</h2></div>
         <DeliveryChart submitted={submitted} missing={missing} />
         <p className={shared.note}>Setiap PD dihitung sekali sejak pengiriman pertama. Draf yang belum dikirim tidak dihitung.</p>
+        <UnitDocumentsChart phases={phases} phase={selected} year={year} dimension={reviewer} />
       </section>
       <div className={styles.pair}>
         <MonthlyChart items={items} />

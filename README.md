@@ -179,15 +179,18 @@ Dasbor pemeriksa menjawab tiga hal: siapa yang sudah mengirim, bagaimana hasil p
 
 - **Angka ringkas**: kiriman masuk, selesai diperiksa, menunggu pemeriksaan, dan perlu perbaikan.
 - **Pengiriman data PD** (lingkaran) beserta daftar PD yang sudah dan belum mengirim.
+- **Dokumen terkirim per PD** (batang) untuk tahap P1–P6 dan L1–L6 yang dipantau dimensinya.
 - **Kiriman per bulan** (kolom) untuk 12 bulan.
 - **Kiriman per kelompok instrumen** (batang).
 - **Hasil pemeriksaan per PD** (batang bertumpuk). Pilih satu PD untuk langsung membuka dokumen dan buktinya.
 - **Persetujuan dokumen** yang menunggu keputusan pemeriksa.
 - **Dokumen dan bukti per PD**: judul dokumen, status, tanggal kirim, dan berkas yang dapat dibuka atau diunduh. Daftar dapat disaring menurut status pengiriman atau dicari.
 
-Dasbor Bupati memuat **Pengiriman data PD** dan **Persetujuan dokumen**, dengan saringan sembilan dimensi. Pemeriksa hanya melihat dimensi tugasnya. Menu sampingnya memuat Dasbor, Draf Persetujuan Dokumen, dan kelompok instrumen dimensi tersebut. Tautan ke dimensi lain kembali ke kelompok pertama penugasannya.
+Dasbor Bupati memuat **Pengiriman data PD**, **Dokumen terkirim per PD**, dan **Persetujuan dokumen**, dengan saringan sembilan dimensi. Pemeriksa hanya melihat dimensi tugasnya. Menu sampingnya memuat Dasbor, Draf Persetujuan Dokumen, dan kelompok instrumen dimensi tersebut. Tautan ke dimensi lain kembali ke kelompok pertama penugasannya.
 
-Grafik memakai tahun kerja aktif saat dibuka. Pilih tahun kerja 2027 untuk menyaring kiriman APBD per tahap P1–P6 atau L1–L6 yang terkait dengan dimensi. PD dihitung sekali setelah ada minimal satu kiriman pada cakupan pilihan. Kiriman yang dikembalikan tetap dihitung. Draf yang belum dikirim, dokumen tingkat kabupaten, dan nilai pemeriksa tidak dihitung. Grafik menunjukkan pengiriman awal. Kelengkapan dan hasil verifikasi dapat dilihat di Instrumen Monev.
+Grafik memakai tahun kerja aktif saat dibuka. Pilih tahun kerja 2027 untuk menyaring kiriman APBD per tahap P1–P6 atau L1–L6 yang terkait dengan dimensi. PD dihitung sekali setelah ada minimal satu kiriman pada cakupan pilihan. Kiriman yang dikembalikan tetap dihitung. Draf yang belum dikirim, dokumen tingkat kabupaten, dan nilai pemeriksa tidak dihitung. Grafik menunjukkan pengiriman awal. Hasil verifikasi dapat dilihat di Instrumen Monev.
+
+**Dokumen terkirim per PD** menghitung 31 titik pantau siklus APBD 2027 untuk setiap PD. Satu titik dihitung terkirim sejak ada satu subkegiatan yang bukan draf, termasuk yang dikembalikan. Pilih satu PD untuk melihat batang tiap tahap serta daftar dokumen yang sudah dan belum dikirim, lalu **Lihat bukti** untuk membuka berkasnya. Pemeriksa hanya menghitung titik pada dimensinya. Dimensi Pelayanan Publik dan Manajemen ASN tidak memantau titik pada siklus ini. Semua titik dihitung untuk semua PD karena pembagian dokumen per PD belum ditetapkan.
 
 Daftar persetujuan mencakup semua tahun kerja. Pilih **Tinjau** untuk memeriksa bukti dan menjalankan tindakan sesuai kewenangan. Contohnya, Bupati dapat menetapkan dokumen dengan nomor keputusan atau mengembalikan dokumen untuk revisi. Untuk bukti APBD yang terkait beberapa dimensi, hanya pemeriksa pilihan PD yang dapat memverifikasi atau mengembalikannya.
 

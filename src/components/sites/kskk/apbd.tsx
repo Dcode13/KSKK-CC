@@ -22,7 +22,7 @@ export function ApbdPage({ planning }: { planning: boolean }) {
   const total = submitted.length;
   if (session?.role === "Tim Penyusun Renja") return <p>Pengisian siklus APBD tersedia untuk Kepala dan Operator PD.</p>;
 
-  return (
+  return ( 
     <>
       <PageHeader
         title={planning ? "Tahapan Perencanaan" : "Tahapan Pelaksanaan"}
