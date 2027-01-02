@@ -112,7 +112,7 @@ export function Chatbot({ request, onDismiss, ...account }: ChatbotProps) {
     const prior = start || changed ? undefined : last?.reply;
     setPending({
       question, guide: guide?.key, previous: prior?.topic,
-      context: { ...context, previousGroup: prior?.planningGroup, previousStep: prior?.planningStep, previousMenu: prior?.menu, previousPage: prior?.page },
+      context: { ...context, previousGroup: prior?.planningGroup, previousStep: prior?.planningStep, previousMenu: prior?.menu, previousPage: prior?.page, previousCode: prior?.code },
     });
     setFresh(false);
     if (!start) setDraft("");
@@ -153,7 +153,7 @@ export function Chatbot({ request, onDismiss, ...account }: ChatbotProps) {
           <Image src={avatar} width={44} height={44} alt="" unoptimized />
           <div>
             <h2 id="kskk-chatbot-title">Chatbot KSKK</h2>
-            <span>{guide && !guide.home ? guide.title : "AI lokal · Panduan aplikasi"}</span>
+            <span>{guide && !guide.home ? guide.title : "AI lokal · Panduan dan data"}</span>
           </div>
           {(last || pending) && (
             <button
@@ -183,7 +183,7 @@ export function Chatbot({ request, onDismiss, ...account }: ChatbotProps) {
           {(!guide || guide.home) && <div className={styles.turn}>
             <div className={styles.message}>
               <strong>Halo! Saya asisten KSKK.</strong>
-              <p>Mau mencari menu atau mengunggah berkas? Ceritakan langkah yang ingin Anda lakukan.</p>
+              <p>Tanyakan menu apa pun, cara mengisinya, atau isi datanya. Misalnya, “Apa bukti P2?” atau “Tugas saya hari ini apa?”</p>
               <Resources links={[{ href: guidePath, label: "Pedoman teknis (PDF)" }]} />
             </div>
           </div>}
@@ -208,8 +208,13 @@ export function Chatbot({ request, onDismiss, ...account }: ChatbotProps) {
                   </div>
                 )}
                 <p>{reply.text}</p>
+                {!!reply.facts?.length && (
+                  <dl className={styles.facts}>
+                    {reply.facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                  </dl>
+                )}
                 {!!reply.steps.length && (
-                  <ol>{reply.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+                  <ol>{reply.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
                 )}
                 <Resources links={reply.links} />
               </div>

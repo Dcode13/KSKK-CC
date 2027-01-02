@@ -41,6 +41,15 @@ const examples = {
   login: ["login", "login cepat", "masuk akun", "masuk aplikasi", "akun demo"],
   password: ["password", "ganti kata sandi", "lupa kata sandi", "reset password"],
   filter: ["filter pd", "pilih opd", "ganti perangkat daerah", "semua pd"],
+  approval: ["draf persetujuan", "draf persetujuan dokumen", "buat draf persetujuan", "buat draf", "draf dokumen", "draf dikembalikan", "tinjau draf", "draf surat",
+    "minta persetujuan", "ajukan persetujuan", "persetujuan bupati", "persetujuan sekda", "pejabat menyetujui draf", "persetujuan dokumen", "menyetujui draf"],
+  stages: ["tahapan kegiatan", "siklus apbd", "titik pantau", "isi subkegiatan", "subkegiatan", "kirim bukti subkegiatan"],
+  chart: ["grafik dokumen pd", "grafik pengiriman", "pengiriman data pd", "dokumen terkirim per pd", "diagram batang"],
+  theme: ["mode malam", "mode gelap", "mode terang", "tampilan gelap", "ganti tema", "dark mode", "layar terlalu terang"],
+  notice: ["notifikasi", "pusat notifikasi", "pemberitahuan", "ikon lonceng", "tandai notifikasi dibaca"],
+  present: ["mode presentasi", "presentasi", "tampilan rapat"],
+  search: ["pencarian global", "kotak pencarian", "pencarian data"],
+  refresh: ["muat ulang", "muat ulang data", "data belum berubah", "data tidak muncul", "segarkan halaman"],
 };
 
 export type Topic = keyof typeof examples;
@@ -49,6 +58,7 @@ const stopWords = new Set(
   "apa apakah aja saja itu ini di ke dari yang untuk dengan pada dan atau saya aku kita anda sih ya dong kak min tolong mau ingin gimana bagaimana cara bisa dimana mana ada cari mencari lihat melihat jelaskan tentang fungsi buka pakai gunakan menggunakan tersebut kalau jika boleh kah kok kenapa mengapa berapa perlu harus yg nya hari gw gue udah ajarin ajari".split(" "),
 );
 const synonyms: Record<string, string> = {
+  approve: "setujui", menyetujui: "setujui", disetujui: "setujui", notif: "notifikasi", tema: "mode", gelap: "malam",
   upload: "unggah", pengupload: "unggah", mengupload: "unggah", diupload: "unggah",
   pengunggahan: "unggah", penguploadan: "unggah", mengunggah: "unggah", diunggah: "unggah", ngupload: "unggah",
   file: "berkas", files: "berkas", download: "unduh", mengunduh: "unduh", lampiran: "berkas",
@@ -56,7 +66,7 @@ const synonyms: Record<string, string> = {
   enggak: "tidak", gak: "tidak", ga: "tidak", nggak: "tidak", tdk: "tidak",
   memulai: "mulai", mengisi: "isi", mengirim: "kirim", mengirimkan: "kirim", mengajukan: "ajukan", mengubah: "ubah", mengganti: "ganti", update: "perbarui",
   memperbarui: "perbarui", menambah: "tambah", menambahkan: "tambah", membuat: "buat",
-  memverifikasi: "verifikasi", memeriksa: "periksa", memantau: "pemantauan", monitoring: "pemantauan",
+  memverifikasi: "verifikasi", memeriksa: "periksa", pemeriksa: "periksa", memantau: "pemantauan", monitoring: "pemantauan",
   masukin: "unggah", masukkan: "unggah", memasukkan: "unggah", naro: "unggah", taruh: "unggah", menaruh: "unggah", uploadkan: "unggah",
   setor: "kirim", menyetor: "kirim", ngirim: "kirim", ngisi: "isi", ngecek: "periksa", mengecek: "periksa", dokumennya: "dokumen",
   lapor: "laporan", melapor: "laporan", melaporkan: "laporan",
@@ -77,7 +87,16 @@ const vocabulary = new Set([
   "perangkat", "daerah", "halaman", "lampirkan", "dapat", "letak", "sini", "diakses", "fitur", "disini",
   "kapan", "mulai", "urutan", "persyaratan", "perbedaan", "sektoral", "pokir", "rpjmd", "rkpd", "ren", "rens",
   // Kata umum yang benar ejaannya, agar tidak diubah menjadi istilah KSKK yang mirip.
-  ..."siapa kecamatan kelurahan sekolah dinas kantor harga beras malam siang orang baru lama besar kecil banyak jumlah lebih kurang sama lain semua setiap bupati sekretaris badan anggaran surat nomor nama judul isian kolom tabel layar aplikasi ponsel laptop internet sinyal jaringan aman resmi".split(" "),
+  ..."siapa kecamatan kelurahan sekolah dinas kantor harga beras malam siang orang baru lama besar kecil banyak jumlah lebih kurang sama lain semua setiap bupati sekretaris badan anggaran surat nomor nama judul isian kolom tabel layar aplikasi ponsel laptop internet sinyal jaringan aman resmi bulan tahun minggu kondisi keadaan januari februari maret april mei juni juli agustus september oktober november desember".split(" "),
+  ...`masih paling periode sampai sedang akan telah pernah selalu sering jarang hanya juga lagi lalu kemudian sebelum sesudah antara selama sejak hingga agar supaya
+  karena sebab jadi maka tetapi tapi namun bahwa adalah ialah yaitu seperti sebagai oleh kepada terhadap dalam luar atas bawah depan belakang samping kiri
+  kanan tengah awal akhir pertama kedua ketiga terakhir satu dua tiga empat lima enam tujuh delapan sembilan sepuluh mereka kami kamu beliau orangnya siapa
+  saja para beberapa sebagian seluruh total rata selisih tinggi rendah cepat lambat tepat benar salah penting mudah sulit jelas lengkap kurang cukup sangat terlalu
+  kirim terima balas jawab tanya bertanya tahu paham mengerti butuh pilih tekan klik ketik simpan batal selesai berhenti lanjut lanjutkan kembali pindah naik turun
+  masuk keluar muncul hilang rusak macet melengkapi lengkapi dilengkapi lambat minta diminta kasih beri diberi diberikan dibuat diisi diperiksa ditetapkan diverifikasi diterima ditolak dikirim terkirim tertahan tertinggal
+  mendekati melewati lewat jatuh sisa bagian pihak pejabat kepala pegawai atasan bawahan tim anggota warga masyarakat rakyat wilayah kabupaten provinsi pusat pagi sore kemarin
+  besok lusa nanti tadi barusan minggu mingguan bulanan tahunan harian triwulan semester jam menit detik waktu cuaca resep nasi makan minum film lagu musik
+  berita olahraga bola harga beli jual uang gaji`.split(/\s+/),
 ]);
 
 // Jarak edit dengan pertukaran dua huruf bersebelahan dihitung sebagai satu kesalahan.
@@ -199,7 +218,8 @@ function readWords(words: string[], dictionary: Dictionary): Reading {
     for (let j = i + 1; j <= Math.min(text.length, i + 18); j++) {
       if (j > i + 1 && starts.has(j - 1)) spaces++;
       const match = closestWord(text.slice(i, j), dictionary);
-      if (!match) continue;
+      // Beberapa kata yang benar tidak digabung menjadi istilah yang hanya agak mirip, misalnya “resep nasi” menjadi “presentasi”.
+      if (!match || (spaces && match.cost >= 3)) continue;
       const whole = token !== undefined && starts.get(j) === token + 1;
       const cost = match.cost + spaces * spaceCost + (starts.has(j) ? 0 : spaceCost);
       const same = whole && match.output === lower[token];

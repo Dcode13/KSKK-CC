@@ -3,10 +3,12 @@ import { guidePath } from "@/lib/kskk/journey";
 import { dimensions, handledAt, monevHref, partOfStage, recordedIn, type MonevStep } from "@/lib/kskk/monev-catalog";
 import catalog from "@/lib/kskk/monev-steps.json";
 import { reviewerFor } from "@/lib/kskk/reviewers";
-import { pdfOnly, planningDocumentsHref, responsibilities, roleLabel, stageRoleLabels } from "@/lib/kskk/workflow";
-import type { InstrumentStage, InstrumentStep, Role, Stage } from "@/lib/supabase/types";
+import { canDraft, draftsHref, pdfOnly, planningDocumentsHref, responsibilities, roleLabel, stageRoleLabels, todayWita } from "@/lib/kskk/workflow";
+import { draftApprovers, type InstrumentStage, type InstrumentStep, type Role, type Stage } from "@/lib/supabase/types";
 import { groupDescriptions, groupQuestions, groupWords, instrumentAnswer, instrumentGroups, instrumentVocabulary, planningGroups } from "./chatbot-instrument";
 import { aboutPage, menuGuide, pageAnswer, renstraHref, reportHref, sectorHref, villageHref } from "./chatbot-pages";
+import { dataAnswer, dataQuestion, unitVocabulary, type Fact, type Live } from "./chatbot-data";
+import { stageAnswer, type StageContext } from "./chatbot-stages";
 import { itemPages, moduleLabels, recapHref, uploadsHref, type MenuSection, type Page } from "./menu";
 
 export type HelpContext = {
@@ -25,6 +27,11 @@ export type HelpContext = {
   stages?: readonly Stage[];
   instrumentStages?: readonly InstrumentStage[];
   year?: string;
+  /** Data akun untuk menjawab jumlah, status, dan daftar. Tanpa ini bot hanya memberi panduan. */
+  live?: Live;
+  /** Tahap P1–P6 atau L1–L6 yang sedang dibuka di halaman Tahapan Kegiatan. */
+  phase?: string;
+  previousCode?: string;
 };
 export type Reply = {
   topic?: Topic;
@@ -34,7 +41,11 @@ export type Reply = {
   planningStep?: string;
   menu?: string;
   page?: string;
+  /** Tahap atau titik pantau yang dibahas, misalnya “P3” atau “L1.2”. */
+  code?: string;
   text: string;
+  /** Angka ringkas dari data yang sedang dimuat. */
+  facts?: Fact[];
   steps: string[];
   links: Page[];
   suggestions: string[];
@@ -173,6 +184,8 @@ function pageTopic(href: string): Topic | undefined {
 
 // Topik yang belum menentukan jenis berkas ketika pengguna menyebut unggah.
 const vagueTopics: Topic[] = ["upload", "evidence", "procurement", "welcome", "about", "dashboard"];
+// Pertanyaan yang boleh dijawab walau tanpa kata kunci halaman, sesuai data yang dapat dibaca akun.
+const dataWords = "berapa jumlah ringkasan status sudah belum mengirim dikirim terkirim terlambat menunggu tertinggi terendah terbaik peringkat terdekat bermasalah kritis sekarang perkembangan persetujuan keputusan";
 const fileTopics = new Set<Topic>(["renja", "renstra", "monev", "village", "audit", "evidence", "report"]);
 
 // Tujuan ditampilkan sebelum jawaban agar pengguna bisa memeriksa pemahaman bot.
@@ -191,6 +204,9 @@ const purposes: Partial<Record<Topic, string>> = {
   rok: "menyusun ROK dan tonggak capaian", warning: "menangani peringatan dini", procurement: "memantau pengadaan",
   export: "mengunduh atau mencetak laporan", profile: "mengatur profil akun", login: "masuk ke aplikasi",
   password: "mengatur ulang kata sandi", filter: "memilih perangkat daerah",
+  approval: "meminta atau memberi persetujuan dokumen", stages: "memahami Tahapan Kegiatan", chart: "membaca grafik pengiriman PD",
+  theme: "mengganti mode terang dan malam", notice: "melihat notifikasi", present: "memakai mode presentasi", search: "mencari data",
+  refresh: "memuat data terbaru",
 };
 // Pertanyaan baku untuk ditawarkan saat bot belum yakin.
 const questions: Partial<Record<Topic, string>> = {
@@ -201,6 +217,8 @@ const questions: Partial<Record<Topic, string>> = {
   report: "Kirim laporan KSKK PD", review: "Cara verifikasi bukti", scores: "Rekap nilai", progress: "Perbarui progres kegiatan",
   rok: "Cara tambah ROK", warning: "Peringatan dini", audit: "Tindak lanjut LHP", procurement: "Tambah paket pengadaan",
   export: "Unduh laporan", password: "Lupa kata sandi", profile: "Menu profil",
+  approval: "Cara membuat draf persetujuan", stages: "Titik pantau terdekat", theme: "Cara mengaktifkan mode malam", notice: "Lihat notifikasi",
+  present: "Mode presentasi", refresh: "Muat ulang data",
 };
 
 function displayCorrection(question: string) {
@@ -221,6 +239,7 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
   const area = areaKey?.slice(-2) ?? instrumentGroups.find((g) => g.id === context.previousGroup)?.dimension;
   const reading = readQuestion(original, [
     ...[...pages.values()].map((page) => page.path), ...instrumentVocabulary(area),
+    ...(context.live ? [dataWords, ...unitVocabulary(context.live)] : []),
   ]);
   const question = reading.text;
   const words = terms(question);
@@ -248,16 +267,29 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
     "Saya tidak menemukan halaman itu di menu " + roleLabel(role) + ". Coba nama menu lain atau periksa penugasan akun dengan administrator.",
     [], [], ["Menu apa saja?", "Apa tugas saya?"],
   );
+  const fixed = question !== original ? displayCorrection(question) : undefined;
+  const stageContext: StageContext = {
+    role, has: (path) => pages.has(path), today: context.live?.today ?? todayWita(), live: context.live, previousCode: context.previousCode ?? context.phase,
+  };
+  const stageReply = (general: boolean): Reply | undefined => {
+    const found = stageAnswer(original, question, stageContext, general);
+    return found && { ...found, steps: found.steps ?? [], topic: undefined, correction: fixed };
+  };
+  const coded = stageReply(false);
+  if (coded) return coded;
   const guide = context.planning ? planningGuide(context) : undefined;
-  const named = pageAnswer(question, { menu, role, href, menuKey: context.previousMenu ?? (context.planning ? planningKey : context.menuKey), previousPage: context.previousPage });
+  const named = pageAnswer(question, { live: context.live, menu, role, href, menuKey: context.previousMenu ?? (context.planning ? planningKey : context.menuKey), previousPage: context.previousPage });
   if (named) {
     topic = named.page ? pageTopic(named.page) : undefined;
     planningGroup = instrumentGroups.find((g) => g.href === named.page)?.id;
     purpose = named.purpose;
-    const { text, steps, suggestions } = named;
-    return { ...reply(text, [], steps, suggestions), links: named.links, menu: named.menu, page: named.page,
-      correction: question !== original ? displayCorrection(question) : undefined };
+    const { text, steps, suggestions, facts } = named;
+    return { ...reply(text, [], steps, suggestions), facts, links: named.links, menu: named.menu, page: named.page, correction: fixed };
   }
+  const data = context.live && dataAnswer(question, context.live, { has: (path) => pages.has(path), label: (path) => pages.get(path)?.label });
+  if (data) return { ...data, steps: data.steps ?? [], suggestions: data.suggestions ?? [], topic: undefined, correction: fixed };
+  const staged = stageReply(true);
+  if (staged) return staged;
   const visibleGroups = instrumentGroups.filter((g) => g.dimension === area && pages.has(g.href));
   const specific = instrumentAnswer(question, visibleGroups, {
     ...context, dimension: area,
@@ -273,7 +305,7 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
     planningGroup = group?.id;
     const response = reply(specific.text + (readable ? "" : "\nHalaman " + group.title + " tidak ada di menu akun Anda. Keterangan ini hanya untuk informasi."),
       group ? [group.href, ...(documentPages[group.keyword] ? [documentPages[group.keyword]] : [])] : [], specific.steps, specific.suggestions);
-    return { ...response, correction: question !== original ? displayCorrection(question) : undefined, planningStep: specific.step,
+    return { ...response, correction: fixed, planningStep: specific.step,
       menu: group && readable ? "dimensi-" + group.dimension : undefined };
   }
   const match = findStep(question, pages, context.steps);
@@ -492,7 +524,7 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
         return reply(aboutPage("/dashboard", role)! + " Pilih Tinjau untuk membuka dokumen.", ["/dashboard", "/kotak-masuk"]);
       return pages.has("/dashboard") ? reply("Dasbor merangkum tindakan yang menunggu dan kinerja sesuai peran Anda. Klik kartu angka untuk melihat rinciannya.", ["/dashboard", "/kotak-masuk"]) : unavailable();
     case "data":
-      return reply("Pilih menu sesuai jenis data dan cek PD serta periode. Pada tabel yang menyediakan Tambah / Perbarui, isi kolom wajib lalu simpan. Untuk Instrumen Monev, gunakan tombol pada baris langkah.", [], [], ["Menu apa saja?", "Cara mengisi Instrumen Monev"]);
+      return reply("Pilih menu sesuai jenis data dan cek PD serta periode. Pada tabel yang menyediakan Tambah / Perbarui, isi kolom wajib lalu simpan. Untuk Instrumen Monev, gunakan tombol pada baris langkah.", [], [], ["Menu apa saja?", ...(instruments.length ? ["Cara mengisi Instrumen Monev"] : [])]);
     case "formats":
       purpose = purposes.formats + (subject ? " " + subjects[subject] : "");
       topic = subject;
@@ -541,14 +573,14 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
     case "upload":
       return reply("Untuk dokumen tahapan, buka tugas di Kotak Masuk atau cari tahapannya di Kalender KSKK. " + formats + " Alur Renja wajib PDF.",
         ["/kotak-masuk", "/kalender"], uploadSteps, [
-          ...(pages.has(planningDocumentsHref) ? ["Unggah Renja"] : []), ...(pages.has("/monitoring") ? ["Unggah bukti kegiatan"] : []), "Unggah bukti Monev"]);
+          ...(pages.has(planningDocumentsHref) ? ["Unggah Renja"] : []), ...(pages.has("/monitoring") ? ["Unggah bukti kegiatan"] : []), ...(instruments.length ? ["Unggah bukti Monev"] : [])]);
     case "evidence":
       if (!pages.has("/monitoring")) return unavailable();
       return reply("Untuk bukti dukung kegiatan, buka Pemantauan Kegiatan.", ["/monitoring"], [
         "Cari kegiatan, tekan Detail lalu buka tab Bukti Dukung.",
         "Tekan Pilih berkas atau seret berkas ke kotak Unggah Bukti Dukung. " + formats,
         "Tunggu hingga nama berkas muncul. Tekan Buka untuk memeriksa atau Tambah berkas lain untuk melengkapi.",
-      ], ["Unggah bukti Monev", "Gagal unggah"]);
+      ], [...(instruments.length ? ["Unggah bukti Monev"] : []), "Gagal unggah"]);
     case "monev":
       if (!instruments.length || (subjectGroup && !instrument)) return unavailable();
       return reply("Instrumen Monev memuat langkah kerja dan bukti yang diperlukan. Ikuti tombol yang muncul di kolom Unggah dokumen.",
@@ -594,6 +626,40 @@ export function answer(original: string, context: HelpContext, previous?: Topic)
       return reply("Di halaman masuk, isi email dan kata sandi, lalu tekan Masuk. Jika Login cepat tersedia, pilih akun tes dari daftar dan tekan Masuk. Jangan bagikan kata sandi di chat.");
     case "password":
       return reply("Hubungi administrator KSKK untuk bantuan pengaturan ulang kata sandi. Jangan menuliskan kata sandi di percakapan ini.");
+    case "approval": {
+      if (!pages.has(draftsHref)) return unavailable();
+      if (/\b(siapa|pejabat|urutan)\b/i.test(question)) return reply(
+        "Draf dapat dimintakan persetujuan kepada " + draftApprovers.map((code) => stageRoleLabels[code]).join(", ") + ". Kepala PD hanya untuk draf dari Operator PD. Jika pejabatnya lebih dari satu, persetujuan berjalan berurutan sampai yang tertinggi.",
+        [draftsHref], [], [...(canDraft({ id: "", name: "", role, opdId: null, active: true }) ? ["Cara membuat draf persetujuan"] : []), ...(context.live ? [dataQuestion(pages.get(draftsHref)!.label)] : [])]);
+      if (has("dikembalikan", "kembali", "revisi", "ditolak")) return reply("Draf yang dikembalikan dapat diperbaiki dan diajukan lagi oleh pengusulnya.", [draftsHref], [
+        "Buka Draf Persetujuan Dokumen dan saring status Dikembalikan.", "Tekan Buka, lalu baca catatan pengembalian.", "Perbaiki isian atau ganti berkasnya, lalu tekan Ajukan persetujuan. Urutan persetujuan dimulai lagi.",
+      ], ["Siapa yang menyetujui draf?"]);
+      const decides = ["Pimpinan Daerah", "Sekretaris Daerah", "Kepala OPD", "Bappeda", "BPKAD/TAPD", "Inspektorat/APIP"].includes(role);
+      if (role === "Pimpinan Daerah" || (decides && /\b(tinjau|menyetujui|setujui|memutuskan)\b/i.test(question))) return reply("Dokumen yang menunggu keputusan Anda tampil paling atas.", [draftsHref, "/kotak-masuk"], [
+        "Tekan Tinjau pada dokumen yang menunggu Anda.", "Buka berkas dan periksa isinya.", "Tekan Setujui, atau tulis alasan lalu tekan Kembalikan.",
+      ], [...(context.live ? ["Dokumen menunggu persetujuan saya"] : []), "Siapa yang menyetujui draf?"]);
+      return reply("Gunakan Draf Persetujuan Dokumen untuk meminta persetujuan Bupati, Sekda, atau pejabat lain atas dokumen di luar tahapan resmi.", [draftsHref], [
+        "Tekan Buat draf, lalu isi judul dan keterangan.", "Pilih pejabat yang menyetujui dan pilih berkasnya. Ukurannya maksimal 10 MB.",
+        "Tekan Ajukan persetujuan. Simpan draf jika belum siap diajukan.", "Pantau gilirannya pada kolom alur persetujuan di halaman yang sama.",
+      ], ["Siapa yang menyetujui draf?", "Draf dikembalikan"]);
+    }
+    case "stages":
+      return reply("Tahapan Kegiatan memuat siklus APBD: P1–P6 untuk perencanaan dan L1–L6 untuk pelaksanaan.", ["/tahapan-perencanaan", "/tahapan-pelaksanaan"], [], ["Apa saja Tahapan Perencanaan?", "Apa saja Tahapan Pelaksanaan?", "Titik pantau terdekat"]);
+    case "chart":
+      if (!reviewer && role !== "Pimpinan Daerah") return reply("Grafik pengiriman data dan dokumen per PD ada di dasbor Bupati dan pemeriksa. Di akun Anda, lihat jumlah kiriman tiap tahap di Tahapan Kegiatan.", ["/tahapan-perencanaan", "/tahapan-pelaksanaan"]);
+      return reply("Di Dasbor, lingkaran menunjukkan PD yang sudah dan belum mengirim data. Batang Dokumen terkirim per PD menunjukkan berapa dokumen P1–P6 dan L1–L6 yang sudah dikirim tiap PD. Pilih satu batang untuk melihat rinciannya. Draf belum dihitung.",
+        ["/dashboard"], [], context.live ? ["PD mana yang belum mengirim?"] : []);
+    case "theme":
+      return reply("Tekan ikon bulan di kanan atas untuk mengaktifkan mode malam, atau ikon matahari untuk kembali ke mode terang. Pilihan tersimpan di peramban ini.");
+    case "notice":
+      return reviewer ? reply("Akun pemeriksa memakai Kotak Masuk sebagai pengganti notifikasi. Jumlah di kanan atas menunjukkan bukti yang menunggu Anda.", ["/kotak-masuk"])
+        : reply("Tekan ikon lonceng di kanan atas untuk membuka Pusat Notifikasi. Titik pada lonceng berarti ada yang belum dibaca. Tekan Tandai semua dibaca untuk membersihkannya.", ["/kotak-masuk"]);
+    case "present":
+      return reply("Tekan avatar di kanan atas, lalu pilih Mode presentasi. Menu samping diciutkan agar halaman lebih lapang. Pilih Keluar mode presentasi di menu yang sama untuk mengakhirinya.");
+    case "search":
+      return reply("Ketik nama halaman di Cari menu pada menu samping." + (reviewer ? "" : " Untuk mencari PD, kegiatan, peringatan, atau paket, tekan Ctrl K atau gunakan Cari data di kanan atas, lalu ketik minimal dua huruf."));
+    case "refresh":
+      return reply("Data dari akun lain dimuat otomatis. Jika belum berubah, tekan avatar di kanan atas lalu pilih Muat ulang data. Periksa juga koneksi, tahun kerja, dan saringan PD.");
     case "filter":
       return reply(["Kepala OPD", "Operator OPD", "Tim Penyusun Renja"].includes(role)
         ? "Filter PD dikunci ke perangkat daerah akun Anda. Hubungi administrator jika penugasannya keliru."

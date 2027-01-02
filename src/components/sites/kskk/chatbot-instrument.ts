@@ -127,6 +127,11 @@ function findGroups(question: string) {
   return { named: [...found].sort().flatMap((id) => groupById(id) ?? []), rest, whole };
 }
 
+/** Pertanyaan memuat judul lengkap satu kelompok instrumen. */
+export const namesGroup = (question: string) => findGroups(question).whole;
+/** Kelompok instrumen yang disebut, lewat judul atau singkatannya. */
+export const groupsNamed = (question: string) => findGroups(question).named;
+
 // Bentuk kata kerja disamakan dengan nama langkah di instrumen.
 const stems: Record<string, string> = {
   ...Object.fromEntries("menetapkan ditetapkan menyetujui disetujui tandatangan menandatangani ttd teken".split(" ").map((w) => [w, "penetapan"])),

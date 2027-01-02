@@ -56,7 +56,7 @@ import { FlowDocuments, PlanningDocuments } from "./planning";
 import { VillagesPage } from "./villages";
 import { DraftsPage } from "./drafts";
 import { dimensionHome, itemPages, menuFor, moduleLabels, pagesOf, placeOf, recapHref, reviewerCanOpen, reviewerDimension, tabsOf, uploadsHref, type MenuItem } from "./menu";
-import { inbox, roleLabel } from "@/lib/kskk/workflow";
+import { inbox, roleLabel, todayWita } from "@/lib/kskk/workflow";
 import { flowPages, villagesSection } from "@/lib/kskk/flows";
 import { noticeLabel, warningTypeLabel } from "@/lib/kskk/labels";
 const icons: Record<string, typeof LayoutDashboard> = {
@@ -708,6 +708,8 @@ function Shell({
         <Chatbot
           role={session.role} menu={menu} href={href} steps={state.instrumentSteps} pending={pending}
           stages={state.stages} instrumentStages={state.instrumentStages} year={state.settings.year}
+          live={{ state, session, unit, today: todayWita() }}
+          phase={module === "tahapan-perencanaan" ? params.get("tahap") ?? "P1" : module === "tahapan-pelaksanaan" ? params.get("tahap") ?? "L1" : undefined}
           menuKey={chatMenu ?? place?.item.key}
           request={chatRequest}
           onDismiss={() => {
