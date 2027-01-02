@@ -4,6 +4,7 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Activity,
   ArrowRight,
   Calculator,
   Check,
@@ -13,6 +14,7 @@ import {
   ExternalLink,
   FilePenLine,
   FilePlus,
+  FileSearch,
   FileText,
   Handshake,
   Info,
@@ -23,6 +25,7 @@ import {
   Scale,
   ScanSearch,
   Stamp,
+  Tags,
   TriangleAlert,
   Users,
   Wallet,
@@ -30,6 +33,7 @@ import {
 } from "lucide-react";
 import { useStore } from "./store";
 import { Modal } from "./shared";
+import { apbdPhaseHref, apbdPhases } from "@/lib/kskk/apbd";
 import {
   calendarHref,
   cycleFor,
@@ -41,6 +45,7 @@ import {
   renjaSteps,
   renjaYear,
   slotFor,
+  stageDeadline,
   stageHref,
   stageRoleLabels,
   stageWindow,
@@ -67,6 +72,9 @@ const stepIcons: Record<string, LucideIcon> = {
   "rka-pd": Calculator,
   "perda-apbd": Landmark,
   "dpa-pd": Wallet,
+  "sk-pengelola": Users,
+  rup: Tags,
+  "dokumen-pemilihan": FileSearch,
 };
 const tones: Record<StepTone, { icon: LucideIcon; label: string }> = {
   done: { icon: Check, label: "Selesai" },
@@ -170,9 +178,9 @@ export function TimelineLegend({
   );
 }
 
-type Step = { stage: Stage; title: string; pic: string; slots: Slot[] };
+type Step = { stage: Stage; year: string; title: string; pic: string; slots: Slot[] };
 type TrackData = {
-  id: "perencanaan" | "penganggaran";
+  id: "perencanaan" | "penganggaran" | "pelaksanaan";
   icon: LucideIcon;
   name: string;
   subject: string;
@@ -196,24 +204,18 @@ export function setQuery(changes: Record<string, string | null>) {
   );
 }
 
-/**
- * Timeline pengerjaan pada Alur Kerja KSKK: satu kartu untuk perencanaan (Renja PD) dan satu untuk
- * penganggaran tahun kerja aktif; kartu yang diklik menampilkan langkah-langkahnya. Langkah membuka
- * tempat dokumennya diunggah, atau penjelasannya bila mode informasi dinyalakan.
- */
-export function WorkTimeline() {
+/** Dasbor dan Alur Kerja memakai langkah, tahun dokumen, dan cakupan PD yang sama. */
+function useWorkTracks() {
   const { state, session } = useStore();
-  const params = useSearchParams();
-  const info = params.get("info") === "1";
-  const [detailId, setDetailId] = useState<string | null>(null);
   const today = todayWita();
   const work = state.settings.year;
-  const { unit: own } = usePdFilter();
-  const opdIds = own ? [own] : state.opd.map((o) => o.id);
+  const { unit: own, opd } = usePdFilter();
+  const opdIds = opd.map((o) => o.id);
   const step = (stage: Stage, title = stage.name, pic?: string): Step => {
     const year = cycleFor(stage, work);
     return {
       stage,
+      year,
       title,
       pic:
         pic ??
@@ -227,13 +229,17 @@ export function WorkTimeline() {
   const unit = own
     ? (state.opd.find((o) => o.id === own)?.short ?? own)
     : "seluruh perangkat daerah";
+  const note = `Tahun kerja ${work} · ${unit}.`;
+  const team = session?.role === "Tim Penyusun Renja";
+  // Tenggat pemilihan TA berjalan mendahului persiapan SK dan RUP TA berikutnya.
+  const deadline = (s: Step) => stageDeadline(s.stage, s.year) ?? "9999-12-31";
   const all: TrackData[] = [
     {
       id: "perencanaan",
       icon: ClipboardList,
-      name: "Timeline Perencanaan",
+      name: "Perencanaan",
       subject: `Renja PD TA ${year}`,
-      note: `Dikerjakan pada tahun kerja ${work} · ${unit}.`,
+      note,
       link: { href: planningDocumentsHref, label: "Dokumen Perencanaan" },
       steps: renjaSteps.flatMap((s) => {
         const stage = state.stages.find((x) => x.id === s.id);
@@ -243,34 +249,92 @@ export function WorkTimeline() {
     {
       id: "penganggaran",
       icon: Wallet,
-      name: "Timeline Penganggaran",
+      name: "Penganggaran",
       subject: `SSH, KUA-PPAS, RKA, APBD, dan DPA TA ${year}`,
-      note: `Dikerjakan pada tahun kerja ${work} · ${unit}.`,
+      note,
       link: { href: calendarHref, label: "Kalender KSKK" },
-      // Tim Penyusun Renja hanya bekerja pada alur Renja PD-nya.
-      steps:
-        session?.role === "Tim Penyusun Renja"
-          ? []
-          : mainBudgetStages(state.stages)
-              .filter((s) => !s.workspace)
-              .map((s) => step(s)),
+      steps: mainBudgetStages(state.stages)
+        .filter((s) => !s.workspace)
+        .map((s) => step(s)),
+    },
+    {
+      id: "pelaksanaan",
+      icon: Activity,
+      name: "Pelaksanaan",
+      subject: `TA ${work} dan persiapan TA ${year}`,
+      note,
+      link: { href: calendarHref, label: "Kalender KSKK" },
+      steps: state.stages
+        .filter((s) => s.phase === "pelaksanaan" && !s.workspace && s.scope !== "desa")
+        .map((s) => step(s))
+        .sort((a, b) => deadline(a).localeCompare(deadline(b)) || a.stage.sort - b.stage.sort),
     },
   ];
-  const tracks = all.filter((t) => t.steps.length);
+  return all.filter((t) => {
+    if (team) return t.id === "perencanaan" && t.steps.length;
+    return t.steps.length || (work === "2027" && t.id !== "penganggaran");
+  });
+}
+
+export function DashboardTracks() {
+  const tracks = useWorkTracks().filter((t) => t.id !== "penganggaran");
+  if (!tracks.length) return null;
+  return (
+    <div className="dashboard-tracks">
+      {tracks.map((track) => (
+        <section key={track.id} className={`timeline-card card-${track.id}`}>
+          <Link href={`/alur-kerja?timeline=${track.id}#timeline-${track.id}`}>
+            <TrackSummary track={track} dashboard />
+          </Link>
+          <PhaseLinks id={track.id} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** P1–P6 dan L1–L6 mengikuti katalog APBD khusus tahun kerja 2027. */
+function PhaseLinks({ id, name }: { id: TrackData["id"]; name?: string }) {
+  const { state, session } = useStore();
+  const { unit } = usePdFilter();
+  if (state.settings.year !== "2027" || session?.role === "Tim Penyusun Renja" || id === "penganggaran") return null;
+  const planning = id === "perencanaan";
+  const phases = apbdPhases.filter((p) => p.id.startsWith(planning ? "P" : "L"));
+  const year = planning ? "2028" : "2027";
+  return (
+    <nav className="timeline-phases" aria-label={`Tahapan ${id} APBD ${year}`}>
+      <span>{name && `Tahapan ${name} · `}APBD {year}</span>
+      {phases.map((p) => (
+        <Link key={p.id} href={apbdPhaseHref(p.id, unit)}
+          aria-label={`${p.id} · ${p.title} · ${p.period}`} title={`${p.period} · ${p.title}`}>
+          {p.id}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function WorkTimeline() {
+  const params = useSearchParams();
+  const info = params.get("info") === "1";
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const tracks = useWorkTracks();
   const open = tracks.find((t) => t.id === params.get("timeline"));
   const detail = open?.steps.find((s) => s.stage.id === detailId);
   return (
     <>
       <div className="timeline-cards">
         {tracks.map((track) => (
-          <TrackCard
+          <button
             key={track.id}
-            track={track}
-            open={track === open}
-            onToggle={() =>
-              setQuery({ timeline: track === open ? null : track.id })
-            }
-          />
+            type="button"
+            className={`timeline-card card-${track.id} ${track === open ? "open" : ""}`}
+            aria-expanded={track === open}
+            aria-controls={track === open ? `timeline-${track.id}` : undefined}
+            onClick={() => setQuery({ timeline: track === open ? null : track.id })}
+          >
+            <TrackSummary track={track} open={track === open} />
+          </button>
         ))}
       </div>
       {open && (
@@ -287,40 +351,33 @@ export function WorkTimeline() {
   );
 }
 
-/** Kartu ringkasan satu timeline; mengekliknya membuka atau menutup langkah-langkahnya. */
-function TrackCard({
-  track: { id, icon: Icon, name, subject, steps },
-  open,
-  onToggle,
+function TrackSummary({
+  track: { icon: Icon, name, subject, steps },
+  open = false,
+  dashboard = false,
 }: {
   track: TrackData;
-  open: boolean;
-  onToggle: () => void;
+  open?: boolean;
+  dashboard?: boolean;
 }) {
   const marks = steps.map((s) => stepTone(s.slots));
   const done = marks.filter((t) => t === "done").length;
   const late = marks.filter((t) => t === "late").length;
   const current = steps[marks.findIndex((t) => t !== "done")];
   return (
-    <button
-      type="button"
-      className={`timeline-card card-${id} ${open ? "open" : ""}`}
-      aria-expanded={open}
-      aria-controls={open ? `timeline-${id}` : undefined}
-      onClick={onToggle}
-    >
+    <>
       <span className="timeline-card-icon">
         <Icon size={26} strokeWidth={1.7} />
       </span>
       <span className="timeline-card-text">
-        <strong>{name}</strong>
+        <strong>{dashboard ? "Tahapan" : "Timeline"} {name}</strong>
         <span>{subject}</span>
       </span>
       <span className="timeline-card-toggle">
-        {open ? "Tutup" : "Lihat timeline"}
-        <ChevronDown size={15} />
+        <span>{open ? "Tutup" : "Lihat timeline"}</span>
+        {dashboard ? <ArrowRight size={15} /> : <ChevronDown size={15} />}
       </span>
-      <span className="timeline-card-progress">
+      {steps.length > 0 && <span className="timeline-card-progress">
         <span className="progress">
           <span style={{ width: `${(done / steps.length) * 100}%` }} />
         </span>
@@ -332,8 +389,8 @@ function TrackCard({
           {late > 0 && <em> · {late} terlambat</em>}
         </span>
         <span>{current ? `Saat ini: ${current.title}` : "Seluruh langkah selesai"}</span>
-      </span>
-    </button>
+      </span>}
+    </>
   );
 }
 
@@ -349,12 +406,25 @@ function Track({
   onDetail: (stageId: string) => void;
 }) {
   const active = steps.findIndex((s) => stepTone(s.slots) !== "done");
+  if (!steps.length) {
+    return (
+      <section id={`timeline-${id}`} className="panel work-timeline">
+        <div className="panel-heading">
+          <div>
+            <h2>Timeline {name} · {subject}</h2>
+            <p>Dokumen tahapan belum tersedia. Pilih tahap APBD untuk melihat jadwal dan indikator.</p>
+          </div>
+        </div>
+        <PhaseLinks id={id} name={name} />
+      </section>
+    );
+  }
   return (
     <section id={`timeline-${id}`} className="panel work-timeline">
       <div className="panel-heading">
         <div>
           <h2>
-            {name} · {subject}
+            Timeline {name} · {subject}
           </h2>
           <p>
             {note}{" "}
@@ -382,7 +452,7 @@ function Track({
         </div>
       </div>
       <TimelineRows
-        label={`Langkah ${name}`}
+        label={`Langkah Timeline ${name}`}
         items={steps.map((s, i) => ({
           id: s.stage.id,
           content: (
@@ -395,11 +465,13 @@ function Track({
         }))}
       />
       <TimelineLegend />
+      <PhaseLinks id={id} name={name} />
     </section>
   );
 }
 
 function stepStatus({ stage, slots }: Step) {
+  if (!slots.length) return "Belum ada perangkat daerah";
   if (slots.length !== 1)
     return `${slots.filter((s) => s.status === "Ditetapkan").length}/${slots.length} PD ditetapkan`;
   const [{ status, document }] = slots;
@@ -420,7 +492,7 @@ function StepCard({
   onDetail?: () => void;
 }) {
   const { state, session } = useStore();
-  const { stage, title, pic, slots } = step;
+  const { stage, year, title, pic, slots } = step;
   const tone = stepTone(slots);
   const single = slots.length === 1 ? slots[0] : null;
   const More = onDetail ? Info : ExternalLink;
@@ -429,9 +501,9 @@ function StepCard({
   const content = (
     <>
       <TimelineIcon icon={stepIcons[stage.id] ?? FileText} tone={tone} />
-      <strong>{title}</strong>
+      <strong>{title}{stage.phase === "pelaksanaan" && ` · TA ${year}`}</strong>
       <span className="timeline-date">
-        {windowLabel(stageWindow(state.stages, stage, slots[0]?.year ?? ""))}
+        {windowLabel(stageWindow(state.stages, stage, year))}
       </span>
       <small className="timeline-status">{stepStatus(step)}</small>
       {involvedIn(session, stage) && <span className="timeline-mine">Tugas Anda</span>}
@@ -453,7 +525,7 @@ function StepCard({
       title={hint}
       href={stageHref(
         stage.id,
-        single ? { year: single.year, opdId: single.opdId } : undefined,
+        single || stage.phase === "pelaksanaan" ? { year, opdId: single?.opdId ?? null } : undefined,
       )}
     >
       {content}
@@ -464,11 +536,10 @@ function StepCard({
 /** Penjelasan satu langkah (mode informasi): isi tabel pedoman dan syaratnya, tanpa unggahan. */
 function StepInfo({ step, onClose }: { step: Step; onClose: () => void }) {
   const { state } = useStore();
-  const { stage, title, slots } = step;
+  const { stage, year, title, slots } = step;
   const guide = renjaSteps.find((s) => s.id === stage.id);
   const tone = stepTone(slots);
   const Badge = tones[tone].icon;
-  const year = slots[0]?.year ?? "";
   const roles = new Set(
     [stage.author, stage.verifier, stage.approver].flatMap((r) =>
       r ? [stageRoleLabels[r]] : [],

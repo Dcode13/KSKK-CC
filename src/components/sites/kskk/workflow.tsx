@@ -338,20 +338,22 @@ function Calendar() {
   const cycle = params.get("year");
   const [unit, setUnit] = useState(own || params.get("opd") || "");
   const [phase, setPhase] = useState("");
+  // Tautan dari rekap lintas PD membuka daftar PD untuk langkah tersebut.
+  const linkedOverview = linked?.scope === "opd" && !unit ? linked.id : null;
   const [open, setOpen] = useState<{
     stageId: string;
     opdId: string | null;
     year: string;
   } | null>(() =>
-    linked
+    linked && !linkedOverview
       ? {
           stageId: linked.id,
-          opdId: params.get("opd"),
+          opdId: linked.scope === "opd" ? unit : null,
           year: cycle ?? cycleFor(linked, work),
         }
       : null,
   );
-  const [overview, setOverview] = useState<string | null>(null);
+  const [overview, setOverview] = useState(linkedOverview);
   const [schedule, setSchedule] = useState<Stage | null>(null);
   const today = todayWita();
   const opdIds = unit ? [unit] : state.opd.map((o) => o.id);

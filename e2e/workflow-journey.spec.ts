@@ -111,6 +111,7 @@ test("the Renja drafting team retains only its own workflow and document actions
   await page.goto("/alur-kerja?phase=pelaksanaan");
   const map = page.getByRole("group", { name: "Tahap utama KSKK" });
   await expect(map.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Timeline Pelaksanaan/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Rincian Pelaksanaan & PBJ" })).toHaveCount(0);
   await map.getByRole("button", { name: /Perencanaan & Data/ }).click();
   await expect(page.getByRole("region", { name: "Rincian Perencanaan & Data" })).toBeVisible();

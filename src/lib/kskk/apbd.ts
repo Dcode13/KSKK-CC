@@ -20,9 +20,13 @@ export const apbdChecks = apbdPhases.flatMap((phase) => phase.checks);
 export type ApbdCheck = (typeof apbdChecks)[number];
 export const checkByCode = new Map(apbdChecks.map((check) => [check.code, check]));
 
+export function apbdPhaseHref(phase: string, opdId: string) {
+  const path = phase.startsWith("P") ? "tahapan-perencanaan" : "tahapan-pelaksanaan";
+  return `/${path}?tahap=${phase}${opdId ? "&opd=" + encodeURIComponent(opdId) : ""}`;
+}
+
 export function apbdHref(code: string, opdId: string) {
-  const path = code.startsWith("P") ? "tahapan-perencanaan" : "tahapan-pelaksanaan";
-  return `/${path}?tahap=${code.split(".")[0]}${opdId ? "&opd=" + encodeURIComponent(opdId) : ""}#titik-${code}`;
+  return apbdPhaseHref(code.split(".")[0], opdId) + "#titik-" + code;
 }
 
 export function apbdInstrumentHref(code: string, step: string, opdId: string) {

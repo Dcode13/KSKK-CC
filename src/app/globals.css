@@ -5339,9 +5339,10 @@ td.wrap {
   padding: 8px 10px;
   font-size: 13px;
 }
-/* Alur Kerja: kartu perencanaan dan penganggaran yang membuka timelinenya */
+/* Alur Kerja dan Dasbor: ringkasan dokumen tahun kerja aktif. */
 .timeline-cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  container: tracks / inline-size;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 286px), 1fr));
   gap: 18px;
   margin-bottom: 20px;
   display: grid;
@@ -5366,6 +5367,60 @@ td.wrap {
 .timeline-card.card-penganggaran {
   --accent: light-dark(#c2611c, #f29a67);
   --tint: light-dark(#fff1e6, #3a230f);
+}
+.timeline-card.card-pelaksanaan {
+  --accent: light-dark(#087b6b, #71ddc4);
+  --tint: light-dark(#e2f6f1, #123832);
+}
+.timeline-cards .timeline-card, .dashboard-tracks .timeline-card {
+  container: track / inline-size;
+  min-width: 0;
+}
+.timeline-cards .timeline-card { grid-template-rows: 1fr auto; }
+.timeline-cards .timeline-card-progress { align-self: end; }
+@container tracks (max-width: 893px) {
+  .timeline-cards .timeline-card:nth-child(3) { grid-column: 1 / -1; }
+}
+@container track (max-width: 398px) {
+  .timeline-card .timeline-card-icon { width: 40px; height: 40px; }
+  .timeline-card .timeline-card-toggle { padding: 7px; }
+  .timeline-card-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container track (max-width: 455px) {
+  .timeline-card-progress > span:last-child { flex-basis: 100%; }
+}
+.timeline-phases {
+  display: grid;
+  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.timeline-phases span { color: var(--muted); margin-right: 6px; }
+.timeline-phases a {
+  background: var(--bg);
+  color: var(--accent);
+  border-radius: 7px;
+  padding: 7px 0;
+  text-align: center;
+}
+.timeline-phases a:hover, .timeline-phases a:focus-visible {
+  color: light-dark(white, #0e1a28);
+  background: var(--accent);
+}
+@container track (max-width: 360px) {
+  .timeline-phases { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .timeline-phases span { grid-column: 1 / -1; }
+}
+.work-timeline .timeline-phases {
+  padding: 4px 20px 18px;
+  max-width: 680px;
+  margin-inline: auto;
+}
+@media (max-width: 610px) {
+  .work-timeline .timeline-phases { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .work-timeline .timeline-phases span { grid-column: 1 / -1; }
 }
 .timeline-card:hover,
 .timeline-card.open {
@@ -5424,7 +5479,7 @@ td.wrap {
   flex: 0 0 100%;
 }
 .timeline-card-progress .progress > span {
-  background: light-dark(var(--accent), #1f6fb8);
+  background: var(--accent);
 }
 .timeline-card-progress b {
   color: var(--text);
@@ -5512,6 +5567,7 @@ td.wrap {
 /* Alur Kerja: timeline pengerjaan bertahap (kartu ikon, panah, dan sambungan antarbaris) */
 .work-timeline {
   margin-bottom: 20px;
+  scroll-margin-top: 90px;
 }
 .timeline-body {
   --gap: 34px;

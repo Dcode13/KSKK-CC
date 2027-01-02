@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, CalendarDays, ChevronRight, FileCheck2 } from "lucide-react";
-import { apbdPhases, apbdInstrumentHref, type ApbdCheck } from "@/lib/kskk/apbd";
+import { apbdPhases, apbdInstrumentHref, apbdPhaseHref, type ApbdCheck } from "@/lib/kskk/apbd";
 import { findGroup } from "@/lib/kskk/monev-catalog";
 import { useStore } from "./store";
 import { PdSelect, usePdFilter } from "./pd-filter";
@@ -15,7 +15,6 @@ export function ApbdPage({ planning }: { planning: boolean }) {
   const params = useSearchParams();
   const phases = apbdPhases.filter((p) => p.id.startsWith(planning ? "P" : "L"));
   const phase = phases.find((p) => p.id === params.get("tahap")) ?? phases[0];
-  const path = planning ? "/tahapan-perencanaan" : "/tahapan-pelaksanaan";
   const entries = state.apbdEntries.filter((e) => !unit || e.opdId === unit);
   const submitted = entries.filter((e) => e.status !== "Draf" && e.checkCode.startsWith(phase.id + "."));
   const orgs = new Set(submitted.map((e) => e.opdId));
@@ -36,7 +35,7 @@ export function ApbdPage({ planning }: { planning: boolean }) {
             const count = entries.filter((e) => e.checkCode.startsWith(p.id + ".")).length;
             return (
               <Link key={p.id} aria-current={phase.id === p.id ? "step" : undefined}
-                href={`${path}?tahap=${p.id}${unit ? "&opd=" + encodeURIComponent(unit) : ""}`} scroll={false}>
+                href={apbdPhaseHref(p.id, unit)} scroll={false}>
                 <b>{p.id}</b>
                 <span>{p.title}<small>{p.period}{count > 0 && ` · ${count} isian`}</small></span>
                 <ChevronRight size={16} />

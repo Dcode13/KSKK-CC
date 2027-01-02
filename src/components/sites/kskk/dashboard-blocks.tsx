@@ -19,6 +19,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useStore, money, percent, score, date } from "./store";
+import { usePdFilter } from "./pd-filter";
+import { PerformanceChart } from "./performance-chart";
+import { DashboardTracks } from "./timeline";
 import { Modal, Progress, Status } from "./shared";
 import {
   crossOpd,
@@ -40,19 +43,22 @@ import { statusLabel, warningTypeLabel } from "@/lib/kskk/labels";
 /** Indikator KSKK dari kegiatan tahun anggaran aktif yang dapat dibaca pengguna (RLS membatasi OPD). */
 export function useIndicators() {
   const { state } = useStore();
+  const { unit } = usePdFilter();
   const today = todayWita();
   const activities = state.activities.filter(
-    (a) => a.year === state.settings.year,
+    (a) => a.year === state.settings.year && (!unit || a.opdId === unit),
   );
   const total = activities.reduce((sum, a) => sum + a.budget, 0);
   const share = (n: number) =>
     activities.length ? (n / activities.length) * 100 : 0;
-  const financial = total
-    ? activities.reduce((sum, a) => sum + a.budget * a.financial, 0) / total
+  const byBudget = (field: "financial" | "financialTarget") => total
+    ? activities.reduce((sum, a) => sum + a.budget * a[field], 0) / total
     : 0;
-  const physical = activities.length
-    ? activities.reduce((sum, a) => sum + a.physical, 0) / activities.length
+  const average = (field: "physical" | "target") => activities.length
+    ? activities.reduce((sum, a) => sum + a[field], 0) / activities.length
     : 0;
+  const financial = byBudget("financial");
+  const physical = average("physical");
   const speed = share(
     activities.filter((a) => a.deadline >= today || a.physical >= 100).length,
   );
@@ -61,7 +67,10 @@ export function useIndicators() {
     (sum, value, i) => sum + (value * state.settings.weights[i]) / 100,
     0,
   );
-  return { activities, today, total, financial, physical, speed, accuracy, index };
+  return {
+    activities, today, total, financial, physical, speed, accuracy, index,
+    financialTarget: byBudget("financialTarget"), physicalTarget: average("target"),
+  };
 }
 
 function Card({
@@ -139,11 +148,13 @@ export function Metrics() {
   const indicators = [
     {
       title: "Realisasi anggaran", value: k.financial, color: "blue", icon: Coins,
+      comparison: { label: "Anggaran", target: k.total ? k.financialTarget : null },
       note: "Pagu " + money(k.total),
       description: "Persentase realisasi keuangan setiap kegiatan dihitung sesuai proporsi pagunya terhadap total anggaran.",
     },
     {
       title: "Realisasi fisik", value: k.physical, color: "teal", icon: TrendingUp,
+      comparison: { label: "Fisik", target: k.physicalTarget },
       note: `${count} kegiatan`,
       description: "Rata-rata persentase progres fisik seluruh kegiatan. Setiap kegiatan memiliki bobot yang sama.",
     },
@@ -187,6 +198,10 @@ export function Metrics() {
             <ArrowUpRight className="metric-arrow" size={16} />
           </button>
         ))}
+      </div>
+      <div className="performance-insights">
+        <PerformanceChart count={count} indicators={indicators} />
+        <DashboardTracks />
       </div>
       {selected && detail !== null && (
         <Modal title={selected.title} onClose={() => setDetail(null)}>
